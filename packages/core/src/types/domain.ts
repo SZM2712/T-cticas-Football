@@ -6,6 +6,7 @@ import type { GoalkeepingAttr, MentalAttr, PhysicalAttr, Position, TechnicalAttr
 import type { PsychTrait } from "../config/psych";
 import type { DevFactor, DevelopmentPlan, PlanAdherence, RetirementIntent, ScoutBelief } from "./development";
 import type { Commitment, DressingRoom, InboxItem, Manager, ManagerTrust, Memory, Relationship } from "./social";
+import type { ContractClauses, EconomyState, LoanTerms } from "./economy";
 import type { MediaState } from "./media";
 import type { Intervention, TacticsPlan } from "./tactics";
 import type {
@@ -100,6 +101,10 @@ export interface Contract {
   expires: GameDay;
   signed: GameDay;
   squadStatus: SquadStatus;
+  /** Cláusulas (Fase 6): rescisión, salida si desciende, bonus y subidas. */
+  clauses?: ContractClauses;
+  /** Cedido: el contrato es del club propietario (`clubId`) y juega en otro. */
+  loan?: LoanTerms;
 }
 
 export interface Injury {
@@ -509,5 +514,7 @@ export interface World {
   salts: Record<string, string>;
   // ── Medios, redes y disciplina (Fase 5) ──
   media: MediaState;
+  // ── Economía, mercado y directiva (Fase 6) ──
+  economy: EconomyState;
   idCounters: Record<string, number>;
 }

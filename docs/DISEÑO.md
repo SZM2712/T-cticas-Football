@@ -1078,6 +1078,29 @@ Petición del usuario: «convencer jugadores para que se queden, o ficharlos, co
 - **Directiva**: aprueba (o no) el proyecto y su presupuesto. Su apoyo es limitado y se gasta: si el proyecto fracasa, pierde confianza en el técnico.
 - Encaja con lo que ya existe: la reunión con la plantilla (estilo, objetivo, forma de gestionar), las promesas con acción enlazada, la memoria y la prensa (el proyecto anunciado es una declaración pública que se puede contradecir).
 
+### 11.6 Despido, desempleo y candidaturas (Fase 6)
+Decisión del usuario al empezar la Fase 6: la directiva puede despedirte, pero con avisos antes (advertencia y ultimátum con un objetivo concreto). Si te despiden, **no eliges otro club: quedas desempleado y tienes que postular**.
+
+- **Vacantes**: las directivas de la IA también despiden a sus entrenadores cuando su confianza cae (resultados frente al objetivo y racha). Cada vacante queda abierta unas semanas.
+- **Candidaturas**: el humano desempleado postula a las vacantes. El club elige entre los candidatos (el humano y entrenadores de la IA libres o de clubes menores) según:
+  - la reputación del técnico frente a la del club;
+  - el historial (títulos, objetivos cumplidos, despidos recientes);
+  - el encaje con lo que busca la directiva (su ambición y paciencia).
+
+  Un club grande no contrata a quien acaban de despedir de uno pequeño.
+- **Mientras esté en paro**, el mundo sigue avanzando y la reputación baja despacio. El historial del técnico (clubes, temporadas, objetivos, títulos, despidos) es visible y pesa en las candidaturas.
+- Al empezar una partida se sigue eligiendo club (selector inicial); el modo «empezar en paro» queda para la carrera del mánager.
+
+### 11.7 Negocio del club: productos, tiendas, equipaciones y patrocinio (Fase 6)
+Petición del usuario (con un vídeo de referencia de otro juego): «no solo tazas sino otras cosas… y tener una estrategia». Todo genérico y ficticio (regla 7): ni marcas ni diseños reales.
+
+- **Productos**: camiseta de juego, bufanda, gorra, chaqueta, balón, póster, taza, línea infantil y ediciones especiales. Cada línea tiene una gama (económica, estándar o premium) que cambia el margen y el público al que llega. Lo que se vende depende de los aficionados por segmentos y de su ánimo, de los resultados, de las estrellas de la plantilla y de lo que se comenta del club.
+- **Tiendas**: tienda oficial en el estadio y tiendas en otras ciudades de la nación o en el extranjero. Abrir y mantener cuesta, y venden según los aficionados de esa zona (los internacionales pesan fuera).
+- **Equipación de cada temporada**: estilo (clásico, atrevido, retro) y si gusta a la afición. Vende más el primer mes y si el equipo gana; un cambio que no gusta enfada a los ultras.
+- **Patrocinio**: espacios en el frontal, la manga, el pantalón y el estadio. Patrocinadores ficticios ofrecen importe y años según la reputación del club y su visibilidad (Europa, títulos). Se negocia; renovar después de una gran temporada vale más.
+- **Estrategia comercial**: volumen (precios bajos, mucha gente) o exclusividad (premium, menos gente), y crecer en la nación o fuera. La estrategia y el resultado entran en los ingresos y en la confianza de la directiva.
+- **Quién decide**: el técnico propone la estrategia y la directiva la aprueba, como el proyecto deportivo. El modo presidente completo (Fase 11) tendrá el control total.
+
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.
 - **Quién publica**, siempre según su perfil y su memoria:

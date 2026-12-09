@@ -4,6 +4,8 @@
 import { SAVE_VERSION } from "../config/generation";
 import { ensureJournalistsFor } from "../media/journalists";
 import { emptyMedia } from "../media/state";
+import { emptyEconomy } from "../economy/state";
+import { ensureClubOffice } from "../economy/board";
 import type { World } from "../types/domain";
 import type { GameDay } from "../types/ids";
 
@@ -75,6 +77,14 @@ const MIGRATIONS: Record<number, Migration> = {
     w.media ??= emptyMedia();
     for (const m of Object.values(w.managers as Record<string, { clubId: string | null }>)) {
       if (m.clubId) ensureJournalistsFor(w as unknown as World, m.clubId);
+    }
+  },
+  // v6 → v7 (Fase 6): economía, mercado, directiva, negocio y mercado de entrenadores. Todo
+  // empieza vacío; la directiva y el negocio de un club se crean con su primer humano.
+  6: (w) => {
+    w.economy ??= emptyEconomy();
+    for (const m of Object.values(w.managers as Record<string, { clubId: string | null }>)) {
+      if (m.clubId) ensureClubOffice(w as unknown as World, m.clubId as never);
     }
   },
 };

@@ -1,0 +1,261 @@
+// Economía, mercado y directiva (Fase 6, DISEÑO §6, §11.1, §11.2 y §11.5). Datos planos.
+// Todo contrato y traspaso es un objeto con cláusulas que el motor ejecuta y recuerda.
+
+import type { ClubId, GameDay, PlayerId } from "./ids";
+import type { ManagerId, MeetingObjective, MeetingStyle } from "./social";
+
+// ── Cláusulas de contrato ───────────────────────────────────────────────────
+
+export const BONUS_KINDS = ["goals", "apps", "title"] as const;
+export type BonusKind = (typeof BONUS_KINDS)[number];
+
+/** Bonus por objetivos: se paga al cerrar la temporada si se cumple. */
+export interface Bonus {
+  kind: BonusKind;
+  /** Goles o partidos (title: no aplica). */
+  threshold: number;
+  /** Euros. */
+  amount: number;
+}
+
+export const RELEASE_SCOPES = ["any", "foreign", "higherLeague"] as const;
+export type ReleaseScope = (typeof RELEASE_SCOPES)[number];
+
+export interface ContractClauses {
+  /** Cláusula de rescisión: quien la paga se lleva al jugador si él quiere. */
+  releaseClause?: { amount: number; scope: ReleaseScope };
+  /** Puede irse por este precio si su club desciende. */
+  relegationExit?: number;
+  bonuses?: Bonus[];
+  /** Subida anual, por ascenso y rebaja por descenso (fracciones del salario). */
+  raises?: { yearly?: number; promotion?: number; relegationCut?: number };
+}
+
+/** Cesión: el contrato sigue siendo del club propietario; el jugador juega en otro. */
+export interface LoanTerms {
+  owner: ClubId;
+  until: GameDay;
+  /** Parte del salario que paga el club que lo recibe (0..1). */
+  wageShare: number;
+  /** Opción de compra: el club cedido puede comprarlo por este precio al acabar. */
+  option?: number;
+  /** Obligación de compra si se cumple la condición. */
+  obligation?: { amount: number; condition: "apps50" | "survive" };
+}
+
+// ── Traspasos ───────────────────────────────────────────────────────────────
+
+export interface Installment {
+  day: GameDay;
+  amount: number;
+  paid: boolean;
+}
+
+/** Condiciones de un traspaso entre clubes. */
+export interface TransferTerms {
+  fee: number;
+  /** Número de pagos (1 = al contado; hasta 4, uno por año). */
+  installments: number;
+  /** Porcentaje de una futura venta para el club vendedor (0..0,5). */
+  sellOnPct: number;
+  /** Recompra: precio para el vendedor en cada una de las temporadas siguientes (hasta 3). */
+  buyBack?: number[];
+  /** Cesión en lugar de traspaso. */
+  loan?: { wageShare: number; option?: number; obligation?: { amount: number; condition: "apps50" | "survive" } };
+}
+
+/** Condiciones personales del jugador. */
+export interface PersonalTerms {
+  /** Salario semanal (€). */
+  wage: number;
+  years: number;
+  /** Papel prometido en el equipo. */
+  role: "keyPlayer" | "firstTeam" | "rotation" | "backup" | "prospect";
+  clauses: ContractClauses;
+  /** Se le presentó el proyecto del club. */
+  project?: boolean;
+}
+
+/** Traspaso, cesión o fichaje libre ya cerrado (memoria del mercado y deudas pendientes). */
+export interface TransferRecord {
+  id: string;
+  day: GameDay;
+  player: PlayerId;
+  from: ClubId | null;
+  to: ClubId;
+  kind: "transfer" | "loan" | "free" | "loanReturn" | "buyBack" | "releaseClause" | "relegationExit" | "loanPurchase";
+  fee: number;
+  installments: Installment[];
+  sellOn?: { club: ClubId; pct: number };
+  buyBack?: { club: ClubId; prices: { season: number; amount: number }[] };
+  /** Valor estimado en el momento (para el detector de traspasos absurdos). */
+  value: number;
+}
+
+export type NegotiationStatus =
+  | "offered" | "countered" | "rejected" | "agreedClub" | "personalCountered" | "completed" | "collapsed" | "withdrawn";
+
+/** Negociación de un traspaso (de un humano o recibida por un humano). */
+export interface Negotiation {
+  id: string;
+  player: PlayerId;
+  buyer: ClubId;
+  /** Club vendedor (null: agente libre). */
+  seller: ClubId | null;
+  status: NegotiationStatus;
+  /** Última oferta del comprador. */
+  terms: TransferTerms;
+  /** Contraoferta del vendedor. */
+  counter?: TransferTerms;
+  personal?: PersonalTerms;
+  /** Contraoferta del jugador (salario que pide, años y papel). */
+  personalCounter?: Pick<PersonalTerms, "wage" | "years" | "role">;
+  /** Clave del motivo de la última respuesta ("market.reason.lowFee"…). */
+  reason?: string;
+  created: GameDay;
+  /** Se responde al día siguiente; caduca si nadie se mueve. */
+  deadline: GameDay;
+  /** Iniciada por un humano (comprador) o recibida por un humano (vendedor). */
+  humanBuyer: boolean;
+  humanSeller: boolean;
+}
+
+// ── Directiva y proyecto ────────────────────────────────────────────────────
+
+export type BoardObjective = "title" | "europe" | "topHalf" | "survival" | "promotion";
+
+/** Proyecto deportivo presentado a la directiva (§11.5). */
+export interface Project {
+  day: GameDay;
+  style: MeetingStyle;
+  objective: MeetingObjective;
+  /** Apuesta por la cantera y los jóvenes. */
+  youth: boolean;
+  /** Lo que se pide a la directiva. */
+  investment: "none" | "transfers" | "facilities" | "youthAcademy";
+  /** Respaldo de la directiva. */
+  support: "full" | "partial" | "none";
+  /** Temporadas de confianza que se compromete a dar. */
+  horizon: number;
+  /** Presupuesto extra de fichajes que pone (€). */
+  budgetBoost: number;
+}
+
+export interface Board {
+  club: ClubId;
+  /** Paciencia y ambición de la directiva (0..1): un rasgo, nunca se enseña como número. */
+  patience: number;
+  ambition: number;
+  /** Confianza en el técnico (−1..1). */
+  confidence: number;
+  objective: BoardObjective;
+  /** Posición de liga esperada para el objetivo (1 = primero). */
+  targetPosition: number;
+  stage: "ok" | "warning" | "ultimatum";
+  /** Ultimátum: puntos que hay que sumar antes del día límite. */
+  ultimatum?: { points: number; deadline: GameDay; startPoints: number };
+  project?: Project;
+  /** Proyectos que la directiva respaldó y fracasaron (memoria). */
+  failedProjects: number;
+  lastReview: GameDay;
+}
+
+/** Movimiento de caja de un club dirigido por un humano (para la UI). */
+export interface LedgerEntry {
+  day: GameDay;
+  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize";
+  amount: number;
+}
+
+// ── Negocio del club (§11.7) ───────────────────────────────────────────────
+
+export const PRODUCT_KINDS = ["shirt", "scarf", "cap", "jacket", "ball", "poster", "mug", "kids", "special"] as const;
+export type ProductKind = (typeof PRODUCT_KINDS)[number];
+export const PRODUCT_TIERS = ["budget", "standard", "premium"] as const;
+export type ProductTier = (typeof PRODUCT_TIERS)[number];
+export const KIT_STYLES = ["classic", "bold", "retro"] as const;
+export type KitStyle = (typeof KIT_STYLES)[number];
+export const SPONSOR_SLOTS = ["front", "sleeve", "shorts", "stadium"] as const;
+export type SponsorSlot = (typeof SPONSOR_SLOTS)[number];
+
+export interface Store {
+  city: string;
+  nation: string;
+  opened: GameDay;
+}
+
+export interface SponsorDeal {
+  slot: SponsorSlot;
+  /** Patrocinador ficticio: sector y número (la UI genera un nombre genérico). */
+  sector: string;
+  brand: number;
+  /** Euros por temporada. */
+  perSeason: number;
+  untilSeason: number;
+}
+
+export interface SponsorOffer extends SponsorDeal {
+  id: string;
+  expires: GameDay;
+}
+
+export interface Commercial {
+  /** Volumen (precios bajos, mucha gente), equilibrada o exclusividad (premium). */
+  strategy: "volume" | "balanced" | "premium";
+  /** Crecer en la nación o también fuera. */
+  reach: "domestic" | "global";
+  products: Partial<Record<ProductKind, ProductTier>>;
+  stores: Store[];
+  kit: { season: number; style: KitStyle; reception: "loved" | "ok" | "disliked" };
+  sponsors: SponsorDeal[];
+  offers: SponsorOffer[];
+  /** Ventas y beneficio del último mes (para la UI). */
+  lastMonth: { sales: number; profit: number; byProduct: Partial<Record<ProductKind, number>> };
+  /** Estrategia aprobada por la directiva (si no, solo lo básico). */
+  approved: boolean;
+}
+
+// ── Mercado de entrenadores (§11.6) ────────────────────────────────────────
+
+export interface CareerStint {
+  club: ClubId;
+  from: GameDay;
+  to?: GameDay;
+  reason?: "sacked" | "resigned" | "hired";
+  objectivesMet: number;
+  titles: number;
+}
+
+export interface Vacancy {
+  id: string;
+  club: ClubId;
+  opened: GameDay;
+  /** La directiva decide este día entre los candidatos. */
+  decides: GameDay;
+  /** Mánagers humanos que han postulado. */
+  applicants: ManagerId[];
+  filled?: { by: "manager" | "staff"; id: string; day: GameDay };
+}
+
+export interface EconomyState {
+  transfers: TransferRecord[];
+  negotiations: Record<string, Negotiation>;
+  boards: Record<string, Board>;
+  /** Jugadores que cada humano sigue (lista corta). */
+  shortlists: Record<ManagerId, PlayerId[]>;
+  /** Últimos movimientos de caja de cada club dirigido por un humano. */
+  ledger: Record<string, LedgerEntry[]>;
+  /** Fichajes de cada club en la ventana en curso (cupo de la IA). */
+  windowSignings: Record<string, number>;
+  /** Jugadores transferibles (la IA los vende más baratos), y desde qué día. */
+  listed: Record<string, GameDay>;
+  /** Objetivo de liga de cada club al empezar la temporada (puesto esperado), para todas las directivas. */
+  expected: Record<string, number>;
+  /** Inversiones aprobadas pendientes (instalaciones o cantera) por club. */
+  investments: Record<string, { kind: "facilities" | "youthAcademy"; from: GameDay }>;
+  /** Negocio de cada club dirigido por un humano. */
+  commercial: Record<string, Commercial>;
+  vacancies: Record<string, Vacancy>;
+  /** Trayectoria de cada mánager humano. */
+  careers: Record<string, CareerStint[]>;
+}

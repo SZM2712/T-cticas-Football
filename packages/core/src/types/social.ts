@@ -170,6 +170,8 @@ export const INBOX_KINDS = [
   "egoSignal", "egoAsksTalk", "egoAgent", "egoPublic", "egoTransfer",
   "commitmentAtRisk", "commitmentKept", "commitmentBroken", "dressingRoomRow", "cliqueChanged",
   "pressConference", "caseOpened", "caseResolved", "refereeStatement",
+  "contractExpiring", "contractEnded", "offerReceived", "offerAnswered", "personalAnswered", "transferDone", "boardWarning", "boardUltimatum",
+  "boardReview", "sponsorOffer", "projectDecision",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 

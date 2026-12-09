@@ -1,0 +1,126 @@
+// Diales de economía, mercado, directiva, entrenadores y negocio (Fase 6). Los calibra la
+// simulación de 20 temporadas (`npm run sim:market`, docs/balance/fase6.md).
+
+// ── Finanzas ────────────────────────────────────────────────────────────────
+
+/**
+ * Gastos de funcionamiento (personal no deportivo, estadio, viajes…) como fracción de los
+ * ingresos. Con los salarios generados (≈ 10–30 % de los ingresos) deja un margen pequeño.
+ */
+export const OPEX_SHARE = 0.68;
+/** Los ingresos del mes se mueven con el ánimo medio de la afición (±). */
+export const INCOME_MOOD = 0.12;
+/** Cambio de ingresos al cerrar la temporada: por ascenso, por descenso y por puesto frente a lo esperado. */
+export const REVENUE_PROMOTION = 0.45;
+export const REVENUE_RELEGATION = -0.3;
+export const REVENUE_PER_POSITION = 0.012;
+/** Deriva de los ingresos hacia su nivel natural (reputación) cada temporada. */
+export const REVENUE_REVERSION = 0.15;
+/** Presupuesto de fichajes al empezar la temporada: fracción del saldo positivo + de los ingresos. */
+export const BUDGET_FROM_BALANCE = 0.35;
+export const BUDGET_FROM_REVENUE = 0.08;
+/** Fair play financiero: masa salarial máxima (fracción de ingresos) y deuda máxima. */
+export const FFP_WAGE_SHARE = 0.55;
+export const FFP_DEBT_SHARE = 0.4;
+
+// ── Contratos ───────────────────────────────────────────────────────────────
+
+/** Escala salarial de un club: salario semanal base = WAGE_BASE · e^((nivel − 8)·WAGE_PER_LEVEL) · (ingresos/100)^WAGE_REVENUE_EXP. */
+export const WAGE_BASE = 900;
+export const WAGE_PER_LEVEL = 0.5;
+export const WAGE_REVENUE_EXP = 0.6;
+export const WAGE_MIN = 250;
+/** Renovación de la IA: probabilidad según lo útil que sea (titular, joven con margen) y subida. */
+export const RENEW_P = { core: 0.9, useful: 0.6, fringe: 0.2 };
+export const RENEW_RAISE = 0.08;
+/** Agentes libres sin club: a partir de esta edad se retiran al acabar la temporada. */
+export const FREE_AGENT_RETIRE_AGE = 31;
+/** Días antes del fin de contrato en que se avisa al humano. */
+export const EXPIRY_WARN_DAYS = [180, 30];
+
+// ── Mercado ─────────────────────────────────────────────────────────────────
+
+/** Ventanas: verano (1 jul – 31 ago) e invierno (1 – 31 ene) como [mes, día] de inicio y fin. */
+export const WINDOWS: readonly { from: [number, number]; to: [number, number] }[] = [
+  { from: [7, 1], to: [8, 31] },
+  { from: [1, 1], to: [1, 31] },
+];
+/** Cada club de la IA mira el mercado cada tantos días durante la ventana. */
+export const AI_MARKET_EVERY = 6;
+/** Fichajes máximos de un club de la IA por ventana (verano, invierno). */
+export const AI_SIGNINGS_MAX = [3, 1];
+/** Mejora mínima (nivel en el puesto) para que un fichaje tenga sentido. */
+export const AI_MIN_UPGRADE = 0.4;
+/** Edad máxima que ficha la IA (salvo cedidos y libres). */
+export const AI_MAX_AGE = 31;
+/** Precio que pide el vendedor: valor × (base + clave + años + rico + humano + pujas). */
+export const ASKING = { base: 1.2, key: 0.35, perYear: 0.04, richBuyer: 0.2, humanBuyer: 0.1, perRival: 0.12, listed: -0.3 };
+/** Lo que está dispuesto a pagar un comprador de la IA (máximo sobre el valor). */
+export const AI_MAX_PRICE = 1.7;
+/** Detector de traspasos absurdos: precio / valor permitido. */
+export const SANE_PRICE = [0.35, 3.5] as const;
+/** Salario que pide un jugador: sobre su escala en el club nuevo y sobre lo que cobra. */
+export const WAGE_DEMAND = { overScale: 1.05, overCurrent: 1.1, ambitionDiscount: 0.15 };
+/** Margen con el que acepta lo que le ofrecen (fracción de lo que pide). */
+export const WAGE_ACCEPT = 0.95;
+/** Cesiones: edad máxima y parte del salario que paga el club que lo recibe. */
+export const LOAN_MAX_AGE = 23;
+export const LOAN_WAGE_SHARE = 0.6;
+/** Cláusulas que pone la IA en los contratos nuevos. */
+export const AI_RELEASE_MULT = [2.5, 4] as const;
+export const AI_SELL_ON = 0.15;
+/** Tope de plantilla con el que la IA vende o libera (además de SQUAD_MAX del desarrollo). */
+export const SQUAD_TARGET = 30;
+
+// ── Directiva ───────────────────────────────────────────────────────────────
+
+/** Revisión de la directiva cada tantos días. */
+export const BOARD_REVIEW_DAYS = 14;
+/** Peso de cada factor en la confianza (por revisión). */
+export const BOARD_WEIGHTS = { position: 0.06, form: 0.04, finances: 0.03, fans: 0.02, discipline: 0.02 };
+/** Umbrales: advertencia, ultimátum (y la confianza se recupera hacia 0 con buenos resultados). */
+export const BOARD_WARNING = -0.35;
+export const BOARD_ULTIMATUM = -0.6;
+/** Ultimátum: puntos por partido exigidos y días de plazo. */
+export const ULTIMATUM_PPG = 1.5;
+export const ULTIMATUM_DAYS = 35;
+/** Periodo de gracia de la directiva con un técnico nuevo (días sin juicio de resultados). */
+export const BOARD_GRACE_DAYS = 60;
+/** Proyecto: temporadas de confianza y presupuesto extra (fracción de ingresos) según el respaldo. */
+export const PROJECT_HORIZON = { full: 3, partial: 2, none: 0 };
+export const PROJECT_BOOST = { full: 0.12, partial: 0.05, none: 0 };
+/** Directivas de la IA: despiden si la posición es mucho peor que la esperada a mitad de temporada. */
+export const AI_SACK_GAP = 0.35;
+export const AI_SACK_P = 0.25;
+
+// ── Entrenadores ────────────────────────────────────────────────────────────
+
+/** Días que una vacante queda abierta antes de decidir. */
+export const VACANCY_DAYS = 14;
+/** La reputación de un técnico en paro baja cada mes. */
+export const UNEMPLOYED_REP_DECAY = 0.01;
+/** Reputación que gana o pierde el técnico al cerrar la temporada según el objetivo. */
+export const REP_OBJECTIVE = { met: 0.04, missed: -0.03, title: 0.06, sacked: -0.06 };
+
+// ── Negocio ─────────────────────────────────────────────────────────────────
+
+/** Gasto medio por aficionado y año en productos (€) por segmento. */
+export const SPEND_PER_FAN = { ultras: 60, members: 35, casual: 6, international: 1.5 };
+/** Peso de cada producto en las ventas y su margen base. */
+export const PRODUCTS: Record<string, { share: number; margin: number }> = {
+  shirt: { share: 0.34, margin: 0.45 }, scarf: { share: 0.1, margin: 0.6 }, cap: { share: 0.07, margin: 0.55 },
+  jacket: { share: 0.1, margin: 0.4 }, ball: { share: 0.06, margin: 0.35 }, poster: { share: 0.04, margin: 0.7 },
+  mug: { share: 0.05, margin: 0.65 }, kids: { share: 0.14, margin: 0.45 }, special: { share: 0.1, margin: 0.55 },
+};
+/** Gama: unidades (× demanda) y margen (×). */
+export const TIERS = { budget: { volume: 1.35, margin: 0.6 }, standard: { volume: 1, margin: 1 }, premium: { volume: 0.65, margin: 1.7 } };
+/** Estrategia: volumen o exclusividad (multiplica la demanda y el margen de todo). */
+export const STRATEGY = { volume: { volume: 1.2, margin: 0.85 }, balanced: { volume: 1, margin: 1 }, premium: { volume: 0.8, margin: 1.25 } };
+/** Tiendas: coste de apertura y mensual (fracción de ingresos) y ventas extra que atraen. */
+export const STORE_OPEN_COST = 0.004;
+export const STORE_MONTHLY_COST = 0.0006;
+export const STORE_BOOST = { domestic: 0.06, abroad: 0.1 };
+/** Equipación: efecto de la acogida en las ventas de camisetas. */
+export const KIT_RECEPTION = { loved: 1.35, ok: 1, disliked: 0.7 };
+/** Patrocinio: euros por temporada por espacio (fracción de ingresos) según la reputación. */
+export const SPONSOR_SLOT_SHARE = { front: 0.06, sleeve: 0.015, shorts: 0.008, stadium: 0.03 };

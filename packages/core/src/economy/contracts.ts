@@ -1,0 +1,175 @@
+// Contratos a lo largo de la temporada (Fase 6): bonus, fin de cesiones (opción y obligación de
+// compra), vencimientos con renovación o salida libre, subidas y rebajas por ascenso o descenso,
+// y retirada de los agentes libres que nadie ficha.
+
+import { EXPIRY_WARN_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
+import { abilityAt } from "../match/lineup";
+import { currentAbility } from "../player/ability";
+import { notify } from "../social/store";
+import { ageOn, dayOf } from "../time/calendar";
+import type { Player, World } from "../types/domain";
+import type { ClubId, GameDay } from "../types/ids";
+import { worldRng } from "../world/rng";
+import { wageScale } from "./finance";
+import { book } from "./state";
+import { executeTransfer, joinSquad, leaveSquad } from "./transfers";
+
+/** Goles y partidos de un jugador en la temporada con su club (todas las competiciones). */
+function seasonStats(world: World, p: Player, club: ClubId): { goals: number; apps: number } {
+  let goals = 0;
+  let apps = 0;
+  for (const comp of Object.keys(world.stats).sort()) {
+    const st = world.stats[comp]![p.id];
+    if (!st || st.team !== club) continue;
+    goals += st.goals;
+    apps += st.apps;
+  }
+  return { goals, apps };
+}
+
+/** Campeón de la liga de un club en la temporada que acaba. */
+function wonLeague(world: World, club: ClubId, season: number): boolean {
+  return Object.values(world.competitions).some((c) => c.kind === "league" && c.season === season && c.winner === club);
+}
+
+/** Bonus por objetivos al acabar la temporada (antes de archivar las estadísticas). */
+export function payBonuses(world: World, season: number, day: GameDay): void {
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    const c = p.contract;
+    if (!c?.clauses?.bonuses?.length || !p.clubId) continue;
+    const st = seasonStats(world, p, p.clubId);
+    for (const b of c.clauses.bonuses) {
+      const met = b.kind === "goals" ? st.goals >= b.threshold : b.kind === "apps" ? st.apps >= b.threshold : wonLeague(world, p.clubId, season);
+      if (met) book(world, c.clubId, day, "bonus", -b.amount);
+    }
+  }
+}
+
+/** Partidos oficiales que jugó su club en la temporada (para la obligación de compra). */
+function clubMatches(world: World, club: ClubId, season: number): number {
+  let n = 0;
+  for (const m of Object.values(world.matches)) {
+    if (!m.result || (m.home !== club && m.away !== club)) continue;
+    const comp = world.competitions[m.competitionId];
+    if (comp && comp.season === season && comp.kind !== "friendly") n++;
+  }
+  return n;
+}
+
+/** Fin de las cesiones: obligación de compra si se cumple, opción si interesa, o vuelta a casa. */
+export function endLoans(world: World, season: number, day: GameDay, relegated: ReadonlySet<string>): void {
+  const rng = worldRng(world).fork(`market/loans/${season}`);
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    const loan = p.contract?.loan;
+    if (!loan || loan.until > day || !p.clubId) continue;
+    const borrower = p.clubId;
+    const owner = loan.owner;
+    let buy: number | undefined;
+    if (loan.obligation) {
+      const met = loan.obligation.condition === "survive"
+        ? !relegated.has(borrower)
+        : seasonStats(world, p, borrower).apps >= 0.5 * Math.max(1, clubMatches(world, borrower, season));
+      if (met) buy = loan.obligation.amount;
+    }
+    // Opción de compra: la IA la ejecuta si el jugador le sirve; un humano decide con un comando.
+    if (buy === undefined && loan.option !== undefined && !world.dressing[borrower]) {
+      const club = world.clubs[borrower]!;
+      if (abilityAt(p, p.position) >= club.quality - 0.3 && loan.option <= club.finances.transferBudget && rng.chance(0.7)) buy = loan.option;
+    }
+    delete p.contract!.loan;
+    if (buy !== undefined) {
+      const wage = Math.max(p.contract!.wage, wageScale(currentAbility(p), world.clubs[borrower]!));
+      executeTransfer(world, {
+        player: p, from: owner, to: borrower, kind: "loanPurchase", day,
+        terms: { fee: buy, installments: 1, sellOnPct: 0 },
+        personal: { wage, years: 3, role: p.contract!.squadStatus, clauses: {} },
+      });
+    } else {
+      leaveSquad(world, p);
+      joinSquad(world, p, owner, day);
+      world.events.push({ day, type: "market.loanReturn", data: { player: p.id, from: borrower, to: owner } });
+    }
+  }
+}
+
+/** Utilidad de un jugador para su club de la IA: núcleo, útil o de relleno. */
+function usefulness(world: World, p: Player, club: ClubId): keyof typeof RENEW_P {
+  const squad = world.clubs[club]!.squad.map((id) => world.players[id]!).filter(Boolean);
+  const rank = squad.filter((q) => currentAbility(q) > currentAbility(p)).length;
+  const age = ageOn(p.birthDay, world.meta.today);
+  if (rank < 14) return "core";
+  if (rank < 22 || age <= 21) return "useful";
+  return "fringe";
+}
+
+/**
+ * Vencimientos del 30 de junio: la IA renueva a quien le sirve y deja libres a los demás; en un
+ * club dirigido por un humano, quien no ha renovado se va libre.
+ */
+export function expireContracts(world: World, season: number, day: GameDay): void {
+  const rng = worldRng(world).fork(`market/expiry/${season}`);
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    const c = p.contract;
+    if (!c || c.loan || c.expires > day || !p.clubId) continue;
+    const club = world.clubs[c.clubId];
+    if (!club) continue;
+    const age = ageOn(p.birthDay, day);
+    const managed = !!world.dressing[c.clubId];
+    let renew = false;
+    if (!managed) {
+      const u = usefulness(world, p, c.clubId);
+      renew = rng.chance(age >= 34 ? 0.1 : RENEW_P[u]);
+    }
+    if (renew) {
+      const years = age >= 31 ? 1 : age >= 27 ? 2 : 3;
+      c.wage = Math.round(Math.max(c.wage * (1 + RENEW_RAISE), wageScale(currentAbility(p), club) * 0.9));
+      c.expires = dayOf(season + years, 6, 30);
+      c.signed = day;
+    } else {
+      leaveSquad(world, p);
+      p.contract = null;
+      world.events.push({ day, type: "market.freeAgent", data: { player: p.id, from: club.id } });
+      if (managed) notify(world, day, club.id, "contractEnded", { player: p.id });
+    }
+  }
+}
+
+/** Subidas anuales y por ascenso, rebajas por descenso (al empezar la temporada). */
+export function applyRaises(world: World, promoted: ReadonlySet<string>, relegated: ReadonlySet<string>): void {
+  for (const id of Object.keys(world.players).sort()) {
+    const c = world.players[id]!.contract;
+    const r = c?.clauses?.raises;
+    if (!c || !r) continue;
+    let k = 1 + (r.yearly ?? 0);
+    if (promoted.has(c.clubId)) k *= 1 + (r.promotion ?? 0);
+    if (relegated.has(c.clubId)) k *= 1 - (r.relegationCut ?? 0);
+    c.wage = Math.round(c.wage * k);
+  }
+}
+
+/** Agentes libres que nadie ha fichado en la temporada: los mayores se retiran. */
+export function retireFreeAgents(world: World, day: GameDay): void {
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    if (p.retired || p.clubId || p.contract) continue;
+    const age = ageOn(p.birthDay, day);
+    if (age >= FREE_AGENT_RETIRE_AGE || currentAbility(p) < 6) {
+      p.retired = true;
+      world.events.push({ day, type: "player.retired", data: { player: p.id, age, reason: "noClub" } });
+    }
+  }
+}
+
+/** Avisos de fin de contrato a los clubes dirigidos por humanos (a 6 meses y a 1 mes). */
+export function warnExpiries(world: World, day: GameDay): void {
+  for (const club of Object.keys(world.dressing).sort() as ClubId[]) {
+    for (const id of world.clubs[club]?.squad ?? []) {
+      const c = world.players[id]?.contract;
+      if (!c || c.clubId !== club) continue;
+      if (EXPIRY_WARN_DAYS.includes(c.expires - day)) notify(world, day, club, "contractExpiring", { player: id as never });
+    }
+  }
+}
