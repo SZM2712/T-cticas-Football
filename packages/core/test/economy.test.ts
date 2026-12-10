@@ -169,6 +169,17 @@ describe("finanzas", () => {
     expect(w.events.some((e) => e.type === "market.renewal" && e.data.player === ai.id)).toBe(true);
     if (mine) expect(mine.contract!.clauses!.releaseClause!.amount).toBe(100_000);
   });
+
+  it("un club de la IA en crisis económica no puede blindar a nadie", () => {
+    const w = clone(game).world;
+    const day = w.meta.today as GameDay;
+    const p = Object.values(w.players).filter((q) => q.contract?.clauses?.releaseClause && !q.contract.loan && q.contract.clubId !== club)
+      .sort((a, b) => a.id.localeCompare(b.id))[0]!;
+    p.contract!.clauses!.releaseClause!.amount = 100_000;
+    w.economy.accounts[p.contract!.clubId] = { debt: 0, arrears: 0, cashFlow: 0, profit: 0, amortization: 0, interest: 0, stress: "crisis", crisisMonths: 1 };
+    shieldClauses(w, w.meta.season, day);
+    expect(p.contract!.clauses!.releaseClause!.amount).toBe(100_000);
+  });
 });
 
 describe("proyecto deportivo", () => {
