@@ -69,6 +69,7 @@ export * from "./views/economy";
 export * from "./views/analytics";
 export * from "./views/compare";
 export * from "./views/awards";
+export { leagueCoefficients } from "./media/awards";
 export { marketValue } from "./player/value";
 export * from "./config/market";
 export * from "./config/economy";

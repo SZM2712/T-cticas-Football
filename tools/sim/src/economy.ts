@@ -7,7 +7,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import {
-  ELITE_CA, FFP_DEBT_SHARE, SANE_PRICE, advanceDay, applyCommand, careerView, currentAbility, newGame, quantile, runScenario, seasonStartDay,
+  ELITE_CA, FFP_DEBT_SHARE, SANE_PRICE, advanceDay, leagueCoefficients, applyCommand, careerView, currentAbility, newGame, quantile, runScenario, seasonStartDay,
   type ClubId, type Scenario, type World,
 } from "@tf/core";
 
@@ -73,6 +73,7 @@ interface Row {
   climateCauses: string;
   protests: number;
   starRequests: number;
+  big: BigFive;
 }
 
 /** Cuota de los 100 mejores jugadores que está en el 10 % de clubes con más de ellos. */
@@ -83,6 +84,43 @@ function topShare(world: World): number {
   const league = Object.values(world.clubs).filter((c) => c.leagueId).length;
   const counts = [...by.values()].sort((a, b) => b - a).slice(0, Math.ceil(league / 10));
   return counts.reduce((s, x) => s + x, 0) / 100;
+}
+
+/** Las 5 grandes ligas al final de la temporada: puntos del campeón y mejor ataque (por 38 partidos), máximo goleador; empates de todas las ligas. */
+interface BigFive { champ: number[]; best: number[]; top: number[]; draw: number }
+function bigFive(season: number): BigFive {
+  const coef = leagueCoefficients(w);
+  const out: BigFive = { champ: [], best: [], top: [], draw: 0 };
+  let n = 0;
+  let draws = 0;
+  const byComp = new Map<string, Map<string, { pts: number; gf: number; n: number }>>();
+  for (const m of Object.values(w.matches)) {
+    const c = w.competitions[m.competitionId];
+    if (!m.result || !c || c.kind !== "league" || c.teamType !== "club" || c.season !== season) continue;
+    const { home, away } = m.result;
+    n++;
+    if (home === away) draws++;
+    const lid = w.clubs[c.participants[0]!]?.leagueId;
+    if (!lid || coef.get(lid) !== 2) continue;
+    const t = byComp.get(c.id) ?? new Map<string, { pts: number; gf: number; n: number }>();
+    byComp.set(c.id, t);
+    for (const [id, gf, ga] of [[m.home, home, away], [m.away, away, home]] as const) {
+      const r = t.get(id) ?? { pts: 0, gf: 0, n: 0 };
+      r.gf += gf;
+      r.n++;
+      r.pts += gf > ga ? 3 : gf === ga ? 1 : 0;
+      t.set(id, r);
+    }
+  }
+  for (const [compId, t] of [...byComp].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const rows = [...t.values()];
+    const champ = rows.reduce((a, b) => (b.pts > a.pts ? b : a));
+    out.champ.push(Math.round((champ.pts / champ.n) * 38));
+    out.best.push(Math.round(Math.max(...rows.map((r) => r.gf / r.n)) * 38));
+    out.top.push(Math.max(0, ...Object.values(w.stats[compId] ?? {}).map((x) => x.goals)));
+  }
+  out.draw = n ? (100 * draws) / n : 0;
+  return out;
 }
 
 /** El técnico en paro se postula cada semana a las vacantes a su nivel y acepta la primera oferta. */
@@ -109,9 +147,12 @@ const t0 = performance.now();
 for (let s = 0; s < seasons; s++) {
   const season = w.meta.season;
   const end = seasonStartDay(season + 1);
+  let big: BigFive = { champ: [], best: [], top: [], draw: 0 };
   while (w.meta.today < end) {
     advanceDay(game);
     if (w.meta.today % 7 === 0) lookForWork();
+    // Justo antes del cierre (después se archivan las estadísticas de la temporada).
+    if (w.meta.today === end - 3) big = bigFive(season);
   }
   const ts = w.economy.transfers.slice(seenTransfers);
   seenTransfers = w.economy.transfers.length;
@@ -161,6 +202,7 @@ for (let s = 0; s < seasons; s++) {
     starRequests: evs.filter((e) => e.type === "player.transferRequest" && (e.data as { reason?: string }).reason === "crisis").length,
     population: Object.values(w.players).filter((p) => !p.retired).length,
     elite: Object.values(w.players).filter((p) => !p.retired && currentAbility(p) >= ELITE_CA).length,
+    big,
     human: mgr.clubId ? `${w.clubs[mgr.clubId]!.name} (${w.economy.boards[mgr.clubId]?.stage ?? "?"})` : "en paro",
   });
   const r = rows[rows.length - 1]!;
@@ -216,6 +258,20 @@ checks.push(
   ["El mejor entrenador supera lo esperado o gana títulos (posición ≤ esperada)", w.media.awards.filter((x) => x.presented).every((a) => { const l = a.results.find((r) => r.kind === "bestCoach")?.ranking[0]?.nominee.line; return !l || (l.position ?? 99) <= (l.expected ?? 0); }), awardRows.map((r) => r.coach).join(" · ")],
 );
 
+// Superequipos y goleadores de las 5 grandes ligas frente a los datos reales 2010-11 a 2025-26.
+const allChamp = rows.flatMap((r) => r.big.champ).sort((a, b) => a - b);
+const allBest = rows.flatMap((r) => r.big.best).sort((a, b) => a - b);
+const allTop = rows.flatMap((r) => r.big.top).sort((a, b) => a - b);
+const share = (v: number[], f: (x: number) => boolean) => v.filter(f).length / Math.max(1, v.length);
+const drawMean = rows.reduce((x, r) => x + r.big.draw, 0) / Math.max(1, rows.length);
+checks.push(
+  ["Campeones de las 5 grandes con ~88–90 puntos como en la realidad (mediana entre 82 y 95, por 38 partidos)", quantile(allChamp, 0.5) >= 82 && quantile(allChamp, 0.5) <= 95, `mediana ${quantile(allChamp, 0.5)} (P10 ${quantile(allChamp, 0.1)}, P90 ${quantile(allChamp, 0.9)})`],
+  ["Mejor ataque de las 5 grandes (mediana entre 78 y 98 goles por 38 partidos; real ~88)", quantile(allBest, 0.5) >= 78 && quantile(allBest, 0.5) <= 98, `mediana ${quantile(allBest, 0.5)} (máx. ${allBest[allBest.length - 1] ?? 0})`],
+  ["Máximo goleador de liga como en la realidad (mediana 25–31; real 28)", quantile(allTop, 0.5) >= 25 && quantile(allTop, 0.5) <= 31, `mediana ${quantile(allTop, 0.5)}, P90 ${quantile(allTop, 0.9)}, máx. ${allTop[allTop.length - 1] ?? 0}`],
+  ["Fenómenos: temporadas de 40+ goles raras pero presentes (entre 2 % y 15 %; real 7,5 %)", share(allTop, (x) => x >= 40) >= 0.02 && share(allTop, (x) => x >= 40) <= 0.15, `${(100 * share(allTop, (x) => x >= 40)).toFixed(1)} % (${allTop.filter((x) => x >= 40).join(", ") || "ninguna"})`],
+  ["Empates de liga entre 24 % y 28 % (media del periodo)", drawMean >= 24 && drawMean <= 28, `${drawMean.toFixed(1)} %`],
+);
+
 console.log("\nCriterios:");
 for (const [label, ok, v] of checks) console.log(`  ${ok ? "✔" : "✘"} ${label}: ${v}`);
 
@@ -226,6 +282,11 @@ if (opts.out) {
     `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico | Crisis nuevas (causa/perfil) | Población | Élite | Crisis de club (frentes) | Protestas | Estrellas que piden salir |`,
     `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---:|---|---:|---:|`,
     ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} | ${r.causes} | ${r.population} | ${r.elite} | ${r.climateCrises} (${r.climateCauses}) | ${r.protests} | ${r.starRequests} |`),
+    "", "## Superequipos y goleadores (5 grandes ligas, por 38 partidos)", "",
+    "Referencia real 2010-11 a 2025-26: campeones con ~88–90 puntos, mejor ataque ~88 goles, máximo goleador de liga con mediana 28 (P10 21, P90 36) y 40+ goles en 6 de 80 temporadas.", "",
+    "| T | Puntos del campeón | Mejor ataque | Máximo goleador | Empates (todas las ligas) |",
+    "|---|---|---|---|---:|",
+    ...rows.map((r) => `| ${r.season} | ${r.big.champ.join(" · ")} | ${r.big.best.join(" · ")} | ${r.big.top.join(" · ")} | ${r.big.draw.toFixed(1)} % |`),
     "", "## Premios (gala de cada temporada)", "",
     "| T | Mejor jugador | Goles | Partidos | Bota de Oro (goles de liga) | Compartida | Mejor portero (porterías a cero) | Mejor entrenador | Mejor gol |",
     "|---|---|---:|---:|---:|---:|---:|---|---|",

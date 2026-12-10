@@ -12,7 +12,7 @@ import {
   AGE_MAX, AGE_MEAN, AGE_MIN, AGE_SD, DEFAULT_START_YEAR, DEPTH_OFFSETS, ELO_BASE, ELO_STRENGTH_K, GENERATOR_VERSION,
   PROSPECTS_PER_SQUAD, PROSPECT_OFFSET, REFEREES_OTHER, REFEREES_PLAYABLE, SAVE_VERSION, SHADOW_CLUBS_A,
   SHADOW_CLUBS_B, SHADOW_FOREIGN_SHARE, SHADOW_QUALITY_BASE, SHADOW_QUALITY_K, SHADOW_QUALITY_STEP,
-  SHADOW_SQUAD_SIZE, SHADOW_TIER3_OFFSET, STAFF_PER_CLUB, VETERAN_CA_PENALTY, YOUTH_CA_PENALTY,
+  LEAGUE_QUALITY_SHAPE, SHADOW_SQUAD_SIZE, SHADOW_TIER3_OFFSET, STAFF_PER_CLUB, VETERAN_CA_PENALTY, YOUTH_CA_PENALTY,
 } from "../config/generation";
 import { currentAbility } from "../player/ability";
 import { Rng } from "../rng/rng";
@@ -74,7 +74,8 @@ function pickPlaces(rng: Rng, cities: readonly CityData[], count: number): Place
 /** Calidad de un club según su puesto en la liga: cola larga (pocos clubes muy fuertes). */
 function leagueQuality(rng: Rng, rank: number, teams: number, quality: number, spread: number): number {
   const x = teams > 1 ? rank / (teams - 1) : 0;
-  return quality + spread * (Math.pow(1 - x, 1.6) - 0.385) + rng.normal(0, 0.2);
+  const e = LEAGUE_QUALITY_SHAPE.exponent;
+  return quality + spread * (Math.pow(1 - x, e) - 1 / (e + 1)) + rng.normal(0, 0.2);
 }
 
 const FOREIGN_CACHE = new Map<string, { nations: NationData[]; base: number[] }>();

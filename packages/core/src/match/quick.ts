@@ -4,7 +4,7 @@
 
 import { matchSeedPath } from "../world/rng";
 import { POSITION_LINE, type Position } from "../config/attributes";
-import { QUICK, QUICK_PENALTY_GOAL_SHARE, QUICK_SCORE_FINISHING, QUICK_SCORE_WEIGHT } from "../config/match";
+import { QUICK, QUICK_PENALTY_GOAL_SHARE, QUICK_SCORE_FINISHING, QUICK_SCORE_STAR, QUICK_SCORE_WEIGHT } from "../config/match";
 import type { Rng } from "../rng/rng";
 import type { Match, Player, World } from "../types/domain";
 import { isNationalTeamId, type TeamId } from "../types/ids";
@@ -53,12 +53,6 @@ function strengthDiff(world: World, home: TeamId, away: TeamId, ratings: Map<str
   return (r(home) - r(away)) * QUICK.k;
 }
 
-/** Peso de cada puesto para marcar (el resto de goles los reparte la finalización). */
-/**
- * Peso de cada puesto al repartir los goles (× definición/10). Calibrado para que el delantero
- * estrella de un equipo marque en torno a un tercio de sus goles, como en las grandes ligas
- * (antes, con definición^1,5 y 5 para el delantero, se llevaba la mitad y salían Botas de Oro de 50).
- */
 /** Tipo de gol en el motor rápido (peso base × atributo/12); el resto, jugada. */
 const QUICK_GOAL_KIND = { header: 0.18, longShot: 0.1, freeKick: 0.035 } as const;
 
@@ -85,7 +79,11 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
   const d = strengthDiff(world, m.home, m.away, ratings);
   const lh = (m.neutral ? QUICK.neutral : QUICK.baseHome) * Math.exp(d / 2);
   const la = (m.neutral ? QUICK.neutral : QUICK.baseAway) * Math.exp(-d / 2);
-  const score: [number, number] = [rng.poisson(lh), rng.poisson(la)];
+  // Poisson bivariante (Karlis y Ntzoufras): un componente común a ambos equipos sube los empates
+  // sin cambiar los goles esperados de cada uno.
+  const shared = Math.min(QUICK.shared, lh * 0.5, la * 0.5);
+  const common = rng.poisson(shared);
+  const score: [number, number] = [rng.poisson(lh - shared) + common, rng.poisson(la - shared) + common];
   let extraTime = false;
   let pens: [number, number] | undefined;
   if (m.decisive) {
@@ -125,10 +123,15 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
     const xi = lineups[side].xi;
     if (!xi.length) continue;
     const taker = takerOf(side === 0 ? m.home : m.away, xi);
+    // El equipo juega para su estrella: cuanto más destaca sobre su once, más remates suyos.
+    const lvl = xi.map((p) => abilityAt(p, p.position));
+    const mean = lvl.reduce((a, b) => a + b, 0) / lvl.length;
+    const scoreWeight = xi.map((p, i) => QUICK_SCORE_WEIGHT[p.position] * (QUICK_SCORE_FINISHING.base + p.technical.finishing * QUICK_SCORE_FINISHING.perPoint)
+      * Math.exp(QUICK_SCORE_STAR * Math.max(0, lvl[i]! - mean)));
     for (let g = 0; g < score[side]; g++) {
       const minute = rng.int(1, extraTime ? 120 : 90);
       const penalty = taker !== undefined && prng.chance(QUICK_PENALTY_GOAL_SHARE);
-      const scorer = penalty ? taker : rng.weighted(xi, (p) => QUICK_SCORE_WEIGHT[p.position] * (QUICK_SCORE_FINISHING.base + p.technical.finishing * QUICK_SCORE_FINISHING.perPoint));
+      const scorer = penalty ? taker : rng.weighted(xi, (_p, i) => scoreWeight[i]!);
       const ev: MatchEvent = { t: (minute - 1) * 60 + 30, minute, added: 0, side, type: "goal", player: scorer.id, detail: penalty ? "penalty" : goalKind(krng, scorer) };
       goals[side]!.set(scorer.id, (goals[side]!.get(scorer.id) ?? 0) + 1);
       if (rng.chance(0.72)) {

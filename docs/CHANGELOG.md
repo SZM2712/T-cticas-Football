@@ -39,9 +39,15 @@
 
 ### Técnico
 - `world.economy` con SAVE_VERSION 7 y migración v6 → v7.
-- El hash del mundo de referencia cambia solo por los bloques vacíos de la economía (`population`, `climate`, `analytics`) y por `media.awards`; cada cambio está explicado en `world.test.ts`.
-- Detalle de juego por jugador (`PlayerDetail`) en el motor completo (contado) y en el rápido (estimado y calibrado), con streams de RNG propios (`physical`, `detail`, `goalKind`).
-- Motor rápido calibrado con datos reales de goleadores. Fuentes: las 5 grandes ligas de 2010-11 a 2025-26 y la Bota de Oro desde 2000. El máximo goleador de cada liga marca una mediana de 27,5 goles (real: 28). La Bota de Oro se gana con unos 34 (real: 31–36). Los 40 goles son raros, como en la realidad (antes, varios por temporada y hasta 51). El 10 % de los goles son penaltis y los marca el lanzador designado.
+- El hash del mundo de referencia cambia por los bloques vacíos de la economía (`population`, `climate`, `analytics`), por `media.awards` y por la forma de la calidad de las ligas (`LEAGUE_QUALITY_SHAPE`, superequipos); cada cambio está explicado en `world.test.ts` con el hash que daría sin él.
+- Detalle de juego por jugador (`PlayerDetail`) en el motor completo (contado) y en el rápido (estimado y calibrado), con streams de RNG propios (`physical`, `detail`, `goalKind`, `penalty`).
+- Motor rápido: `QUICK.k` 0,45 (alineado con el motor completo por brecha de nivel), Poisson bivariante (`QUICK.shared`), estrella del once (`QUICK_SCORE_STAR`) y penaltis al lanzador.
+- **Goleadores, superequipos y fenómenos calibrados con datos reales**. Fuentes: las 5 grandes ligas de 2010-11 a 2025-26 y la Bota de Oro desde 2000.
+  - Hay superequipos: el campeón hace unos 86 puntos y el mejor ataque unos 86 goles (real: 88–90 y 88; antes, 73 y 69).
+  - El máximo goleador de cada liga marca una mediana de 28,5 goles (real: 28).
+  - Aparecen fenómenos con temporadas de 40 o más goles, raros como en la realidad: los cracks de superequipos o las estrellas muy por encima de su equipo.
+  - Los penaltis (10 % de los goles) los marca el lanzador designado.
+  - Los empates, las victorias locales y los goles por partido siguen dentro de los objetivos.
 - Vistas `analyticsView`, `compareView`, `playerSearch` y `awardsView`.
 - Vistas de solo lectura `clubEconomyView`, `marketView`, `careerView` y `decisionsView`, con un test que comprueba que no cambian el mundo.
 - Reproducción de escenarios (`runScenario`) y simulación de balance `npm run sim:economy` (con `--scenario=archivo.json`). Informe en `docs/balance/fase6.md`.

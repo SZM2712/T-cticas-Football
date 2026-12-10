@@ -29,7 +29,9 @@ import {
 // Y por economy.climate (vacío al generar: clima del club); sin él, e6f1e3d0d9c2426a.
 // Y por economy.analytics (vacío al generar: departamento de análisis); sin él, ed7cb6db891bfe7d.
 // Y por media.awards (vacío al generar: premios anuales); sin él, 9e80c3a7ef9d96fd.
-const GOLDEN_HASH_123 = "7abcf1dacca1cb07";
+// Y por LEAGUE_QUALITY_SHAPE (superequipos: exponente 5 y media exacta 1/(e+1)); con exponente 1,6 y la
+// media redondeada 0,385 de antes da 7abcf1dacca1cb07.
+const GOLDEN_HASH_123 = "d45d30c8ed96546a";
 
 let world: World;
 beforeAll(() => {

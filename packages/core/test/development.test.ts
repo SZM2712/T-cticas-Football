@@ -73,7 +73,10 @@ describe("desarrollo mensual", () => {
 
   it("un adulto que encaja con la táctica y el técnico y juega puede florecer; uno que no, no", () => {
     const w = clone(base);
-    const club = Object.values(w.clubs).find((c) => c.leagueId)!;
+    // Un club de mitad de tabla (en los grandes, los adultos ya rozan su techo y florecen menos).
+    const league = Object.values(w.clubs).find((c) => c.leagueId)!.leagueId!;
+    const byQuality = Object.values(w.clubs).filter((c) => c.leagueId === league).sort((a, b) => b.quality - a.quality || a.id.localeCompare(b.id));
+    const club = byQuality[Math.floor(byQuality.length / 2)]!;
     expect(applyCommand(w, { type: "takeCharge", club: club.id, name: "Stefan" }).ok).toBe(true);
     const mgr = Object.keys(w.managers)[0]!;
     const adults = club.squad.map((id) => w.players[id]!).filter((p) => { const a = ageOn(p.birthDay, w.meta.today); return a >= 24 && a <= 30; });

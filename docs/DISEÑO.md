@@ -1224,11 +1224,22 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
   - el ganador gana reputación, moral y el recuerdo `awardWon`;
   - se emite el evento `award.won` y llega correo de nominación, premio o premio al técnico;
   - un finalista del podio con ego alto que no gana se siente desairado: recuerdo `awardSnub` y aviso.
-- **Motor rápido calibrado con datos reales** (`QUICK_SCORE_WEIGHT`, `QUICK_SCORE_FINISHING`, `QUICK_PENALTY_GOAL_SHARE`).
-  - Referencia: en las 5 grandes ligas, de 2010-11 a 2025-26, el máximo goleador marcó una mediana de 28 goles (P10 21, P90 36), y solo 6 de 80 llegaron a 40. La Bota de Oro se ganó con una mediana de 36 en 2010-26 y de 31 en 2000-09.
-  - Resultado del motor en 8 mundos: mediana 27,5 (P10 24, P90 34), y Bota de Oro con mediana 34 (de 29 a 40).
-  - El 10 % de los goles son de penalti (real: 7,9 % en la Premier 2023-24 y 13,5 % en LaLiga 2019-21) y los marca el lanzador designado o el mejor del once.
-  - Cada gol de jugada tiene un tipo según los atributos del goleador.
+- **Goleadores, superequipos y fenómenos, calibrados con datos reales** (petición del usuario: «investiga lo más apegado a la realidad, no te lo inventes»).
+  - **Referencia** (fuentes oficiales y RSSSF):
+    - en las 5 grandes ligas de 2010-11 a 2025-26 (80 temporadas), el máximo goleador marcó una mediana de 28 goles (P10 21, P75 31, P90 36), y solo 6 de 80 llegaron a 40 (Messi, Cristiano, Suárez, Lewandowski);
+    - la Bota de Oro se ganó con una mediana de 36 en 2010-26 y de 31 en 2000-09;
+    - los campeones hacen ~88–90 puntos por 38 partidos y el mejor ataque ~88 goles. Los récords individuales llegan con superequipos: Messi 50 con el Barça de 115 goles, Cristiano 48 con el Madrid de 118, Lewandowski 41 con el Bayern de 99.
+  - **Superequipos** (`LEAGUE_QUALITY_SHAPE`): la calidad de los clubes de una liga sigue `(1 − x)^5`. Los 1–3 grandes se separan y la zona media queda pareja. Antes (exponente 1,6) el campeón hacía ~73 puntos y el mejor ataque ~69 goles.
+  - **Brecha de nivel** (`QUICK.k` 0,27 → 0,45): con el mismo emparejamiento, el rápido aplanaba los partidos frente al motor completo. Ahora la diferencia de goles por brecha coincide con la del completo con un margen de 0,1–0,4 goles.
+  - **Empates** (`QUICK.shared` 0,1, Poisson bivariante de Karlis y Ntzoufras): un componente común sube los empates sin cambiar los goles esperados. Con superequipos y goles independientes, los empates caían por debajo del 24 %.
+  - **La estrella del once** (`QUICK_SCORE_STAR`): el peso para marcar crece con lo que el jugador destaca sobre la media de su once. Así salen los **fenómenos** sin marcar a nadie a mano: el crack de un superequipo, o la estrella de un equipo modesto (como Kane en el Tottenham o Immobile en la Lazio).
+  - **Penaltis** (`QUICK_PENALTY_GOAL_SHARE` 0,1): los marca el lanzador designado, o el mejor del once. Real: 7,9 % de los goles en la Premier 2023-24 y 13,5 % en LaLiga 2019-21.
+  - **Resultado** (4 mundos × 3 temporadas):
+    - máximo goleador con mediana 28,5 (P10 23, P75 32, P90 35, máx. 42), y 40+ en el 3,3 %;
+    - campeón con 86 puntos y mejor ataque con 86 goles;
+    - empates entre el 23,9 % y el 26,5 %, local entre el 42 % y el 45 %, y 2,7 goles por partido.
+  - `npm run sim:economy` lo mide durante 20 temporadas con criterios en `docs/balance/fase6.md`.
+- Cada gol de jugada del motor rápido tiene un tipo según los atributos del goleador (cabeza, desde lejos, falta, jugada).
 
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.

@@ -169,8 +169,19 @@ export const QUICK = {
   baseHome: 1.45,
   baseAway: 1.2,
   neutral: 1.32,
-  /** Peso de la diferencia de nivel del once (goles en escala log por punto de CA). */
-  k: 0.27,
+  /**
+   * Peso de la diferencia de nivel del once (goles en escala log por punto de CA). Con 0,45 el rápido
+   * reparte la diferencia de goles por brecha de nivel como el motor completo (antes, con 0,27, aplanaba
+   * a los grandes) y, con los superequipos de LEAGUE_QUALITY_SHAPE, el campeón de una gran liga hace
+   * ~86 puntos y el mejor ataque ~86 goles por 38 partidos (real: ~88–90 y ~88).
+   */
+  k: 0.45,
+  /**
+   * Componente común de goles de ambos equipos (Poisson bivariante, Karlis y Ntzoufras 2003): sube los
+   * empates sin cambiar los goles esperados de cada uno. Sin él, los superequipos dejaban los empates
+   * por debajo del 24 %.
+   */
+  shared: 0.1,
 } as const;
 
 // ── Instrucciones individuales y balón parado ───────────────────────────────
@@ -295,18 +306,24 @@ export const AERIAL_WIN = { base: 0.5, perPoint: 0.03, min: 0.15, max: 0.85 } as
 export const FULL_MATCH_MINUTES = 85;
 
 /**
- * Motor rápido: peso de cada posición natural para marcar los goles del equipo (los de jugada; los
- * penaltis van al lanzador, QUICK_PENALTY_GOAL_SHARE). Calibrado con datos reales de las 5 grandes
- * ligas 2010-11 a 2025-26 (80 temporadas): el máximo goleador de cada liga marca una mediana de 28
- * goles (P10 21, P90 36) y solo 6 de 80 llegaron a 40 (Messi, Cristiano, Suárez, Lewandowski). La Bota
- * de Oro se ganó con una mediana de 36 goles en 2010-26 y de 31 en 2000-09. Con estos pesos, en 8
- * mundos: mediana 27,5 (P10 24, P90 34) y Bota de Oro con mediana 34 (de 29 a 40).
+ * Motor rápido: peso de cada posición natural para marcar los goles de jugada (los penaltis van al
+ * lanzador, QUICK_PENALTY_GOAL_SHARE; la estrella del once pesa más, QUICK_SCORE_STAR). Calibrado con
+ * datos reales de las 5 grandes ligas 2010-11 a 2025-26 (80 temporadas): el máximo goleador de cada liga
+ * marca una mediana de 28 goles (P10 21, P75 31, P90 36) y 6 de 80 llegaron a 40 (Messi, Cristiano,
+ * Suárez, Lewandowski). En 4 mundos × 3 temporadas: mediana 28,5 (P10 23, P75 32, P90 35, máx. 42).
  */
-export const QUICK_SCORE_WEIGHT: Record<Position, number> = { ST: 3.6, LW: 2.6, RW: 2.6, AM: 2.2, LM: 1.6, RM: 1.6, CM: 1.1, DM: 0.5, CB: 0.6, LB: 0.4, RB: 0.4, GK: 0 };
-/** Cuánto pesa el remate en la elección del goleador: base + remate × perPoint (remate 10 → 0,9; 18 → 1,46). */
-export const QUICK_SCORE_FINISHING = { base: 0.2, perPoint: 0.07 } as const;
+export const QUICK_SCORE_WEIGHT: Record<Position, number> = { ST: 3, LW: 2.6, RW: 2.6, AM: 2.2, LM: 1.6, RM: 1.6, CM: 1.1, DM: 0.5, CB: 0.6, LB: 0.4, RB: 0.4, GK: 0 };
+/** Cuánto pesa el remate en la elección del goleador: base + remate × perPoint (remate 10 → 0,9; 18 → 1,3). */
+export const QUICK_SCORE_FINISHING = { base: 0.4, perPoint: 0.05 } as const;
 /**
  * Motor rápido: parte de los goles que son de penalti y marca el lanzador designado. Real: 7,9 % en la
  * Premier League 2023-24 (The Analyst/Opta) y más del 13,5 % en LaLiga 2019-21 (Driblab).
  */
 export const QUICK_PENALTY_GOAL_SHARE = 0.1;
+/**
+ * Motor rápido: el equipo juega para su estrella. El peso para marcar se multiplica por
+ * exp(QUICK_SCORE_STAR × (nivel del jugador − media del once)) cuando está por encima de la media.
+ * Es lo que crea los fenómenos (temporadas de 40+ goles): el crack de un superequipo o la estrella que
+ * destaca muy por encima de un equipo modesto, sin marcar a nadie como «fenómeno» a mano.
+ */
+export const QUICK_SCORE_STAR = 0.45;

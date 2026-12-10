@@ -61,3 +61,12 @@ export const ELO_STRENGTH_K = 900;
 export const DUAL_NATIONALITY_CHANCE = 0.35;
 /** Probabilidad de que un doble nacional elija la segunda selección (si es más débil que la primera, se ajusta). */
 export const SECOND_NATION_CHOICE = 0.35;
+
+/**
+ * Forma de la calidad de los clubes dentro de una liga: calidad + spread × ((1 − x)^exponent − media),
+ * con x = puesto / (equipos − 1). Cuanto mayor el exponente, más se separan los 1–3 grandes del resto
+ * (superequipos) y más pareja es la zona media, como en las grandes ligas reales. Con 1,6 el campeón de
+ * una gran liga hacía ~73 puntos y su mejor ataque ~69 goles; los reales rondan 88–90 y 88 (Barça 115 y
+ * Madrid 118 goles cuando Messi y Cristiano marcaron 50 y 48).
+ */
+export const LEAGUE_QUALITY_SHAPE = { exponent: 5 };
