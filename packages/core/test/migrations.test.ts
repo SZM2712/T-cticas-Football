@@ -30,6 +30,30 @@ function asV1(): Record<string, unknown> {
 }
 
 describe("migraciones", () => {
+  it("v7 → v8: los retirados salen del guardado y los históricos quedan como exjugadores", () => {
+    const w = JSON.parse(JSON.stringify(newGame({ seed: 23 }, "quick").world)) as Record<string, any>;
+    w.meta.saveVersion = 7;
+    delete w.formerPlayers;
+    const ids = Object.keys(w.players).sort();
+    const [plain, star] = [ids[0]!, ids[1]!];
+    for (const id of [plain, star]) {
+      const p = w.players[id];
+      const club = w.clubs[p.clubId];
+      club.squad = club.squad.filter((x: string) => x !== id);
+      Object.assign(p, { retired: true, clubId: null, contract: null });
+    }
+    w.players[plain].reputation = 0.1;
+    w.players[star].reputation = 0.9;
+    const world = migrateWorld(w);
+    expect(world.meta.saveVersion).toBe(SAVE_VERSION);
+    expect(world.players[plain]).toBeUndefined();
+    expect(world.players[star]).toBeUndefined();
+    expect(world.formerPlayers[plain]).toBeUndefined();
+    expect(world.formerPlayers[star]!.reputation).toBe(0.9);
+    expect(Object.values(world.players).some((p) => p.retired)).toBe(false);
+    for (const t of Object.values(world.nationalTeams)) for (const id of t.squad) expect(world.players[id]).toBeDefined();
+  });
+
   it("v3 → v4: el vestuario empieza vacío", () => {
     const w = JSON.parse(JSON.stringify(newGame({ seed: 22 }, "quick").world)) as Record<string, any>;
     w.meta.saveVersion = 3;

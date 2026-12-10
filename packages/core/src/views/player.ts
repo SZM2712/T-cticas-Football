@@ -29,6 +29,15 @@ export function displayName(p: Pick<Player, "firstName" | "lastName" | "knownAs"
   return p.knownAs ?? `${p.firstName} ${p.lastName}`;
 }
 
+/**
+ * Nombre de un jugador en activo, retirado pendiente de borrar o exjugador histórico. Quien se
+ * retiró sin ser histórico ya no está en el guardado: se muestra un guion.
+ */
+export function playerName(world: World, id: string): string {
+  const p = world.players[id] ?? world.formerPlayers[id];
+  return p ? displayName(p) : "—";
+}
+
 export function playerView(world: World, id: PlayerId): PlayerView {
   const p = world.players[id];
   if (!p) throw new Error(`Jugador desconocido: ${id}`);

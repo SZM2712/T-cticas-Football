@@ -9,6 +9,8 @@ import type { ClubId, GameDay, PlayerId } from "../types/ids";
 import type { Manager, ManagerId } from "../types/social";
 import { clamp, round } from "../util/math";
 import { nextId } from "../world/ids";
+import { ensureClubOffice } from "../economy/board";
+import { leaveClub, releaseAiCoach } from "../economy/career";
 import { ensureJournalistsFor } from "../media/journalists";
 import { worldRng } from "../world/rng";
 import { countMatchForCommitments, reviewCommitments } from "./commitments";
@@ -25,7 +27,13 @@ export function takeCharge(world: World, clubId: ClubId, name: string, by?: Mana
     mgr = { id, name, role: "coach", clubId: null, reputation: 0.45, sinceDay: day };
     world.managers[id] = mgr;
   }
-  if (mgr.clubId && mgr.clubId !== clubId && !managerOfOther(world, mgr.clubId, mgr.id)) delete world.dressing[mgr.clubId];
+  // Cambiar de club por su cuenta es dimitir en el anterior (deja huella en su trayectoria).
+  if (mgr.clubId && mgr.clubId !== clubId) {
+    if (managerOfOther(world, mgr.clubId, mgr.id)) mgr.clubId = null;
+    else leaveClub(world, mgr, "resigned", day);
+  }
+  // El técnico de la IA que había se va a la bolsa de técnicos en paro.
+  releaseAiCoach(world, clubId, day, false);
   mgr.clubId = clubId;
   mgr.sinceDay = day;
   // Los medios empiezan a seguir el mundo ahora (lo anterior no es noticia) y la prensa del país existe.
@@ -33,6 +41,7 @@ export function takeCharge(world: World, clubId: ClubId, name: string, by?: Mana
   ensureJournalistsFor(world, clubId);
   if (!world.dressing[clubId]) initDressingRoom(world, clubId, mgr.id, day, worldRng(world).fork(`social/init/${clubId}/${day}`));
   world.events.push({ day, type: "manager.tookCharge", data: { manager: mgr.id, club: clubId } });
+  ensureClubOffice(world, clubId);
   return mgr;
 }
 

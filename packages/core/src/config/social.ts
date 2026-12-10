@@ -68,7 +68,8 @@ export const MEMORY_HALF_LIFE: Record<MemoryKind, number> = {
   promiseMade: 60, promiseKept: 240, promiseBroken: 400, witnessedBrokenPromise: 200, promiseRenegotiated: 120,
   salaryInsult: 300, renewed: 200, captaincyGiven: 300, captaincyRemoved: 500, roleGiven: 120, roleTaken: 250,
   goodTalk: 40, badTalk: 80, dressingRoomRow: 180, sharedGoal: 45,
-  teamMeeting: 90, backsTactic: 90, lowballed: 150,
+  teamMeeting: 90, backsTactic: 90, lowballed: 150, blockedMove: 300, teammateSold: 120,
+  awardWon: 400, awardSnub: 200,
 };
 /** Multiplicador por lo público que fue. */
 export const PUBLICNESS_MULT: Record<Publicness, number> = { private: 1, squad: 1.3, public: 1.8 };

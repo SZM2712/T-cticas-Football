@@ -31,6 +31,7 @@ export function Inbox() {
               other: i.other?.name ?? "",
               about: i.dynamic ? t(`dynamic.${i.dynamic}`) : "",
               channel: i.channel ? t(`channel.${i.channel}`) : "",
+              award: i.ref && i.kind.startsWith("award") ? t(`award.${i.ref}`) : "",
             })}
           </li>
         ))}

@@ -3,7 +3,7 @@
 
 import { nationByCode } from "@tf/data";
 import { POSITION_WEIGHTS, SQUAD_TEMPLATE, type Position } from "../config/attributes";
-import { ELITE_BAND, ELITE_NUDGE_MAX, ELITE_CONTROL_GAIN, ELITE_EXIT_BY_AGE, NEAR_ELITE_GROWTH, NEAR_ELITE_SLACK, WONDERKID_AGE, WONDERKID_CA, WONDERKID_CEILING, WONDERKIDS_PER_YEAR, NEAR_ELITE_MARGIN, NEAR_ELITE_MAX_AGE, ELITE_CA, ELITE_INFLOW_PER_YEAR, ELITE_TARGET_SHARE, INTAKE_AGE, INTAKE_EXTRA, INTAKE_GAP_EXTRA, INTAKE_GAP_SD, INTAKE_OFFSET, MAX_CEILING, RETIRE_CURVE, SQUAD_MAX } from "../config/development";
+import { ELITE_BAND, ELITE_NUDGE_MAX, ELITE_CONTROL_GAIN, ELITE_EXIT_BY_AGE, NEAR_ELITE_GROWTH, NEAR_ELITE_SLACK, WONDERKID_AGE, WONDERKID_CA, WONDERKID_CEILING, WONDERKIDS_PER_YEAR, NEAR_ELITE_MARGIN, NEAR_ELITE_MAX_AGE, ELITE_CA, ELITE_INFLOW_PER_YEAR, ELITE_TARGET_SHARE, INTAKE_AGE, FREE_FILL_LEVEL, SQUAD_EMERGENCY_MIN, INTAKE_EXTRA, INTAKE_GAP_EXTRA, INTAKE_GAP_SD, INTAKE_OFFSET, MAX_CEILING, RETIRE_CURVE, SQUAD_MAX } from "../config/development";
 import { SHADOW_SQUAD_SIZE, YOUTH_CA_PENALTY } from "../config/generation";
 import { generatePlayer } from "../gen/player";
 import { invalidateAbilityCache, invalidatePlayerAbility } from "../match/lineup";
@@ -14,6 +14,9 @@ import type { GameDay, PlayerId } from "../types/ids";
 import { clamp, round } from "../util/math";
 import { nextId } from "../world/ids";
 import { worldRng } from "../world/rng";
+import { executeTransfer } from "../economy/transfers";
+import { roleAt, wageDemand } from "../economy/market";
+import { purgeRetired } from "./purge";
 import { retireNow } from "./retirement";
 import { curve } from "./tick";
 
@@ -30,6 +33,87 @@ function removeFromClub(world: World, p: Player): void {
   p.contract = null;
 }
 
+/** Huecos por puesto de todas las plantillas respecto a su plantilla tipo, en orden aleatorio reproducible. */
+function squadHoles(world: World, rng: ReturnType<typeof worldRng>): { club: Club; position: Position }[] {
+  const holes: { club: Club; position: Position; key: number }[] = [];
+  for (const club of Object.values(world.clubs).sort((a, b) => a.id.localeCompare(b.id))) {
+    const count = {} as Record<Position, number>;
+    for (const id of club.squad) {
+      const p = world.players[id];
+      if (p) count[p.position] = (count[p.position] ?? 0) + 1;
+    }
+    for (const [pos, n] of Object.entries(templateFor(club)) as [Position, number][]) {
+      for (let i = count[pos] ?? 0; i < n; i++) holes.push({ club, position: pos, key: rng.float() });
+    }
+  }
+  return holes.sort((a, b) => a.key - b.key);
+}
+
+/**
+ * Al cerrar la ventana de verano: los huecos que ni la cantera ni el mercado cubrieron se tapan
+ * con el agente libre del puesto que mejor encaja. No se genera a nadie sin una baja que lo
+ * compense, salvo urgencia (plantilla por debajo del mínimo). El club del humano no ficha solo.
+ */
+export function fillSquadGaps(world: World, day: GameDay): { signed: number; promoted: number } {
+  const root = worldRng(world);
+  const rng = root.fork(`gaps/${day}`);
+  const pool = freeAgentPool(world, day);
+  const out = { signed: 0, promoted: 0 };
+  for (const { club, position } of squadHoles(world, rng.fork("holes"))) {
+    if (world.dressing[club.id]) continue;
+    const crng = rng.fork(`${club.id}/${position}/${club.squad.length}`);
+    const free = pickFreeAgent(pool, position, club.quality);
+    if (free) {
+      executeTransfer(world, {
+        player: free, from: null, to: club.id, kind: "free", day, terms: { fee: 0, installments: 1, sellOnPct: 0 },
+        personal: { wage: wageDemand(world, free, club.id), years: crng.int(1, 2), role: roleAt(world, free, club.id), clauses: {} },
+      });
+      out.signed++;
+      continue;
+    }
+    // Sin libres que encajen, el hueco queda abierto (lo intentará el mercado de invierno): un
+    // canterano sin baja que lo compense rompería el uno a uno. Solo una plantilla por debajo del
+    // mínimo para competir sube uno de urgencia, que se descuenta del relevo del año siguiente.
+    if (club.squad.length >= (club.leagueId ? SQUAD_EMERGENCY_MIN.playable : SQUAD_EMERGENCY_MIN.shadow)) continue;
+    promoteYouth(world, club, position, day, crng.int(INTAKE_AGE[0], INTAKE_AGE[1]), root, crng);
+    out.promoted++;
+  }
+  if (out.signed || out.promoted) invalidateAbilityCache();
+  return out;
+}
+
+/** Agentes libres disponibles, por puesto (orden estable). */
+function freeAgentPool(world: World, day: GameDay): Map<Position, { p: Player; ca: number; age: number }[]> {
+  const pool = new Map<Position, { p: Player; ca: number; age: number }[]>();
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    if (p.retired || p.clubId || p.contract) continue;
+    const list = pool.get(p.position) ?? [];
+    list.push({ p, ca: currentAbility(p), age: ageOn(p.birthDay, day) });
+    pool.set(p.position, list);
+  }
+  return pool;
+}
+
+/** El libre del puesto que mejor encaja con el nivel del club (y lo saca de la bolsa). */
+function pickFreeAgent(pool: Map<Position, { p: Player; ca: number; age: number }[]>, position: Position, quality: number): Player | undefined {
+  const list = pool.get(position);
+  if (!list?.length) return undefined;
+  const want = quality + FREE_FILL_LEVEL.offset;
+  let best = -1;
+  let bestScore = Number.POSITIVE_INFINITY;
+  list.forEach((c, i) => {
+    if (c.ca < quality - FREE_FILL_LEVEL.below || c.ca > quality + FREE_FILL_LEVEL.above) return;
+    const score = Math.abs(c.ca - want) + FREE_FILL_LEVEL.agePenalty * Math.max(0, c.age - 28);
+    if (score < bestScore) {
+      bestScore = score;
+      best = i;
+    }
+  });
+  if (best < 0) return undefined;
+  return list.splice(best, 1)[0]!.p;
+}
+
 /** Composición objetivo de la plantilla de un club (los clubes en sombra tienen menos jugadores). */
 function templateFor(club: Club): Record<Position, number> {
   if (club.leagueId) return SQUAD_TEMPLATE;
@@ -43,13 +127,16 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
   const root = worldRng(world);
   const rng = root.fork(`turnover/${season}`);
   const summary: TurnoverSummary = { retired: 0, promoted: 0, released: 0 };
+  // Los retirados del año que acaba salen del guardado (los históricos quedan como exjugadores).
+  // Los de este cierre esperan al siguiente: la prensa y los premios aún hablan de ellos.
+  purgeRetired(world, season);
 
   // CA de cierre de temporada (para las gráficas de evolución).
   for (const p of Object.values(world.players)) {
     if (!p.retired) p.development.caYearly.push(Math.round(currentAbility(p) * 10));
   }
 
-  // 1) Retiradas: la edad manda; pesan también no tener club o haberse quedado atrás.
+  // 1) Retiradas: la edad manda; pesa también haberse quedado atrás en su club.
   for (const p of Object.values(world.players)) {
     if (p.retired) continue;
     const age = ageOn(p.birthDay, day);
@@ -63,10 +150,11 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     // Quien aún está decidiendo no se retira por la curva de edad: decide él.
     if (p.retirementIntent) continue;
     let chance = curve(RETIRE_CURVE, age - (p.position === "GK" ? 2 : 0));
-    if (chance <= 0 && p.clubId) continue;
+    if (chance <= 0) continue;
     const club = p.clubId ? world.clubs[p.clubId] : undefined;
-    if (!club) chance = Math.max(chance, age >= 24 ? 0.25 : 0.05) * 1.5;
-    else if (currentAbility(p) < club.quality - 2.5) chance *= 1.4;
+    // Sin club solo pesa la edad: el mercado de verano aún puede ficharlo y, si nadie lo hace,
+    // deja el fútbol profesional al cerrar la ventana (retireFreeAgents).
+    if (club && currentAbility(p) < club.quality - 2.5) chance *= 1.4;
     chance *= 1.2 - 0.4 * p.psych.professionalism;
     if (!rng.chance(clamp(chance, 0, 1))) continue;
     retireNow(world, p);
@@ -74,39 +162,15 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     if (p.reputation >= 0.5) world.events.push({ day, type: "player.retired", data: { player: p.id, age } });
   }
 
-  // 2) Plantillas: los canteranos cubren los huecos por puesto (y algunos más en los clubes jugables).
+  // 2) Relevo uno a uno (regens): por cada jugador que deja el fútbol entra un canterano, ni
+  // más ni menos. Las bajas se cuentan contra la población inicial, así que también cubren a
+  // quien se retiró durante la temporada o se fue sin club. Los huecos de plantilla que no cubre
+  // la cantera los llena el mercado (traspasos y agentes libres), como en la realidad.
   const intake: Player[] = [];
-  for (const club of Object.values(world.clubs)) {
-    const crng = rng.fork(club.id);
-    const template = templateFor(club);
-    const count = {} as Record<Position, number>;
-    for (const id of club.squad) {
-      const p = world.players[id];
-      if (p) count[p.position] = (count[p.position] ?? 0) + 1;
-    }
-    const needs: Position[] = [];
-    for (const [pos, n] of Object.entries(template) as [Position, number][]) {
-      for (let i = count[pos] ?? 0; i < n; i++) needs.push(pos);
-    }
-    if (club.leagueId) for (let i = 0; i < INTAKE_EXTRA; i++) needs.push(crng.pick(Object.keys(template) as Position[]));
-    for (const position of needs) {
-      intake.push(promoteYouth(world, club, position, day, crng.int(INTAKE_AGE[0], INTAKE_AGE[1]), root, crng));
-      summary.promoted++;
-    }
-    // 3) Plantilla demasiado larga: salen los más flojos ya formados (quedan libres).
-    if (club.squad.length > SQUAD_MAX) {
-      const surplus = club.squad
-        .map((id) => world.players[id]!)
-        .filter((p) => ageOn(p.birthDay, day) >= 24)
-        .sort((a, b) => currentAbility(a) - currentAbility(b) || a.id.localeCompare(b.id))
-        .slice(0, club.squad.length - SQUAD_MAX);
-      for (const p of surplus) {
-        removeFromClub(world, p);
-        summary.released++;
-      }
-    }
-  }
-  // Niños prodigio: unos pocos por temporada, más probables en las mejores canteras.
+  const target = world.economy?.population ?? 0;
+  const active = target ? Object.values(world.players).filter((p) => !p.retired).length : 0;
+  let budget = target ? Math.max(0, target - active) : Number.POSITIVE_INFINITY;
+  // Niños prodigio: unos pocos por temporada, más probables en las mejores canteras; cuentan en el relevo.
   const playable = Object.values(world.clubs).filter((c) => c.leagueId).sort((a, b) => a.id.localeCompare(b.id));
   const wrng = rng.fork("wonderkids");
   for (let i = 0; i < WONDERKIDS_PER_YEAR && playable.length; i++) {
@@ -115,7 +179,43 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     const kid = promoteYouth(world, club, position, day, wrng.int(WONDERKID_AGE[0], WONDERKID_AGE[1]), root, wrng.fork(`kid${i}`), true);
     intake.push(kid);
     summary.promoted++;
+    budget = Math.max(0, budget - 1);
     world.events.push({ day, type: "player.prodigy", data: { player: kid.id, club: club.id } });
+  }
+  // Los canteranos cubren huecos por puesto en orden aleatorio (pero reproducible) para que la
+  // cantera no favorezca siempre a los mismos clubes. Lo que no cubren lo llena el mercado de
+  // verano (traspasos y libres); al cerrar la ventana, fillSquadGaps tapa lo que quede.
+  for (const { club, position } of squadHoles(world, rng.fork("holes"))) {
+    // El club del humano siempre sube a su canterano: nadie ficha por él.
+    if (budget <= 0 && !world.dressing[club.id]) continue;
+    const crng = rng.fork(`${club.id}/${position}/${club.squad.length}`);
+    intake.push(promoteYouth(world, club, position, day, crng.int(INTAKE_AGE[0], INTAKE_AGE[1]), root, crng));
+    summary.promoted++;
+    budget = Math.max(0, budget - 1);
+  }
+  // Si aún faltan relevos (pocas bajas en plantillas, muchas entre los libres), los canteranos
+  // que quedan suben en los clubes jugables con mejor cantera.
+  const xrng = rng.fork("extra");
+  for (let i = 0; i < INTAKE_EXTRA * playable.length && budget > 0; i++) {
+    const club = xrng.weighted(playable, (c) => c.facilities.youth + 0.2);
+    if (world.dressing[club.id] || club.squad.length >= SQUAD_MAX) continue;
+    const position = xrng.pick(Object.keys(SQUAD_TEMPLATE) as Position[]);
+    intake.push(promoteYouth(world, club, position, day, xrng.int(INTAKE_AGE[0], INTAKE_AGE[1]), root, xrng.fork(`x${i}`)));
+    summary.promoted++;
+    budget--;
+  }
+  // 3) Plantilla demasiado larga: salen los más flojos ya formados (quedan libres).
+  for (const club of Object.values(world.clubs)) {
+    if (club.squad.length <= SQUAD_MAX) continue;
+    const surplus = club.squad
+      .map((id) => world.players[id]!)
+      .filter((p) => ageOn(p.birthDay, day) >= 24)
+      .sort((a, b) => currentAbility(a) - currentAbility(b) || a.id.localeCompare(b.id))
+      .slice(0, club.squad.length - SQUAD_MAX);
+    for (const p of surplus) {
+      removeFromClub(world, p);
+      summary.released++;
+    }
   }
   // Oferta de élite: un cupo de cracks por promoción y una "generación que viene" cuyo tamaño
   // se corrige según lo lejos que esté la élite actual de su cuota mundial.
@@ -144,7 +244,10 @@ function eliteStatus(world: World): { elite: number; target: number; exits: numb
     elite++;
     exits += curve(ELITE_EXIT_BY_AGE, ageOn(p.birthDay, day));
   }
-  return { elite, target: Math.max(1, withClub * ELITE_TARGET_SHARE), exits };
+  // Sobre la población del mundo (estable con el relevo), no sobre los que tienen club hoy: en
+  // verano, entre el fin de los contratos y el cierre de la ventana, faltan unos miles.
+  const base = world.economy?.population || withClub;
+  return { elite, target: Math.max(1, base * ELITE_TARGET_SHARE), exits };
 }
 
 /**

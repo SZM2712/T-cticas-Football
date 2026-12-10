@@ -5,7 +5,7 @@ import { DEFAULT_LOCALE, type Locale } from "@tf/i18n";
 import { create } from "zustand";
 import type { Summary } from "./protocol";
 
-export type Tab = "table" | "results" | "squad" | "dressing" | "press" | "social" | "inbox" | "discipline" | "scorers" | "tactics" | "match";
+export type Tab = "table" | "results" | "squad" | "dressing" | "press" | "social" | "inbox" | "discipline" | "scorers" | "tactics" | "match" | "club" | "market" | "career" | "analytics" | "awards";
 
 interface UiState {
   locale: Locale;
@@ -21,6 +21,10 @@ interface UiState {
   player: string | null;
   /** Selector de club abierto (al empezar una partida o desde la cabecera). */
   picker: boolean;
+  /** Jugadores elegidos en el comparador (en orden: su color sigue al jugador). */
+  compare: string[];
+  /** Tablero abierto en Análisis. */
+  board: string;
   set(patch: Partial<Omit<UiState, "set">>): void;
 }
 
@@ -43,5 +47,7 @@ export const useUi = create<UiState>((set) => ({
   team: null,
   player: null,
   picker: false,
+  compare: [],
+  board: "team",
   set: (patch) => set(patch),
 }));

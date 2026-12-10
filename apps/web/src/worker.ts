@@ -1,8 +1,8 @@
 // Web Worker que hospeda el juego (GameHost). Todo el estado vive aquí.
 
 import {
-  advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, displayName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
-  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, type Game, type GenerateOptions, type Match, type MatchReport,
+  advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
+  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, awardsView, type Game, type GenerateOptions, type Match, type MatchReport,
   type MatchInput, type TeamId,
 } from "@tf/core";
 import type { Api, Request, Response, Summary, WatchedMatch } from "./protocol";
@@ -27,6 +27,11 @@ function step(live?: string) {
   return list;
 }
 
+/** El técnico humano de la partida (uno por ahora). */
+function me() {
+  return Object.keys(need().world.managers).sort()[0] ?? "";
+}
+
 /** Equipo del usuario en el partido en directo. */
 let liveTeam: TeamId | null = null;
 
@@ -44,7 +49,7 @@ function colorDistance(a: string, b: string): number {
 function toWatched(m: Match, report: MatchReport, input: MatchInput | undefined, engine: "full" | "quick", live: boolean): WatchedMatch {
   const w = need().world;
   const names: Record<string, string> = {};
-  const add = (id: string) => (names[id] ??= displayName(w.players[id]!));
+  const add = (id: string) => (names[id] ??= playerName(w, id));
   for (const line of report.players) add(line.id);
   for (const id of [...report.lineups[0], ...report.lineups[1]]) add(id);
   const squads: WatchedMatch["squads"] = [[], []];
@@ -173,6 +178,18 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   feed: ({ team }) => feedView(need().world, team as never),
   discipline: ({ team }) => disciplineView(need().world, team as never),
   fans: ({ team }) => fansView(need().world, team as never),
+  clubEconomy: ({ team }) => clubEconomyView(need().world, team as never) ?? null,
+  market: ({ filter }) => marketView(need().world, me(), filter),
+  career: () => careerView(need().world, me()) ?? null,
+  decisions: () => decisionsView(need().world, me()),
+  analytics: ({ team }) => analyticsView(need().world, team as never) ?? null,
+  compare: ({ team, ids, season, scope }) => {
+    const w = need().world;
+    if (!w.clubs[team]) return null;
+    return compareView(w, team as never, ids as never[], { ...(season !== undefined ? { season } : {}), ...(scope ? { scope } : {}) });
+  },
+  awards: () => awardsView(need().world),
+  playerSearch: ({ team, query }) => (need().world.clubs[team] ? playerSearch(need().world, team as never, query) : []),
   command: ({ cmd }) => applyCommand(need().world, cmd),
   hash: () => hashValue(need().world),
 };

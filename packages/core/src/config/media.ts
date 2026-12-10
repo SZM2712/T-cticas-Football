@@ -8,10 +8,12 @@ import type { AnswerIntent, NarrativeKind } from "../types/media";
 export const NARRATIVE_FEED: Record<NarrativeKind, number> = {
   newManager: 0.7, winningStreak: 0.45, losingStreak: 0.55, goalDrought: 0.4, brokenPromise: 0.7, egoPublic: 0.6,
   transferRequest: 0.9, injuryBlow: 0.5, prodigy: 0.5, breakthrough: 0.4, retirementRumour: 0.5, refereeRow: 0.65,
-  dividedSquad: 0.6, hypocrisy: 0.8, disciplinary: 0.6, topScorer: 0.4, captaincy: 0.4,
+  dividedSquad: 0.6, hypocrisy: 0.8, disciplinary: 0.6, topScorer: 0.4, captaincy: 0.4, transferRumour: 0.55, clubCrisis: 0.8, fanProtest: 0.6, bigSigning: 0.7, starSold: 0.75,
 };
 /** Narrativas que, contadas, son buenas noticias para su protagonista. */
-export const POSITIVE_NARRATIVES: readonly NarrativeKind[] = ["newManager", "winningStreak", "prodigy", "breakthrough", "topScorer", "captaincy"];
+export const POSITIVE_NARRATIVES: readonly NarrativeKind[] = ["newManager", "winningStreak", "prodigy", "breakthrough", "topScorer", "captaincy", "bigSigning"];
+/** Fichaje o venta de un club humano que da que hablar: traspaso de al menos esta fracción de sus ingresos anuales. */
+export const TRANSFER_PRESS_FEE_SHARE = 0.08;
 /** Semivida del calor de una narrativa, en días. */
 export const NARRATIVE_HALF_LIFE = 9;
 /** Por debajo de este calor la narrativa se da por cerrada. */
@@ -110,3 +112,43 @@ export const APPEAL_ANNUL = { evidence: 0.35, none: 0.08 };
 export const APPEAL_REDUCE = 0.3;
 /** Partido con el estadio parcialmente cerrado: pérdida de ingresos (fracción de los ingresos anuales). */
 export const CLOSURE_REVENUE_SHARE = 0.01;
+
+// ── Premios anuales ─────────────────────────────────────────────────────────
+
+/** Días entre el cierre de la temporada y la gala (finales de octubre, tras los torneos de verano). */
+export const AWARDS_GALA_DELAY_DAYS = 118;
+/** Minutos mínimos en la temporada para optar a mejor jugador o mejor portero. */
+export const AWARD_MIN_MINUTES = 1800;
+/** Nominados por premio. */
+export const AWARD_NOMINEES = { bestPlayer: 30, bestKeeper: 10, bestCoach: 10, bestGoal: 10, topScorer: 10 } as const;
+/** Puntos que da cada votante a sus cinco favoritos. */
+export const AWARD_VOTE_POINTS = [6, 4, 3, 2, 1] as const;
+/** Ruido de la percepción de cada votante (en puntos de mérito) y sesgo hacia los de su país. */
+export const AWARD_VOTE_NOISE = 1.1;
+export const AWARD_VOTE_PATRIOT = 0.6;
+/**
+ * Mérito de un jugador de campo: valoración media sobre 6,5 (×rating), goles y asistencias por
+ * partido (×production), y reputación (×fame). Se multiplica por la fuerza de su liga.
+ */
+export const AWARD_PLAYER_WEIGHTS = { rating: 5, goals: 4, assists: 2.4, fame: 3 } as const;
+/** Mérito de un portero: valoración, porterías a cero (proporción) y paradas. */
+export const AWARD_KEEPER_WEIGHTS = { rating: 4, cleanSheets: 6, savePct: 0.2, fame: 3 } as const;
+/** Mérito extra por títulos (jugadores con al menos `minApps` partidos en esa competición). */
+export const AWARD_TITLES = { league: 1.5, cup: 0.5, continentalClub: 2.5, worldCup: 2.5, continentalCup: 1.5, minApps: 4 } as const;
+/** Técnico: puestos por encima de lo esperado (×overachieve) y títulos (pesan más que en jugadores). */
+export const AWARD_COACH_WEIGHTS = { overachieve: 0.8, league: 2.5, cup: 0.8, continentalClub: 3, promotion: 1 } as const;
+/**
+ * Bota de Oro (regla real): goles de liga × coeficiente según la fuerza de la liga: las 5 más
+ * fuertes ×2, de la 6.ª a la 22.ª ×1,5 y el resto ×1. Si hay empate a puntos, se comparte.
+ */
+export const GOLDEN_SHOE = { top: 5, middle: 22, coef: [2, 1.5, 1] } as const;
+/** Mejor gol: valor de cada tipo de gol, extra por importancia y por llegar al final y decidir. */
+export const BEST_GOAL = { kind: { longShot: 2.2, freeKick: 2.0, header: 1.2, open: 1.0 } as Record<string, number>, final: 1, late: 0.8, continental: 0.6, spectacle: 3 } as const;
+/** Efectos de la gala: reputación y ánimo del premiado; ánimo del finalista con ego que se queda sin nada. */
+export const AWARD_EFFECTS = {
+  reputation: { bestPlayer: 0.08, bestKeeper: 0.05, topScorer: 0.04, bestGoal: 0.02, bestCoach: 0.06 },
+  morale: 0.15,
+  snubMorale: -0.12,
+  /** Ego a partir del cual un finalista (top 3) que no gana se lo toma mal. */
+  snubEgo: 0.65,
+} as const;

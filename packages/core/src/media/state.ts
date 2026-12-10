@@ -10,7 +10,7 @@ import { nextId } from "../world/ids";
 export function emptyMedia(): MediaState {
   return {
     journalists: {}, relations: {}, narratives: {}, conferences: {}, asked: {}, posts: [], statements: [], directives: {},
-    referees: {}, controversies: {}, cases: {}, touchlineBans: {}, stadiumClosures: {}, form: {}, scoring: {}, cursor: 0,
+    referees: {}, controversies: {}, cases: {}, touchlineBans: {}, stadiumClosures: {}, form: {}, scoring: {}, cursor: 0, awards: [],
   };
 }
 

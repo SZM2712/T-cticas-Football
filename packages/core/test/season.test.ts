@@ -5,7 +5,7 @@
 import { NATION_LEAGUES } from "@tf/data";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  advanceDays, advanceSeasons, hashValue, isInWindow, newGame, weekday, windowsOf, type Competition, type Game, type World,
+  advanceDays, advanceSeasons, hashValue, isInWindow, newGame, seasonStartDay, weekday, windowsOf, type Competition, type Game, type World,
 } from "../src";
 
 let game: Game;
@@ -84,6 +84,15 @@ describe("competiciones", () => {
     }
   });
 
+  it("ningún aplazamiento saca un partido de clubes de su temporada", () => {
+    for (const c of comps((c) => c.season <= 2029 && !!c.participants[0]?.startsWith("cl_"))) {
+      const end = seasonStartDay(c.season + 1);
+      for (const id of c.stages.flatMap((s) => s.rounds.flatMap((r) => r.matchIds))) {
+        expect(world.matches[id]!.day, `${c.nameKey}@${c.season}`).toBeLessThan(end);
+      }
+    }
+  });
+
   it("competiciones europeas de 36 clubes", () => {
     for (const c of comps((c) => c.kind === "continentalClub")) {
       expect(c.participants.length).toBe(36);
@@ -115,6 +124,31 @@ describe("competiciones", () => {
     expect(tiers).toEqual({ 0: 16, 1: 16, 2: 16, 3: 7 });
     const finals = comps((c) => c.nameKey === "comp.nationsLeagueFinals.EUR" && c.status === "finished");
     expect(finals.map((c) => c.season)).toEqual([2026, 2028]);
+  });
+});
+
+describe("relevo generacional", () => {
+  it("uno sale, uno entra: tras 4 temporadas la población en activo es la inicial", () => {
+    // Toda baja (retirada a cualquier edad, libre que deja el fútbol profesional) trae un solo
+    // canterano en el relevo siguiente; los huecos de plantilla los cubre el mercado.
+    const target = world.economy.population;
+    const active = Object.values(world.players).filter((p) => !p.retired).length;
+    expect(target).toBeGreaterThan(0);
+    expect(active / target).toBeGreaterThan(0.98);
+    expect(active / target).toBeLessThan(1.01);
+  });
+
+  it("los retirados salen del guardado: solo quedan los del último cierre y los históricos aparte", () => {
+    const retired = Object.values(world.players).filter((p) => p.retired);
+    // Como mucho, las retiradas de una temporada (unas 1.500 en este mundo).
+    expect(retired.length).toBeLessThan(0.15 * Object.keys(world.players).length);
+    const former = Object.values(world.formerPlayers);
+    expect(former.length).toBeGreaterThan(0);
+    for (const f of former) expect(world.players[f.id]).toBeUndefined();
+    // Nadie juega ni está convocado si no existe o está retirado.
+    for (const t of [...Object.values(world.clubs), ...Object.values(world.nationalTeams)]) {
+      for (const id of t.squad) expect(world.players[id], id).toBeDefined();
+    }
   });
 });
 

@@ -6,6 +6,7 @@ import type { GoalkeepingAttr, MentalAttr, PhysicalAttr, Position, TechnicalAttr
 import type { PsychTrait } from "../config/psych";
 import type { DevFactor, DevelopmentPlan, PlanAdherence, RetirementIntent, ScoutBelief } from "./development";
 import type { Commitment, DressingRoom, InboxItem, Manager, ManagerTrust, Memory, Relationship } from "./social";
+import type { ContractClauses, EconomyState, LoanTerms } from "./economy";
 import type { MediaState } from "./media";
 import type { Intervention, TacticsPlan } from "./tactics";
 import type {
@@ -47,6 +48,8 @@ export interface EmotionalState {
   /** Acumuladores de tensión por dinámica de ego (Fase 4). */
   tensions: Record<string, Unit>;
   lastUpdated: GameDay;
+  /** Llegó a su club actual (Fase 6A): tarda en adaptarse (idioma, país, carácter). */
+  arrived?: GameDay;
 }
 
 export type MaturationProfile = "early" | "standard" | "late";
@@ -100,6 +103,10 @@ export interface Contract {
   expires: GameDay;
   signed: GameDay;
   squadStatus: SquadStatus;
+  /** Cláusulas (Fase 6): rescisión, salida si desciende, bonus y subidas. */
+  clauses?: ContractClauses;
+  /** Cedido: el contrato es del club propietario (`clubId`) y juega en otro. */
+  loan?: LoanTerms;
 }
 
 export interface Injury {
@@ -121,6 +128,28 @@ export interface CareerLine {
   apps: number;
   goals: number;
   assists: number;
+}
+
+/**
+ * Exjugador histórico: se retiró y ya no está en `players` (no puede volver a jugar). Se guarda
+ * lo necesario para la historia (nombre, trayectoria, internacionalidades) y su carácter, para
+ * que pueda volver al fútbol como técnico, directivo o presidente.
+ */
+export interface FormerPlayer {
+  id: PlayerId;
+  firstName: string;
+  lastName: string;
+  knownAs?: string;
+  birthDay: GameDay;
+  nationality: NationId;
+  position: Position;
+  /** Temporada en la que salió del mundo. */
+  retiredSeason: number;
+  reputation: Unit;
+  caps: number;
+  internationalGoals: number;
+  psych: PsychProfile;
+  career: CareerLine[];
 }
 
 export interface Player {
@@ -405,6 +434,48 @@ export interface MatchResult {
   motm?: PlayerId;
 }
 
+/**
+ * Detalle de juego de un jugador (sumas). En el motor completo se cuenta jugada a jugada; en el
+ * rápido se estima a partir de sus atributos y del partido. `xg` va ×100 (entero).
+ */
+export interface PlayerDetail {
+  passes: number;
+  passesOk: number;
+  /** Pases que acaban en tiro (ocasiones creadas). */
+  keyPasses: number;
+  dribbles: number;
+  tackles: number;
+  interceptions: number;
+  shots: number;
+  onTarget: number;
+  xg: number;
+  /** Portero: paradas y goles encajados mientras jugaba. */
+  saves: number;
+  conceded: number;
+  crosses: number;
+  crossesOk: number;
+  aerialsWon: number;
+  aerialsLost: number;
+  fouls: number;
+  fouled: number;
+  clearances: number;
+  blocks: number;
+  // Físico (metros). HSR: carrera a más de 19,8 km/h; sprint: a más de 25,2 km/h.
+  distance: number;
+  hsrDistance: number;
+  hsrRuns: number;
+  sprints: number;
+  sprintDistance: number;
+  /** Velocidad máxima de cada partido (km/h ×10), sumada; `timed` partidos la aportan. */
+  topSpeed: number;
+  timed: number;
+  /** Sprints y su distancia por parte, solo en partidos completos (para medir el bajón). */
+  fullSprints1: number;
+  fullSprints2: number;
+  fullSprintDist1: number;
+  fullSprintDist2: number;
+}
+
 /** Estadísticas de un jugador en una competición. */
 export interface PlayerCompStats {
   team: TeamId;
@@ -417,6 +488,10 @@ export interface PlayerCompStats {
   red: number;
   /** Suma de valoraciones (media = ratingSum / apps). */
   ratingSum: number;
+  /** Detalle de juego acumulado (se añade con el primer partido que lo trae). */
+  detail?: PlayerDetail;
+  /** Porterías a cero (portero titular que juega al menos 60 minutos). */
+  cleanSheets?: number;
 }
 
 export interface Match {
@@ -475,6 +550,8 @@ export interface World {
   leagues: Record<string, League>;
   clubs: Record<string, Club>;
   players: Record<string, Player>;
+  /** Exjugadores históricos (ya no juegan): ver FormerPlayer. */
+  formerPlayers: Record<string, FormerPlayer>;
   staff: Record<string, Staff>;
   competitions: Record<string, Competition>;
   matches: Record<string, Match>;
@@ -509,5 +586,7 @@ export interface World {
   salts: Record<string, string>;
   // ── Medios, redes y disciplina (Fase 5) ──
   media: MediaState;
+  // ── Economía, mercado y directiva (Fase 6) ──
+  economy: EconomyState;
   idCounters: Record<string, number>;
 }

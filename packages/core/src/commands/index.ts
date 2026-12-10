@@ -24,7 +24,17 @@ import {
 import type { ClubId, GameDay } from "../types/ids";
 import { worldRng } from "../world/rng";
 import { allege, appeal } from "../media/discipline";
+import { pitchToStay, proposeProject } from "../economy/board";
+import { answerJobOffer, applyForJob, leaveClub, startUnemployed } from "../economy/career";
+import { delegationOf } from "../economy/delegation";
+import { canAfford } from "../economy/finance";
+import { roleAt, windowOf } from "../economy/market";
+import { makeOffer, offerContract, respondOffer } from "../economy/negotiation";
+import { executeTransfer } from "../economy/transfers";
+import type { PersonalTerms, Project, TransferTerms } from "../types/economy";
+import type { MeetingObjective, MeetingStyle } from "../types/social";
 import { answerQuestion, applySaying, delegateConference } from "../media/press";
+import { upgradeAnalytics } from "../economy/analytics";
 import { publish, reachOf } from "../media/state";
 import {
   ALLEGATIONS, ANSWER_TONES, type Allegation, type AnswerIntent, type AnswerTone, type MediaSubject, type PressDirectives,
@@ -65,9 +75,34 @@ export type Command =
   /** Publicar en redes: cuenta como una declaración pública (una al día). */
   | { type: "post"; intent: AnswerIntent; tone: AnswerTone; subject: MediaSubject }
   | { type: "allegeCase"; case: string; allegation: Allegation }
-  | { type: "appealCase"; case: string };
+  | { type: "appealCase"; case: string }
+  // ── Mercado, directiva y proyecto (Fase 6A) ──
+  /** Oferta (o mejora de oferta) por un jugador; con `negotiation`, sobre una negociación abierta. */
+  | { type: "makeOffer"; player: PlayerId; terms: TransferTerms; negotiation?: string }
+  /** Contrato que se le propone al jugador tras el acuerdo con su club. */
+  | { type: "offerContract"; negotiation: string; personal: PersonalTerms }
+  | { type: "withdrawOffer"; negotiation: string }
+  /** Respuesta a una oferta recibida por un jugador propio. */
+  | { type: "respondOffer"; negotiation: string; action: "accept" | "reject" | "counter"; counter?: TransferTerms }
+  /** Ejecutar una recompra que tiene tu club sobre un jugador vendido. */
+  | { type: "executeBuyBack"; transfer: string }
+  | { type: "shortlist"; player: PlayerId; add: boolean }
+  /** Presentar a la directiva un proyecto deportivo. */
+  | { type: "proposeProject"; style: MeetingStyle; objective: MeetingObjective; youth: boolean; investment: Project["investment"] }
+  /** Presentarle el proyecto a un jugador que se quiere ir (con el papel que tendría). */
+  | { type: "pitchProject"; player: PlayerId; role: "keyPlayer" | "firstTeam" | "rotation" }
+  // Carrera del técnico (Fase 6A): empezar en paro, dimitir, postularse y responder ofertas.
+  | { type: "startUnemployed"; name: string }
+  | { type: "resign" }
+  | { type: "applyJob"; vacancy: string }
+  | { type: "answerJob"; offer: string; accept: boolean }
+  | { type: "setDelegation"; offers?: boolean; renewals?: boolean; press?: boolean }
+  /** Mejorar el departamento de análisis del club (se paga de la caja y tarda unas semanas). */
+  | { type: "upgradeAnalytics" };
 
-export type CommandResult = { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[] } | { ok: false; error: string };
+export type CommandResult =
+  | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
+  | { ok: false; error: string };
 
 const SET_PIECE_VALUES: Record<string, readonly string[]> = {
   corners: ["nearPost", "farPost", "short", "edgeOfBox"],
@@ -342,10 +377,121 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       const error = cmd.type === "allegeCase" ? allege(world, c, cmd.allegation) : appeal(world, c);
       return error ? { ok: false, error } : { ok: true };
     }
+    case "makeOffer": {
+      const mgr = actor(world, by);
+      if (!mgr?.clubId || !world.dressing[mgr.clubId]) return { ok: false, error: "error.noManager" };
+      const p = world.players[cmd.player];
+      if (!p || p.retired) return { ok: false, error: "error.unknownPlayer" };
+      const existing = cmd.negotiation ? world.economy.negotiations[cmd.negotiation] : undefined;
+      if (existing && (existing.buyer !== mgr.clubId || existing.player !== cmd.player)) return { ok: false, error: "error.unknownNegotiation" };
+      const r = makeOffer(world, mgr.clubId, p, cmd.terms, world.meta.today, existing);
+      return typeof r === "string" ? { ok: false, error: r } : { ok: true, negotiation: r.id };
+    }
+    case "offerContract":
+    case "withdrawOffer":
+    case "respondOffer": {
+      const mgr = actor(world, by);
+      const n = world.economy.negotiations[cmd.negotiation];
+      if (!mgr?.clubId || !n || (n.buyer !== mgr.clubId && n.seller !== mgr.clubId)) return { ok: false, error: "error.unknownNegotiation" };
+      const day = world.meta.today;
+      if (cmd.type === "withdrawOffer") {
+        if (n.buyer !== mgr.clubId) return { ok: false, error: "error.unknownNegotiation" };
+        n.status = "withdrawn";
+        return { ok: true };
+      }
+      const error = cmd.type === "offerContract"
+        ? (n.buyer === mgr.clubId ? offerContract(world, n, cmd.personal, day) : "error.unknownNegotiation")
+        : (n.seller === mgr.clubId ? respondOffer(world, n, cmd.action, cmd.counter, day) : "error.unknownNegotiation");
+      return error ? { ok: false, error } : { ok: true };
+    }
+    case "executeBuyBack": {
+      const mgr = actor(world, by);
+      const t = world.economy.transfers.find((x) => x.id === cmd.transfer);
+      const day = world.meta.today;
+      const price = t?.buyBack?.prices.find((x) => x.season === world.meta.season)?.amount;
+      if (!mgr?.clubId || !t?.buyBack || t.buyBack.club !== mgr.clubId || price === undefined) return { ok: false, error: "error.noBuyBack" };
+      const p = world.players[t.player];
+      if (!p || p.contract?.clubId !== t.to || windowOf(day) < 0) return { ok: false, error: "error.windowClosed" };
+      if (!canAfford(world, mgr.clubId, price, price)) return { ok: false, error: "error.noBudget" };
+      delete t.buyBack;
+      executeTransfer(world, {
+        player: p, from: t.to, to: mgr.clubId, kind: "buyBack", day, terms: { fee: price, installments: 1, sellOnPct: 0 },
+        personal: { wage: p.contract.wage, years: 3, role: roleAt(world, p, mgr.clubId), clauses: {} },
+      });
+      return { ok: true };
+    }
+    case "shortlist": {
+      const mgr = actor(world, by);
+      if (!mgr || !world.players[cmd.player]) return { ok: false, error: "error.unknownPlayer" };
+      const list = (world.economy.shortlists[mgr.id] ??= []).filter((id) => id !== cmd.player);
+      if (cmd.add) list.push(cmd.player);
+      world.economy.shortlists[mgr.id] = list;
+      return { ok: true };
+    }
+    case "proposeProject": {
+      const mgr = actor(world, by);
+      if (!mgr?.clubId || !world.economy.boards[mgr.clubId]) return { ok: false, error: "error.noManager" };
+      if (!MEETING_STYLES.includes(cmd.style) || !MEETING_OBJECTIVES.includes(cmd.objective)) return { ok: false, error: "error.range" };
+      const prev = world.economy.boards[mgr.clubId]!.project;
+      if (prev && world.meta.today - prev.day < 180) return { ok: false, error: "error.projectRecently" };
+      const project = proposeProject(world, mgr.clubId, { style: cmd.style, objective: cmd.objective, youth: !!cmd.youth, investment: cmd.investment }, world.meta.today);
+      return { ok: true, project: project.support };
+    }
+    case "pitchProject": {
+      const own = ownPlayer(world, by, cmd.player);
+      if (typeof own === "string") return { ok: false, error: own };
+      const b = world.economy.boards[own.clubId];
+      if (!b?.project || b.project.support === "none") return { ok: false, error: "error.noProject" };
+      const dr = world.dressing[own.clubId]!;
+      const day = world.meta.today;
+      const last = dr.talks[cmd.player];
+      if (last !== undefined && day - last < TALK_COOLDOWN) return { ok: false, error: "error.talkedRecently" };
+      dr.talks[cmd.player] = day;
+      const ok = pitchToStay(world, own.clubId, own.mgr, world.players[cmd.player]!, cmd.role, day);
+      return { ok: true, pitched: ok };
+    }
+    case "startUnemployed": {
+      if (by && world.managers[by]) return { ok: false, error: "error.alreadyManager" };
+      const mgr = startUnemployed(world, cmd.name.trim().slice(0, 40) || "Manager");
+      return { ok: true, manager: mgr.id };
+    }
+    case "resign": {
+      const mgr = actor(world, by);
+      if (!mgr?.clubId) return { ok: false, error: "error.noManager" };
+      leaveClub(world, mgr, "resigned", world.meta.today);
+      return { ok: true };
+    }
+    case "applyJob": {
+      const mgr = actor(world, by);
+      if (!mgr) return { ok: false, error: "error.noManager" };
+      const error = applyForJob(world, mgr, cmd.vacancy, world.meta.today);
+      return error ? { ok: false, error } : { ok: true };
+    }
+    case "answerJob": {
+      const mgr = actor(world, by);
+      if (!mgr) return { ok: false, error: "error.noManager" };
+      const error = answerJobOffer(world, mgr, cmd.offer, !!cmd.accept, world.meta.today, (club) => takeCharge(world, club, mgr.name, mgr.id));
+      return error ? { ok: false, error } : { ok: true };
+    }
+    case "upgradeAnalytics": {
+      const mgr = actor(world, by);
+      if (!mgr?.clubId || !world.dressing[mgr.clubId]) return { ok: false, error: "error.noManager" };
+      const error = upgradeAnalytics(world, mgr.clubId, world.meta.today);
+      return error ? { ok: false, error } : { ok: true };
+    }
+    case "setDelegation": {
+      const mgr = actor(world, by);
+      if (!mgr) return { ok: false, error: "error.noManager" };
+      const d = { ...delegationOf(world, mgr.id) };
+      for (const k of ["offers", "renewals", "press"] as const) if (cmd[k] !== undefined) d[k] = !!cmd[k];
+      world.economy.delegation[mgr.id] = d;
+      world.events.push({ day: world.meta.today, type: "manager.delegation", data: { manager: mgr.id, ...d } });
+      return { ok: true };
+    }
     case "markInboxRead": {
       const mgr = actor(world, by);
       const ids = new Set(cmd.ids);
-      for (const item of world.inbox) if (ids.has(item.id) && (!mgr || item.clubId === mgr.clubId)) item.read = true;
+      for (const item of world.inbox) if (ids.has(item.id) && (!mgr || item.manager === mgr.id || (!item.manager && item.clubId === mgr.clubId))) item.read = true;
       return { ok: true };
     }
   }

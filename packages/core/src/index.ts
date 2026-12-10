@@ -31,7 +31,8 @@ export * from "./types/development";
 export * from "./config/development";
 export { monthlyDevelopment, dailyDevelopment, devDayOf, curve, volatilityFor } from "./development/tick";
 export { monthlyScouting, observe, scoutReportsView, starsOf, scoutBias, type ScoutReportView } from "./development/scouting";
-export { seasonTurnover, type TurnoverSummary } from "./development/season";
+export { fillSquadGaps, seasonTurnover, type TurnoverSummary } from "./development/season";
+export { purgeRetired, type PurgeSummary } from "./development/purge";
 export { planEffects, rollAdherence, staffQuality, activeParts, type PlanEffects, type StaffQuality } from "./development/plan";
 export { simulateMatch, simulateWithInterventions, startMatch, type LiveMatch, type SimulateOptions } from "./match/engine";
 export {
@@ -48,7 +49,8 @@ export {
   newGame, openGame, advanceDay, advanceDays, advanceSeasons, liveReport, liveIntervene, finishLive, type Game,
   type AdvanceOptions, type LiveSession,
 } from "./engine/game";
-export { playerView, clubSummary, displayName, type PlayerView, type ClubSummary } from "./views/player";
+export { runScenario, ScenarioRecorder, type Scenario, type ScenarioStep, type ScenarioRun } from "./engine/scenario";
+export { playerView, clubSummary, displayName, playerName, type PlayerView, type ClubSummary } from "./views/player";
 export * from "./views/game";
 export { playerDevelopmentView, type PlayerDevelopmentView } from "./views/development";
 export { monthlyRetirementCheck, retirementChance, retireNow } from "./development/retirement";
@@ -62,8 +64,16 @@ export { teamMeeting, styleSuit, clubStanding, type MeetingArgs } from "./social
 export { fitOf, type FitBreakdown } from "./social/fit";
 export { remember, salience, halfLife, valence, pairKey, trustOf, managerOf, notify } from "./social/store";
 export * from "./views/social";
+export * from "./views/career";
+export * from "./views/decisions";
+export * from "./views/economy";
+export * from "./views/analytics";
+export * from "./views/compare";
+export * from "./views/awards";
+export { leagueCoefficients } from "./media/awards";
 export { marketValue } from "./player/value";
 export * from "./config/market";
+export * from "./config/economy";
 // ── Medios, redes y disciplina (Fase 5) ──
 export * from "./types/media";
 export { emptyMedia, subjectKey } from "./media/state";
@@ -73,3 +83,5 @@ export { journalistsOf, ensureJournalistsFor } from "./media/journalists";
 export { assistantIntent, canAsk, directivesOf, forbiddenBy } from "./media/press";
 export { findControversies, refereeMemory } from "./media/referees";
 export * from "./views/media";
+export { marketFunnel, needsOf, askingPrice, wageDemand, windowOf } from "./economy/market";
+export * from "./types/economy";

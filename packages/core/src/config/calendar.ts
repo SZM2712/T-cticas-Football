@@ -49,6 +49,12 @@ export const TOURNAMENT_SPREAD = 3;
 
 /** Mínimo de días entre dos partidos del mismo equipo (3 = sábado → martes). */
 export const MIN_REST_DAYS = 3;
+/**
+ * Aplazamiento máximo (en días) de un partido ya programado cuando un partido nuevo de fecha
+ * fija no cabe de otra forma (p. ej. un club de segunda con jornadas entre semana que juega en
+ * Europa): se busca el día libre más cercano para los dos equipos.
+ */
+export const POSTPONE_MAX_DAYS = 21;
 
 /** Plazas mundialistas por confederación (incluido el anfitrión si es de esa confederación). Total 48. */
 export const WORLD_CUP_SLOTS = { EUR: 16, AFR: 9, ASI: 8, SAM: 7, NCA: 7, OCE: 1 } as const;

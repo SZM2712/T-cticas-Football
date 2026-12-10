@@ -3,6 +3,7 @@
 // elección de formación por encaje con la plantilla y banquillo.
 
 import { matchSeedPath } from "../world/rng";
+import { settlePenalty } from "../economy/agents";
 import { fitOf } from "../social/fit";
 import { managerOf } from "../social/store";
 import { managerAuthority } from "../social/talk";
@@ -307,7 +308,8 @@ export function teamSheet(
   // Encaje (§5.5): solo en clubes dirigidos por humanos, donde existe el vestuario.
   const managed = !isNationalTeamId(team) && !!world.dressing[team];
   const sheet = (p: Player, role: Position | null) =>
-    sheetPlayer(p, role, day, lineup.ability.get(p.id) ?? 10, instructionsOf(p), coachAuthority(world, team, p), managed ? fitOf(world, p, team).total : 0);
+    sheetPlayer(p, role, day, lineup.ability.get(p.id) ?? 10, instructionsOf(p), coachAuthority(world, team, p),
+      (managed ? fitOf(world, p, team).total : 0) - settlePenalty(world, p, day));
   const out: TeamSheet = {
     team,
     tactics,

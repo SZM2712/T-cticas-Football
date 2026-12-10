@@ -1,5 +1,78 @@
 # Cambios por fase
 
+## Fase 6A — Economía, mercado y carrera (rama `claude/fase-6-mundo`)
+
+### Qué hay
+- **Club** (pestaña nueva): caja, ingresos, presupuesto de fichajes, masa salarial y margen, deuda, plazos pendientes y movimientos del mes. Si hay crisis económica, dice **por qué**. La directiva (identidad, ánimo, objetivo y ultimátum), el clima del club, la afición por sectores y el prestigio salen en palabras, nunca como números.
+- **Mercado** (pestaña nueva):
+  - búsqueda por posición, edad, nivel, precio, solo libres o solo en venta, con lo que pide cada club y el salario que pediría el jugador;
+  - lista corta;
+  - **tus negociaciones**: ofertas con traspaso, pagos aplazados, porcentaje de futura venta o cesión; aceptar o mejorar la contraoferta y ofrecer contrato (salario, años y papel prometido);
+  - responder a las ofertas que llegan por tus jugadores: aceptar, rechazar o contraofertar;
+  - delegar en el asistente las ofertas recibidas y las renovaciones;
+  - los últimos traspasos del mundo.
+- **Carrera** (pestaña nueva):
+  - **centro de decisiones** con lo pendiente ordenado por urgencia, el plazo y lo que pasa si no haces nada;
+  - tu contrato, tu prestigio, ofertas de trabajo, banquillos libres y candidaturas (que pueden filtrarse), dimisión, trayectoria y correo personal.
+- **Mercado de los clubes del juego**: representantes con memoria, pujas entre clubes, cláusulas (rescisión, descenso, recompra, futura venta), cesiones con opción u obligación de compra y adaptación del fichaje.
+- **Finanzas reales**: ingresos según resultados y afición, gastos fijos que tardan en ajustarse, deuda con intereses, amortización y pagos atrasados.
+- **Crisis económicas con causa**: salarios, caída de ingresos, fichajes, deuda, afición o margen estrecho. Cada club tiene un perfil de gasto (prudente, normal o temerario), y los temerarios arriesgan mucho más.
+- **Crisis del club que no son de dinero**: los malos resultados, la afición enfadada (que protesta) y las estrellas descontentas también hunden al club. En crisis, el vestuario y la directiva lo notan, y en los clubes del juego las estrellas piden salir.
+- **Directivas con identidad** (de negocio, deportiva, de cantera, ambiciosa, prudente o institucional), con objetivos, avisos y un **ultimátum de 8 jornadas** (nunca menos de 7). El despido lleva al paro, y desde ahí a candidaturas y ofertas; también puedes empezar la carrera en el paro.
+- **Población limitada (estilo regen), uno sale y uno entra**: cada baja, a cualquier edad, trae un solo canterano. Los huecos que no cubre la cantera los llena el mercado de verano con traspasos y libres. La bolsa de libres se recorta al cerrar la ventana, no el día que acaban los contratos. Antes, los menores de 21 se duplicaban en 3 temporadas; ahora el mundo mantiene su número de jugadores. No se acumulan superestrellas.
+- **Los retirados salen del guardado**: quien se retira no vuelve a jugar y se borra al cierre siguiente. Los históricos (premiados, máximos goleadores, grandes nombres) quedan como exjugadores, con su trayectoria y su carácter, para que puedan volver como técnicos, directivos o presidentes. Antes el guardado crecía unos 6 MB por temporada.
+- **Bota de Oro solo con primeras divisiones**, como la real. Antes contaba las segundas, donde un club recién descendido con su nivel de primera llegaba a 73 goles.
+- **Las ligas nunca cambian de tamaño.** Un aplazamiento ya no puede sacar un partido más allá del 30 de junio, y si un playoff de ascenso queda sin ganador sube el siguiente de la tabla. Antes LaLiga podía quedarse con 19 clubes y el calendario reventaba en la temporada 2044/45.
+- **Expectativas según la plantilla actual.** Directiva y afición esperan un puesto según la fuerza actual de la plantilla, no según la calidad con la que se generó el club; así las crisis por resultados no crecen solas con los años.
+- **Blindaje de revelaciones.** Antes de abrir el mercado, la IA renueva a quien ha crecido tanto que su cláusula vale menos que él: sube la cláusula y el sueldo, y a los jóvenes les alarga el contrato, siempre que pueda pagarlo (con las cuentas tensas o sin margen salarial, se arriesga a perderlo). Antes se llegó a pagar una cláusula de 4,7 M€ por un jugador valorado en 31 M€.
+- **A la estrella se la marca.** En el motor rápido, lo que destaca un jugador sobre su once deja de dar más remates a partir de 2 niveles (`QUICK_SCORE_STAR_MAX_GAP`), y el peso baja de 0,45 a 0,42. Además, nadie se lleva más del 40 % de las ocasiones de su equipo en un partido (`QUICK_SCORE_MAX_SHARE`; el récord real, Messi en 2011-12). Las diferencias se abrían con los años y la Bota de Oro subía sola, hasta 53 goles (máximo real: 50).
+- **Vender antes de la crisis.** Con las cuentas tensas y una masa salarial por encima de lo normal, la IA pone a la venta a su jugador mejor pagado (`TIGHT_SALES`) antes de caer en crisis.
+- **Renovar cuesta dinero.** Con las cuentas tensas, la IA solo renueva a sus jugadores clave, y sin subida; tampoco sube sueldos que no caben en su margen salarial. Antes las renovaciones subían el gasto en sueldos cada año sin mirar la caja, y las crisis por salarios crecían.
+- **Élite estable desde el primer año**: el objetivo de cracks es el 0,55 % de la población del mundo (el del mundo inicial con superequipos). Antes era el 0,31 % de los jugadores con club, y la élite se recortaba a la mitad en la primera temporada.
+- **Aplazamientos**: si un club de segunda juega en Europa y su partido no cabe, la liga aplaza el partido que estorba.
+- **Prensa de fichajes**: los fichajes caros y la venta de una estrella de tu club abren su narrativa, con sus preguntas y artículos.
+- **Análisis según el tamaño del club**:
+  - tableros de equipo, jugadores, partido, economía, ventas y administración;
+  - el departamento se mejora con dinero y tiempo;
+  - no hay candados: al subir de nivel o al llegar a un club más grande se marcan las novedades.
+- **Comparador de jugadores**:
+  - radar de hasta 4 jugadores, de cualquier puesto, con plantillas de ataque, pase, defensa, físico y portero;
+  - tabla con percentiles.
+  - Solo se compara a jugadores propios u ojeados. La calidad de los datos depende del ojeador y del tiempo que lleve siguiéndolo (alta, media o poco fiable), y la lista corta recibe informes cada mes.
+- **Estadísticas reales por jugador**: pases y acierto, pases clave, regates, entradas, intercepciones, tiros, xG, centros, duelos aéreos, paradas, porterías a cero… y físico: distancia recorrida, alta intensidad, sprints, velocidad máxima y caída en la segunda parte.
+- **Premios** (pestaña nueva):
+  - mejor jugador del mundo, mejor portero, Bota de Oro con sus coeficientes, mejor gol y mejor entrenador;
+  - nominados al cerrar la temporada y gala a finales de octubre;
+  - votan periodistas de cada país, y el mejor gol, la afición;
+  - el ganador gana reputación, moral y un recuerdo; quien con mucho ego se queda sin premio lo nota.
+- 778 textos nuevos en los 5 idiomas.
+
+### Técnico
+- `world.economy` con SAVE_VERSION 7 y migración v6 → v7.
+- `world.formerPlayers` con SAVE_VERSION 8 y migración v7 → v8, que ya borra a los retirados del guardado antiguo (`purgeRetired`).
+- El hash del mundo de referencia cambia por los bloques vacíos de la economía (`population`, `climate`, `analytics`), por `media.awards` y por la forma de la calidad de las ligas (`LEAGUE_QUALITY_SHAPE`, superequipos); cada cambio está explicado en `world.test.ts` con el hash que daría sin él.
+- Detalle de juego por jugador (`PlayerDetail`) en el motor completo (contado) y en el rápido (estimado y calibrado), con streams de RNG propios (`physical`, `detail`, `goalKind`, `penalty`).
+- Motor rápido: `QUICK.k` 0,45 (alineado con el motor completo por brecha de nivel), Poisson bivariante (`QUICK.shared`), estrella del once (`QUICK_SCORE_STAR`) y penaltis al lanzador.
+- **Goleadores, superequipos y fenómenos calibrados con datos reales**. Fuentes: las 5 grandes ligas de 2010-11 a 2025-26 y la Bota de Oro desde 2000.
+  - Hay superequipos: el campeón hace unos 86 puntos y el mejor ataque unos 86 goles (real: 88–90 y 88; antes, 73 y 69).
+  - El máximo goleador de cada liga marca una mediana de 28,5 goles (real: 28).
+  - Aparecen fenómenos con temporadas de 40 o más goles, raros como en la realidad: los cracks de superequipos o las estrellas muy por encima de su equipo.
+  - Los penaltis (10 % de los goles) los marca el lanzador designado.
+  - Los empates, las victorias locales y los goles por partido siguen dentro de los objetivos.
+- Vistas `analyticsView`, `compareView`, `playerSearch` y `awardsView`.
+- Vistas de solo lectura `clubEconomyView`, `marketView`, `careerView` y `decisionsView`, con un test que comprueba que no cambian el mundo.
+- Reproducción de escenarios (`runScenario`) y simulación de balance `npm run sim:economy` (con `--scenario=archivo.json`). Informe en `docs/balance/fase6.md`.
+
+### Balance (`docs/balance/fase6.md`)
+20 temporadas, semilla 123, motor rápido, con un técnico humano que busca trabajo. Se cumplen los 17 criterios:
+- Mercado: ningún traspaso absurdo; el precio pagado es 1,24–1,32 veces el valor (mediana).
+- Crisis económicas: 51 en 20 años y como mucho 5 clubes a la vez. Ningún club pasa del tope de deuda.
+- Crisis de club (resultados, afición, estrellas) todas las temporadas, sin pasar del 15 % de los clubes.
+- Población estable (16 186 ± 10 jugadores). La élite va de 88 a 102 (inicio 90). La bolsa de agentes libres se estabiliza en torno a 2 400.
+- Las vacantes de banquillo tardan 15 días en cubrirse (media). Hay gala con los 5 premios cada temporada.
+- Ligas grandes, por 38 partidos: el campeón hace 89 puntos (mediana) y el mejor ataque 89 goles. El máximo goleador marca 27,5 (mediana) y la Bota de Oro va de 28 a 48 goles. Hay temporadas de 40+ goles en el 4 % de los casos (real: 7,5 %). Empates de liga: 24,8 %.
+- Desarrollo (`npm run sim -- --dev`): P50, P95 y P99 dentro del ±8 % (desviación máxima 5,9 %) y la élite dentro del ±12 % (6,7 %). Sin choques de calendario y sin ligas que cambien de tamaño en las 20 temporadas.
+
 ## Fase 5 — Medios, redes y disciplina (rama `claude/fase-5-medios`)
 
 ### Qué hay

@@ -5,6 +5,7 @@ import type { Match, MatchCard, MatchGoal, MatchResult, PlayerCompStats, World }
 import { isNationalTeamId, type GameDay, type PlayerId, type TeamId } from "../types/ids";
 import { afterMatchMedia } from "../media";
 import { afterMatch } from "../social";
+import { addDetail, emptyDetail } from "./stats";
 import type { MatchReport } from "./types";
 
 /** Amarillas acumuladas en una competición que suponen un partido de sanción. */
@@ -14,6 +15,8 @@ export const BAN_DIRECT_RED = 2;
 export const BAN_SECOND_YELLOW = 1;
 /** Lesiones de al menos estos días quedan en el registro de eventos del mundo. */
 export const NOTABLE_INJURY_DAYS = 21;
+/** Minutos mínimos del portero titular para contar una portería a cero. */
+export const CLEAN_SHEET_MINUTES = 60;
 
 export function resultFromReport(report: MatchReport, engine: "full" | "quick"): MatchResult {
   const goals: MatchGoal[] = [];
@@ -94,6 +97,10 @@ export function applyReport(world: World, m: Match, report: MatchReport, engine:
       st.goals += line.goals;
       st.assists += line.assists;
       st.ratingSum = Math.round((st.ratingSum + line.rating) * 10) / 10;
+      if (line.detail) addDetail((st.detail ??= emptyDetail()), line.detail);
+      if (p.position === "GK" && line.started && line.minutes >= CLEAN_SHEET_MINUTES && report.score[1 - line.side] === 0) {
+        st.cleanSheets = (st.cleanSheets ?? 0) + 1;
+      }
       if (line.red) {
         st.red++;
         const ban = redDetail.get(line.id) === "secondYellow" ? BAN_SECOND_YELLOW : BAN_DIRECT_RED;

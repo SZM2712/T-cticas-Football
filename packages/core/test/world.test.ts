@@ -21,7 +21,19 @@ import {
 // vestuario); con saveVersion 4 el mismo mundo da el hash anterior, d12680c82673c4c4.
 // Fase 5: cambia solo por SAVE_VERSION 6 y el bloque `media` (vacío al generar: los periodistas se
 // crean al tomar el mando); con saveVersion 5 y sin `media` da el anterior, b137367e7d3e7187.
-const GOLDEN_HASH_123 = "471b30463ae6d7dc";
+// Fase 6A: cambia solo por SAVE_VERSION 7 y el bloque `economy` (vacío al generar); con
+// saveVersion 6 y sin `economy` da el anterior, 471b30463ae6d7dc. Después, solo por los campos
+// vacíos de la carrera del técnico (coachContracts, jobOffers, coachSince, reputation); sin ellos
+// da 0d3f978a808a079c. Y por delegation y freeSince (también vacíos); sin ellos, 5d30fde2a254cc7a.
+// Y por economy.population (0 al generar: se fija el primer día); sin él, a53d2253dae909b8.
+// Y por economy.climate (vacío al generar: clima del club); sin él, e6f1e3d0d9c2426a.
+// Y por economy.analytics (vacío al generar: departamento de análisis); sin él, ed7cb6db891bfe7d.
+// Y por media.awards (vacío al generar: premios anuales); sin él, 9e80c3a7ef9d96fd.
+// Y por LEAGUE_QUALITY_SHAPE (superequipos: exponente 5 y media exacta 1/(e+1)); con exponente 1,6 y la
+// media redondeada 0,385 de antes da 7abcf1dacca1cb07.
+// Y por formerPlayers (vacío al generar: exjugadores históricos) y SAVE_VERSION 8; sin ellos (y con la
+// versión 7), d45d30c8ed96546a.
+const GOLDEN_HASH_123 = "20b5103447092b56";
 
 let world: World;
 beforeAll(() => {

@@ -16,7 +16,7 @@ import type {
 } from "../types/social";
 import { TALK_TOPICS } from "../types/social";
 import { currentAbility } from "../player/ability";
-import { displayName } from "./player";
+import { displayName, playerName } from "./player";
 
 export type MoodKey = "great" | "good" | "ok" | "low" | "awful";
 export type TrustKey = "high" | "some" | "doubts" | "none";
@@ -145,19 +145,22 @@ export interface InboxItemView {
   channel?: InboxItem["channel"];
   player?: { id: string; name: string };
   other?: { id: string; name: string };
+  /** Referencia (rueda de prensa, expediente, premio…). */
+  ref?: string;
   read: boolean;
 }
 
 export function inboxView(world: World, clubId: ClubId, limit = 60): InboxItemView[] {
   const ref = (id?: string) => (id && world.players[id] ? { id, name: displayName(world.players[id]!) } : undefined);
   return world.inbox
-    .filter((i) => i.clubId === clubId)
+    .filter((i) => i.clubId === clubId && !i.manager)
     .slice(-limit)
     .reverse()
     .map((i) => {
       const v: InboxItemView = { id: i.id, day: i.day, kind: i.kind, read: i.read };
       if (i.dynamic) v.dynamic = i.dynamic;
       if (i.channel) v.channel = i.channel;
+      if (i.ref) v.ref = i.ref;
       const p = ref(i.player);
       if (p) v.player = p;
       const o = ref(i.other);
@@ -184,7 +187,7 @@ export function commitmentsView(world: World, clubId: ClubId): CommitmentView[] 
   return Object.keys(world.commitments).sort().reverse().map((id) => world.commitments[id]!)
     .filter((c) => c.clubId === clubId)
     .map((c) => ({
-      id: c.id, player: { id: c.madeTo, name: world.players[c.madeTo] ? displayName(world.players[c.madeTo]!) : c.madeTo },
+      id: c.id, player: { id: c.madeTo, name: playerName(world, c.madeTo) },
       type: c.type, params: { ...c.params }, createdDay: c.createdDay, deadline: c.deadline, progress: c.progress,
       status: c.status, witnesses: c.witnesses, linkedActions: [...c.linkedActions],
     }));

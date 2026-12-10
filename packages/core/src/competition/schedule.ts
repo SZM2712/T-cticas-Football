@@ -3,9 +3,10 @@
 // candidatos (sáb/dom/vie/lun, mar/mié…). Si no cabe, intenta mover partidos vecinos
 // dentro de sus propios candidatos.
 
-import { MIN_REST_DAYS } from "../config/calendar";
+import { MIN_REST_DAYS, POSTPONE_MAX_DAYS } from "../config/calendar";
 import type { Match, World } from "../types/domain";
 import type { GameDay, MatchId, TeamId } from "../types/ids";
+import { seasonStartDay, seasonYearOf } from "../time/calendar";
 
 export type { SlotKind } from "../types/domain";
 import type { SlotKind } from "../types/domain";
@@ -138,6 +139,44 @@ function tryAt(world: World, schedule: TeamSchedule, m: Match, day: GameDay, dep
 }
 
 /**
+ * Último recurso: coloca `m` en `day` y aplaza cada partido que estorba (no jugado) al día libre
+ * más cercano para sus dos equipos, hasta POSTPONE_MAX_DAYS después (o antes, si aún no ha
+ * pasado). No mueve nada más. Devuelve false (sin cambios) si alguno no encuentra hueco.
+ */
+function postponeBlockers(world: World, schedule: TeamSchedule, m: Match, day: GameDay): boolean {
+  const blockers = [...new Set([...schedule.conflicts(m.home, day, m.id), ...schedule.conflicts(m.away, day, m.id)])].sort();
+  const others = blockers.map((id) => world.matches[id]);
+  if (others.some((o) => !o || o.result)) return false;
+  const journal: Journal = [];
+  m.day = day;
+  schedule.add(m);
+  journal.push({ m, from: null });
+  for (const o of others as Match[]) {
+    const from = o.day;
+    schedule.remove(o);
+    journal.push({ m: o, from });
+    let placed = false;
+    // Nunca más allá del 30 de junio: un partido aplazado fuera de su temporada no se jugaría.
+    const lastDay = seasonStartDay(seasonYearOf(from) + 1) - 1;
+    for (let k = 1; k <= POSTPONE_MAX_DAYS && !placed; k++) {
+      for (const d of [from + k, from - k] as GameDay[]) {
+        if (d <= world.meta.today || d > lastDay || !schedule.isFree(o, d)) continue;
+        o.day = d;
+        schedule.add(o);
+        journal.push({ m: o, from: null });
+        placed = true;
+        break;
+      }
+    }
+    if (!placed) {
+      undo(schedule, journal, 0);
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
  * Coloca un partido nuevo: primer candidato libre; si no hay, recoloca partidos vecinos
  * no jugados (búsqueda en profundidad creciente). Devuelve false si tuvo que aceptar un
  * choque (lo detectan los tests de calendario).
@@ -149,6 +188,9 @@ export function placeMatch(world: World, schedule: TeamSchedule, m: Match): bool
       if (tryAt(world, schedule, m, day, depth, new Set(), journal)) return true;
     }
   }
+  // Último recurso (como hace una liga con un club en Europa): aplazar unos días los partidos
+  // que estorban aunque se salgan de sus fechas previstas.
+  for (const day of m.candidates) if (postponeBlockers(world, schedule, m, day)) return true;
   m.day = m.candidates[0]!;
   schedule.add(m);
   return false;

@@ -2,6 +2,7 @@ import { useView } from "../hooks";
 import { money } from "../format";
 import { useT } from "../i18n";
 import { useUi } from "../store";
+import { addToCompare } from "./Compare";
 
 export function Squad() {
   const { t, nation, locale } = useT();
@@ -29,6 +30,7 @@ export function Squad() {
           <th>{t("squad.rating")}</th>
           <th>{t("squad.wage")}</th>
           <th>{t("squad.value")}</th>
+          <th />
         </tr>
       </thead>
       <tbody>
@@ -51,6 +53,9 @@ export function Squad() {
             <td>{r.avgRating?.toFixed(2) ?? "–"}</td>
             <td>{r.wage !== null ? `${r.wage.toLocaleString(locale)} €` : "–"}</td>
             <td>{money(r.value, locale)}</td>
+            <td>
+              <button title={t("cmp.compareThis")} onClick={(e) => { e.stopPropagation(); addToCompare(r.id); useUi.getState().set({ tab: "analytics", board: "compare" }); }}>⇄</button>
+            </td>
           </tr>
         ))}
       </tbody>

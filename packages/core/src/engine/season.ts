@@ -7,6 +7,7 @@ import { applyPromotions, buildDomesticSeason } from "../competition/domestic";
 import { buildInternationalSeason } from "../competition/international";
 import { continentalDates, continentalDays, windowsOf } from "../competition/seasonPlan";
 import { seasonTurnover } from "../development/season";
+import { seasonAwards } from "../media/awards";
 import type { CareerLine, SeasonRecord, World } from "../types/domain";
 import type { PlayerId, TeamId } from "../types/ids";
 
@@ -23,6 +24,8 @@ export function buildSeason(ctx: Ctx, season: number): void {
 export function closeSeason(ctx: Ctx, season: number): SeasonRecord {
   const { world } = ctx;
   const record: SeasonRecord = { season, champions: {}, promoted: {}, relegated: {} };
+  // Premios: nominados con las estadísticas aún vivas (la gala llega en otoño).
+  seasonAwards(world, season, world.meta.today);
   // Todo lo terminado y aún no registrado: incluye torneos de verano que acabaron en julio,
   // después del cierre de la temporada anterior.
   for (const comp of Object.values(world.competitions)) {

@@ -199,12 +199,14 @@ export const ELITE_PIPELINE_START = 15;
 /**
  * Control de la élite (criterio del usuario: dentro de ±12 % en 20 temporadas). La "generación
  * que viene" (techo de élite, aún por debajo) se dimensiona para que, dentro de unos años, haya
- * ELITE_TARGET_SHARE de cracks entre los jugadores con club: objetivo − élite actual + salidas
+ * ELITE_TARGET_SHARE de cracks en la población del mundo: objetivo − élite actual + salidas
  * previstas por edad. Anticiparse así evita el retraso de 3–5 años de la cantera, que hacía oscilar
  * la élite ±30–40 %. Si sobran, se recorta; si faltan, se da techo de élite a los jóvenes que por
  * nivel y edad llegarían antes.
  */
-export const ELITE_TARGET_SHARE = 0.0031;
+// 0,55 %: la del mundo inicial con superequipos (90 de 16.186 en la semilla 123). Con el 0,31 % de
+// antes, el control recortaba la élite a la mitad en la primera temporada.
+export const ELITE_TARGET_SHARE = 0.0055;
 /**
  * Probabilidad de que un crack deje de serlo en los próximos ~3 años según su edad: la "generación
  * que viene" debe cubrir esas salidas (objetivo − élite + salidas previstas).
@@ -236,7 +238,24 @@ export const WONDERKIDS_AT_START = 5;
 export const WONDERKID_AGE: readonly [number, number] = [16, 17];
 export const WONDERKID_CA: readonly [number, number] = [12.5, 14.5];
 export const WONDERKID_CEILING: readonly [number, number] = [15.5, 19.5];
-/** Canteranos extra por club jugable al año (además de cubrir bajas). */
+/**
+ * Relevo: los huecos de plantilla que ni la cantera (cada baja trae un solo canterano) ni el
+ * mercado de verano cubren se llenan al cerrar la ventana con agentes libres del puesto cuyo nivel esté entre calidad − below y calidad + above;
+ * se prefiere el más cercano a calidad + offset y se penaliza la edad desde los 28 años.
+ */
+export const FREE_FILL_LEVEL = { offset: -0.5, below: 3, above: 1.5, agePenalty: 0.15 } as const;
+/**
+ * Plantilla mínima para competir: por debajo, al cerrar la ventana sube un canterano de urgencia
+ * aunque no haya baja que lo compense (el relevo del año siguiente lo descuenta).
+ */
+export const SQUAD_EMERGENCY_MIN = { playable: 20, shadow: 15 } as const;
+/**
+ * Retirados: al cerrar la temporada se borran del guardado. Se quedan como exjugadores
+ * históricos (técnicos, directivos o presidentes en el futuro) los premiados o nominados, los
+ * máximos goleadores de una competición y los que se retiran con al menos este prestigio (0–1).
+ */
+export const LEGEND_MIN_REPUTATION = 0.6;
+/** Tope de canteranos extra por club jugable al año cuando el relevo no se agota en los huecos. */
 export const INTAKE_EXTRA = 1;
 /** Tamaño máximo de plantilla: los más flojos sin minutos salen del club (agentes libres). */
 export const SQUAD_MAX = 34;
@@ -252,6 +271,15 @@ export const SCOUT_MIN_SD = 0.6;
 /** Jugadores ajenos que observa cada ojeador al mes y máximo de fichas guardadas. */
 export const SCOUT_EXTRA_PER_MONTH = 6;
 export const SCOUT_MAX_BELIEFS = 160;
+/** Jugadores de la lista de seguimiento del técnico que cada ojeador de su club observa al mes. */
+export const SCOUT_SHORTLIST_PER_MONTH = 10;
+/**
+ * Error relativo de las estadísticas que da un ojeador (desviación típica con un solo informe):
+ * baja con su capacidad de juzgar el nivel (por punto sobre 10) y con la raíz de sus informes.
+ */
+export const SCOUT_STAT_ERROR = { base: 0.25, perPoint: 0.015, min: 0.06, max: 0.4 } as const;
+/** Umbrales del error relativo para describir la información como alta o media (si no, baja). */
+export const SCOUT_INFO_LEVELS = { high: 0.06, medium: 0.13 } as const;
 
 // ── Retirada anticipada (lesión, motivos personales, edad) ──────────────────
 

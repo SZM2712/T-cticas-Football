@@ -2,6 +2,7 @@
 // la misma entrada y el mismo `seedPath` el motor produce exactamente el mismo partido.
 
 import type { Position } from "../config/attributes";
+import type { PlayerDetail } from "../types/domain";
 import type { PlayerId, TeamId } from "../types/ids";
 
 export type {
@@ -171,6 +172,8 @@ export interface PlayerLine {
   injuryDays?: number;
   /** Condición física al terminar (0..1). */
   condition: number;
+  /** Detalle de juego: contado jugada a jugada (motor completo) o estimado (rápido). */
+  detail?: PlayerDetail;
 }
 
 /**

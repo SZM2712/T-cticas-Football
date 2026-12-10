@@ -3,7 +3,7 @@
 // que la sostienen; su calor sube con cada hecho nuevo y se enfría con los días.
 
 import {
-  DIVIDED_SHARE, INJURY_BLOW_DAYS, NARRATIVE_CLOSE_HEAT, NARRATIVE_FEED, NARRATIVE_HALF_LIFE, NARRATIVE_KEEP_DAYS,
+  DIVIDED_SHARE, INJURY_BLOW_DAYS, NARRATIVE_CLOSE_HEAT, TRANSFER_PRESS_FEE_SHARE, NARRATIVE_FEED, NARRATIVE_HALF_LIFE, NARRATIVE_KEEP_DAYS,
 } from "../config/media";
 import { managedClubs } from "../social/store";
 import type { World } from "../types/domain";
@@ -142,6 +142,23 @@ export function readEvents(world: World, day: GameDay): void {
         if (world.dressing[club]) feedNarrative(world, day, "hypocrisy", club, { kind: "manager", id: d.manager as ManagerId }, fact);
         break;
       }
+      case "club.climateCrisis":
+        if (world.dressing[d.club as ClubId]) feedNarrative(world, day, "clubCrisis", d.club as ClubId, { kind: "club", id: d.club as ClubId }, fact);
+        break;
+      case "fans.protest":
+        if (world.dressing[d.club as ClubId]) feedNarrative(world, day, "fanProtest", d.club as ClubId, { kind: "club", id: d.club as ClubId }, fact);
+        break;
+      case "market.transfer": {
+        // Fichajes y ventas caros de un club humano: la prensa pregunta por ellos.
+        const fee = Number(d.fee);
+        const big = (club: ClubId | undefined) => !!club && !!world.dressing[club] && fee >= TRANSFER_PRESS_FEE_SHARE * (world.clubs[club]?.finances.revenue ?? Infinity) * 1e6;
+        if (pid && big(d.to as ClubId)) feedNarrative(world, day, "bigSigning", d.to as ClubId, player(pid), fact);
+        if (pid && big((d.from || undefined) as ClubId | undefined)) feedNarrative(world, day, "starSold", d.from as ClubId, player(pid), fact);
+        break;
+      }
+      case "market.interest":
+        if (pclub && pid) feedNarrative(world, day, "transferRumour", pclub, player(pid), fact);
+        break;
       case "media.caseOpened": {
         const club = d.club as ClubId;
         if (world.dressing[club]) feedNarrative(world, day, "disciplinary", club, { kind: "club", id: club }, fact);

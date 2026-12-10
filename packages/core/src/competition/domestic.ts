@@ -175,7 +175,14 @@ export function applyPromotions(world: World, nationCode: string, season: number
       if (loser && t1.clubs.includes(loser)) down1.push(loser);
     }
   }
-  const down2 = rank2.slice(rank2.length - data.tiers[1].relegation.auto);
+  // Red de seguridad: si un playoff quedó sin ganador (no llegó a jugarse), sube el siguiente
+  // de la tabla. Ninguna liga cambia de tamaño (una liga impar rompe el calendario).
+  for (const id of rank2) {
+    if (up2.length >= down1.length) break;
+    if (!up2.includes(id)) up2.push(id);
+  }
+  while (up2.length > down1.length) down1.push(rank1.filter((id) => !down1.includes(id)).at(-1)!);
+  const down2 = rank2.slice(rank2.length - data.tiers[1].relegation.auto).filter((id) => !up2.includes(id));
   const shadowUp: ClubId[] = [];
   const releg = comps.find((c) => c.kind === "relegationPlayoff");
   if (releg?.winner) {

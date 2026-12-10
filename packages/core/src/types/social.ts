@@ -29,7 +29,8 @@ export const MEMORY_KINDS = [
   "promiseMade", "promiseKept", "promiseBroken", "witnessedBrokenPromise", "promiseRenegotiated",
   "salaryInsult", "renewed", "captaincyGiven", "captaincyRemoved", "roleGiven", "roleTaken",
   "goodTalk", "badTalk", "dressingRoomRow", "sharedGoal",
-  "teamMeeting", "backsTactic", "lowballed",
+  "teamMeeting", "backsTactic", "lowballed", "blockedMove", "teammateSold",
+  "awardWon", "awardSnub",
 ] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
@@ -170,6 +171,9 @@ export const INBOX_KINDS = [
   "egoSignal", "egoAsksTalk", "egoAgent", "egoPublic", "egoTransfer",
   "commitmentAtRisk", "commitmentKept", "commitmentBroken", "dressingRoomRow", "cliqueChanged",
   "pressConference", "caseOpened", "caseResolved", "refereeStatement",
+  "contractExpiring", "contractEnded", "offerReceived", "offerAnswered", "personalAnswered", "transferDone", "boardWarning", "boardUltimatum",
+  "boardReview", "sponsorOffer", "projectDecision",
+  "jobOffer", "jobRejected", "jobExpired", "coachSacked", "coachRenewed", "coachContractEnded", "applicationLeaked", "assistantActed", "clubCrisis", "fanProtest", "crisisOver", "analyticsReady", "awardNominated", "awardWon", "awardCoach", "awardSnub",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 
@@ -177,6 +181,8 @@ export interface InboxItem {
   id: string;
   day: GameDay;
   clubId: ClubId;
+  /** Correo personal del técnico (ofertas, despido): le llega aunque no tenga club. */
+  manager?: ManagerId;
   kind: InboxKind;
   /** Dinámica de ego que lo originó ("salaryEnvy", "statusGap", "roosters"). */
   dynamic?: string;
