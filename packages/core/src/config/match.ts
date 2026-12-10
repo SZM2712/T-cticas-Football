@@ -333,3 +333,10 @@ export const QUICK_SCORE_STAR = 0.42;
  * este tope, las diferencias se abrían con los años y la Bota de Oro subía sola.
  */
 export const QUICK_SCORE_STAR_MAX_GAP = 2;
+/**
+ * Parte máxima de las ocasiones del equipo (sin contar penaltis) que se lleva un solo jugador en
+ * un partido. El récord real es Messi en la Liga 2011-12: 40 goles sin penalti de unos 100 del
+ * Barcelona (≈ 40 %). Con un tope de 0,36 por partido, la suerte de una temporada aún puede
+ * llevar a una estrella hasta el récord, pero no a 60 goles en un equipo de 118.
+ */
+export const QUICK_SCORE_MAX_SHARE = 0.36;
