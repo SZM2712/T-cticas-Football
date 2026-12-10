@@ -9,6 +9,7 @@ import {
 import { ageOn } from "../time/calendar";
 import { leaveClub, signCoach } from "./career";
 import { groupTable } from "../competition/standings";
+import { teamRating } from "../match/quick";
 import { PROMISE_DAYS } from "../config/social";
 import { makeCommitment } from "../social/commitments";
 import { relieve } from "../social/ego";
@@ -40,10 +41,17 @@ export function leagueStanding(world: World, club: ClubId): { position: number; 
   return { position: i + 1, points: table[i]!.points, played: table[i]!.played, size: table.length };
 }
 
-/** Puesto esperado de cada club en su liga por su calidad (para todas las directivas). */
+/**
+ * Puesto esperado de cada club en su liga por la fuerza actual de su plantilla (lo que ven
+ * prensa y directiva al empezar la temporada), no por la calidad con la que se generó: si no,
+ * las expectativas se quedan atrás de la realidad y las crisis por resultados crecen solas.
+ */
 export function setExpectations(world: World): void {
   for (const league of Object.values(world.leagues)) {
-    const clubs = [...league.clubs].sort((a, b) => (world.clubs[b]?.quality ?? 0) - (world.clubs[a]?.quality ?? 0) || a.localeCompare(b));
+    const strength = new Map(league.clubs.map((id) => [id, teamRating(world, id)] as const));
+    const clubs = [...league.clubs].sort(
+      (a, b) => strength.get(b)! - strength.get(a)! || (world.clubs[b]?.quality ?? 0) - (world.clubs[a]?.quality ?? 0) || a.localeCompare(b),
+    );
     clubs.forEach((id, i) => (world.economy.expected[id] = i + 1));
   }
 }

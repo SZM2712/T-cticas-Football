@@ -5,7 +5,7 @@
 import { NATION_LEAGUES } from "@tf/data";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  advanceDays, advanceSeasons, hashValue, isInWindow, newGame, weekday, windowsOf, type Competition, type Game, type World,
+  advanceDays, advanceSeasons, hashValue, isInWindow, newGame, seasonStartDay, weekday, windowsOf, type Competition, type Game, type World,
 } from "../src";
 
 let game: Game;
@@ -80,6 +80,15 @@ describe("competiciones", () => {
     for (const record of world.history) {
       for (const data of NATION_LEAGUES) {
         expect(record.promoted[data.nation]!.length).toBe(record.relegated[data.nation]!.length);
+      }
+    }
+  });
+
+  it("ningún aplazamiento saca un partido de clubes de su temporada", () => {
+    for (const c of comps((c) => c.season <= 2029 && !!c.participants[0]?.startsWith("cl_"))) {
+      const end = seasonStartDay(c.season + 1);
+      for (const id of c.stages.flatMap((s) => s.rounds.flatMap((r) => r.matchIds))) {
+        expect(world.matches[id]!.day, `${c.nameKey}@${c.season}`).toBeLessThan(end);
       }
     }
   });

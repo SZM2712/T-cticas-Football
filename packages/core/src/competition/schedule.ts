@@ -6,6 +6,7 @@
 import { MIN_REST_DAYS, POSTPONE_MAX_DAYS } from "../config/calendar";
 import type { Match, World } from "../types/domain";
 import type { GameDay, MatchId, TeamId } from "../types/ids";
+import { seasonStartDay, seasonYearOf } from "../time/calendar";
 
 export type { SlotKind } from "../types/domain";
 import type { SlotKind } from "../types/domain";
@@ -155,9 +156,11 @@ function postponeBlockers(world: World, schedule: TeamSchedule, m: Match, day: G
     schedule.remove(o);
     journal.push({ m: o, from });
     let placed = false;
+    // Nunca más allá del 30 de junio: un partido aplazado fuera de su temporada no se jugaría.
+    const lastDay = seasonStartDay(seasonYearOf(from) + 1) - 1;
     for (let k = 1; k <= POSTPONE_MAX_DAYS && !placed; k++) {
       for (const d of [from + k, from - k] as GameDay[]) {
-        if (d <= world.meta.today || !schedule.isFree(o, d)) continue;
+        if (d <= world.meta.today || d > lastDay || !schedule.isFree(o, d)) continue;
         o.day = d;
         schedule.add(o);
         journal.push({ m: o, from: null });
