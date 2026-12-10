@@ -6,7 +6,7 @@ import type { ClubId, GameDay } from "../types/ids";
 
 export function emptyEconomy(): EconomyState {
   return {
-    transfers: [], negotiations: {}, boards: {}, shortlists: {}, ledger: {}, windowSignings: {}, listed: {}, expected: {}, investments: {},
+    transfers: [], negotiations: {}, boards: {}, shortlists: {}, ledger: {}, windowSignings: {}, listed: {}, expected: {}, accounts: {}, forced: {}, investments: {},
     commercial: {}, vacancies: {}, careers: {},
   };
 }

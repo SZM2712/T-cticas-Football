@@ -58,7 +58,18 @@ function clubMatches(world: World, club: ClubId, season: number): number {
 }
 
 /** Fin de las cesiones: obligación de compra si se cumple, opción si interesa, o vuelta a casa. */
-export function endLoans(world: World, season: number, day: GameDay, relegated: ReadonlySet<string>): void {
+/** Cedidos que han jugado al menos la mitad de los partidos (se calcula antes de archivar estadísticas). */
+export function loanAppsMet(world: World, season: number): Set<string> {
+  const out = new Set<string>();
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    if (!p.contract?.loan || !p.clubId) continue;
+    if (seasonStats(world, p, p.clubId).apps >= 0.5 * Math.max(1, clubMatches(world, p.clubId, season))) out.add(id);
+  }
+  return out;
+}
+
+export function endLoans(world: World, season: number, day: GameDay, relegated: ReadonlySet<string>, appsMet: ReadonlySet<string>): void {
   const rng = worldRng(world).fork(`market/loans/${season}`);
   for (const id of Object.keys(world.players).sort()) {
     const p = world.players[id]!;
@@ -68,9 +79,7 @@ export function endLoans(world: World, season: number, day: GameDay, relegated: 
     const owner = loan.owner;
     let buy: number | undefined;
     if (loan.obligation) {
-      const met = loan.obligation.condition === "survive"
-        ? !relegated.has(borrower)
-        : seasonStats(world, p, borrower).apps >= 0.5 * Math.max(1, clubMatches(world, borrower, season));
+      const met = loan.obligation.condition === "survive" ? !relegated.has(borrower) : appsMet.has(p.id);
       if (met) buy = loan.obligation.amount;
     }
     // Opción de compra: la IA la ejecuta si el jugador le sirve; un humano decide con un comando.

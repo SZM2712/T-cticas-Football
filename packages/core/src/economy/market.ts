@@ -5,9 +5,10 @@
 
 import {
   AI_MARKET_EVERY, AI_MAX_AGE, AI_MAX_PRICE, AI_MIN_UPGRADE, AI_RELEASE_MULT, AI_SELL_ON, AI_SIGNINGS_MAX, ASKING, LOAN_MAX_AGE, LOAN_WAGE_SHARE,
-  SQUAD_TARGET, WAGE_DEMAND, WINDOWS,
+  FORCED_SALE, SQUAD_TARGET, WAGE_DEMAND, WINDOWS,
 } from "../config/economy";
 import { SQUAD_TEMPLATE, type Position } from "../config/attributes";
+import { SHADOW_SQUAD_SIZE } from "../config/generation";
 import { abilityAt, familiarity } from "../match/lineup";
 import { currentAbility } from "../player/ability";
 import { marketValue } from "../player/value";
@@ -67,6 +68,7 @@ export function askingPrice(world: World, p: Player, buyer: ClubId, day: GameDay
   if (s && b && b.finances.revenue > 2 * s.finances.revenue) k += ASKING.richBuyer;
   if (world.dressing[buyer]) k += ASKING.humanBuyer;
   if (world.economy.listed[p.id] !== undefined) k += ASKING.listed;
+  if (world.economy.forced[p.id] !== undefined) k += FORCED_SALE;
   return Math.round((value * Math.max(0.6, k)) / 1000) * 1000;
 }
 
@@ -121,6 +123,10 @@ function aiClauses(world: World, p: Player, buyer: Club, fee: number, rng: Rng):
 }
 
 interface Need {
+  /** Hueco en la plantilla tipo (urge) o mejora de un titular. */
+  hole: boolean;
+  /** Mejora oportunista: solo si aparece la ocasión. */
+  upgrade?: boolean;
   pos: Position;
   /** Nivel que tiene hoy en el puesto (el peor titular o el hueco). */
   current: number;
@@ -136,10 +142,20 @@ export function needsOf(world: World, club: Club): Need[] {
     const options = squad.filter((p) => familiarity(p, pos) >= 0.75).map((p) => abilityAt(p, pos)).sort((a, b) => b - a);
     const want = SQUAD_TEMPLATE[pos];
     const best = options[0] ?? 0;
-    if (options.length < want) out.push({ pos, current: options[want - 1] ?? 0, min: club.quality - 1.2 });
-    else if (best < club.quality - 0.4) out.push({ pos, current: best, min: best + AI_MIN_UPGRADE });
+    if (options.length < want) out.push({ pos, current: options[want - 1] ?? 0, min: club.quality - 1.2, hole: true });
+    else if (best < club.quality - 0.4) out.push({ pos, current: best, min: best + AI_MIN_UPGRADE, hole: false });
   }
-  return out.sort((a, b) => a.current - b.current || POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos));
+  out.sort((a, b) => Number(b.hole) - Number(a.hole) || a.current - b.current || POSITIONS.indexOf(a.pos) - POSITIONS.indexOf(b.pos));
+  // Sin huecos ni puestos flojos: mejorar al titular más flojo del once (si aparece la ocasión).
+  if (!out.length) {
+    let weakest: Need | undefined;
+    for (const pos of POSITIONS) {
+      const best = Math.max(0, ...squad.filter((p) => familiarity(p, pos) >= 0.75).map((p) => abilityAt(p, pos)));
+      if (best > 0 && (!weakest || best < weakest.current)) weakest = { pos, current: best, min: best + AI_MIN_UPGRADE, hole: false };
+    }
+    if (weakest) out.push({ ...weakest, upgrade: true });
+  }
+  return out;
 }
 
 /** Índice del día: jugadores por puesto natural, del mejor al peor. */
@@ -182,13 +198,24 @@ function offerToHuman(world: World, p: Player, buyer: ClubId, terms: TransferTer
   notify(world, day, seller, "offerReceived", { player: p.id, ref: n.id });
 }
 
+/** Embudo del mercado de los clubes del juego (para la simulación de balance). */
+export const marketFunnel: Record<string, number> = {};
+const funnel = (k: string): void => {
+  marketFunnel[k] = (marketFunnel[k] ?? 0) + 1;
+};
+
 /** Un día de mercado de un club de la IA: como mucho un fichaje. */
 function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: Rng): void {
-  listSurplus(world, club, day);
-  if ((world.economy.windowSignings[club.id] ?? 0) >= AI_SIGNINGS_MAX[win]!) return;
+  funnel("days");
+  const open = win >= 0;
+  if (open) listSurplus(world, club, day);
+  if (open && (world.economy.windowSignings[club.id] ?? 0) >= AI_SIGNINGS_MAX[win]!) return funnel("quotaFull");
   const needs = needsOf(world, club);
-  if (!needs.length) return;
+  if (!needs.length) return funnel("noNeed");
   const need = needs[0]!;
+  // Fuera de ventana solo se fichan agentes libres para tapar huecos; una mejora, solo a veces.
+  if (!open && !need.hole) return funnel("closedNoHole");
+  if (need.upgrade && !rng.chance(0.35)) return funnel("noUpgradeToday");
   const room = wageRoom(world, club.id);
   const budget = club.finances.transferBudget;
   const options: { p: Player; price: number; loan: boolean; score: number }[] = [];
@@ -196,6 +223,8 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
     const level = abilityAt(p, need.pos);
     if (level < need.min) break;
     if (p.clubId === club.id || p.contract?.clubId === club.id || p.contract?.loan) continue;
+    if (!open && p.contract) continue;
+    if (!willingToJoin(world, p, club.id, rng)) continue;
     if (level > club.quality + 2.5) continue;
     const age = ageOn(p.birthDay, day);
     const free = !p.contract;
@@ -208,15 +237,14 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
     options.push({ p, price, loan, score: level - need.current - price / Math.max(1, budget) });
     if (options.length >= 25) break;
   }
-  if (!options.length) return;
+  if (!options.length) return funnel("noCandidates");
   options.sort((a, b) => b.score - a.score || a.p.id.localeCompare(b.p.id));
   const pick = options[Math.min(options.length - 1, rng.int(0, Math.min(2, options.length - 1)))]!;
   const { p, loan } = pick;
   const seller = p.contract?.clubId ?? null;
-  if (!willingToJoin(world, p, club.id, rng)) return;
   const wage = wageDemand(world, p, club.id);
   const myShare = loan ? wage * LOAN_WAGE_SHARE : wage;
-  if (myShare > room) return;
+  if (myShare > room) return funnel("noWageRoom");
   // Cláusula de rescisión o de salida por descenso: si el vendedor pide más, se paga la cláusula.
   const clause = p.contract?.clauses?.releaseClause?.amount;
   let fee = pick.price;
@@ -227,6 +255,7 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
     const offer = Math.round(marketValue(p, day) * rng.range(1, 1.25));
     const max = Math.min(budget, marketValue(p, day) * AI_MAX_PRICE);
     if (world.dressing[seller]) {
+      funnel("toHuman");
       offerToHuman(world, p, club.id, { fee: Math.min(max, Math.max(offer, fee * 0.9)), installments: 1, sellOnPct: 0 }, day);
       return;
     }
@@ -234,7 +263,7 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
       if (clause !== undefined && clause <= max) {
         fee = clause;
         kind = "releaseClause";
-      } else return;
+      } else return funnel(key ? "keyPlayer" : "tooExpensive");
     } else fee = Math.max(offer, fee);
   }
   if (seller && loan && world.dressing[seller]) {
@@ -242,7 +271,8 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
     return;
   }
   const installments = fee > club.finances.transferBudget * 0.4 ? rng.int(2, 3) : 1;
-  if (fee > 0 && !canAfford(world, club.id, fee, fee / installments)) return;
+  if (fee > 0 && !canAfford(world, club.id, fee, fee / installments)) return funnel("cantAfford");
+  funnel(kind);
   const terms: TransferTerms = { fee, installments, sellOnPct: 0 };
   if (loan) terms.loan = { wageShare: LOAN_WAGE_SHARE, ...(rng.chance(0.4) ? { option: Math.round(marketValue(p, day) * 1.3) } : {}) };
   if (!loan && seller && ageOn(p.birthDay, day) <= 23 && rng.chance(0.5)) terms.sellOnPct = AI_SELL_ON;
@@ -275,22 +305,47 @@ function aiBuyBacks(world: World, day: GameDay): void {
   }
 }
 
+/** Plantilla tipo de un club en sombra (menos jugadores por puesto). */
+function shadowWant(pos: Position): number {
+  return Math.max(1, Math.round((SQUAD_TEMPLATE[pos] * SHADOW_SQUAD_SIZE) / 29));
+}
+
+/** Un club de una liga no jugable ficha un agente libre si le falta gente en un puesto. */
+function shadowSignings(world: World, club: Club, day: GameDay, rng: Rng): void {
+  for (const pos of POSITIONS) {
+    const have = club.squad.filter((id) => world.players[id]?.position === pos).length;
+    if (have >= shadowWant(pos)) continue;
+    const pick = candidates(world, day, pos).find((p) => !p.contract && !p.clubId && abilityAt(p, pos) <= club.quality + 1.5 && abilityAt(p, pos) >= club.quality - 2);
+    if (!pick) continue;
+    const wage = wageDemand(world, pick, club.id);
+    executeTransfer(world, {
+      player: pick, from: null, to: club.id, kind: "free", day, terms: { fee: 0, installments: 1, sellOnPct: 0 },
+      personal: { wage, years: rng.int(1, 3), role: roleAt(world, pick, club.id), clauses: {} },
+    });
+    funnel("shadowFree");
+    return;
+  }
+}
+
 /** Mercado diario: los clubes de la IA a los que les toca miran; el primer día, recompras. */
 export function dailyMarket(world: World, day: GameDay): void {
   const win = windowOf(day);
-  if (win < 0) return;
-  const { m, d } = dateOf(day);
-  const first = WINDOWS[win]!.from;
-  if (m === first[0] && d === first[1]) {
-    world.economy.windowSignings = {};
-    if (win === 0) aiBuyBacks(world, day);
+  if (win >= 0) {
+    const { m, d } = dateOf(day);
+    const first = WINDOWS[win]!.from;
+    if (m === first[0] && d === first[1]) {
+      world.economy.windowSignings = {};
+      if (win === 0) aiBuyBacks(world, day);
+    }
   }
   const root = worldRng(world).fork(`market/${day}`);
   for (const id of Object.keys(world.clubs).sort()) {
     const club = world.clubs[id]!;
-    if (!club.leagueId || world.dressing[id]) continue;
+    if (world.dressing[id]) continue;
     if ((fnv1a32(id) + day) % AI_MARKET_EVERY !== 0) continue;
-    aiClubMarket(world, club, day, win, root.fork(id));
+    // Los clubes de ligas no jugables solo fichan agentes libres para tapar huecos.
+    if (!club.leagueId) shadowSignings(world, club, day, root.fork(id));
+    else aiClubMarket(world, club, day, win, root.fork(id));
   }
   void clamp;
 }

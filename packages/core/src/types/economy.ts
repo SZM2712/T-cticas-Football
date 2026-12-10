@@ -90,6 +90,23 @@ export interface TransferRecord {
   buyBack?: { club: ClubId; prices: { season: number; amount: number }[] };
   /** Valor estimado en el momento (para el detector de traspasos absurdos). */
   value: number;
+  /** Amortización: el precio se reparte en meses a lo largo del contrato. */
+  amortization?: { perMonth: number; until: GameDay };
+}
+
+/** Salud financiera de un club: caja frente a resultado, deuda y tensión de liquidez. */
+export interface ClubAccounts {
+  /** Deuda bancaria viva (€) y pagos atrasados (salarios o plazos que no se pudieron pagar). */
+  debt: number;
+  arrears: number;
+  /** Último mes: flujo de caja y resultado contable (con amortizaciones e intereses). */
+  cashFlow: number;
+  profit: number;
+  amortization: number;
+  interest: number;
+  stress: "ok" | "tight" | "crisis";
+  /** Meses seguidos en crisis. */
+  crisisMonths: number;
 }
 
 export type NegotiationStatus =
@@ -163,7 +180,7 @@ export interface Board {
 /** Movimiento de caja de un club dirigido por un humano (para la UI). */
 export interface LedgerEntry {
   day: GameDay;
-  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize";
+  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital";
   amount: number;
 }
 
@@ -251,6 +268,10 @@ export interface EconomyState {
   listed: Record<string, GameDay>;
   /** Objetivo de liga de cada club al empezar la temporada (puesto esperado), para todas las directivas. */
   expected: Record<string, number>;
+  /** Cuentas de cada club con contabilidad. */
+  accounts: Record<string, ClubAccounts>;
+  /** Ventas forzadas por falta de caja (se venden más baratos). */
+  forced: Record<string, GameDay>;
   /** Inversiones aprobadas pendientes (instalaciones o cantera) por club. */
   investments: Record<string, { kind: "facilities" | "youthAcademy"; from: GameDay }>;
   /** Negocio de cada club dirigido por un humano. */

@@ -22,6 +22,16 @@ export const BUDGET_FROM_REVENUE = 0.08;
 /** Fair play financiero: masa salarial máxima (fracción de ingresos) y deuda máxima. */
 export const FFP_WAGE_SHARE = 0.55;
 export const FFP_DEBT_SHARE = 0.4;
+/** Interés anual de la deuda bancaria y colchón de caja (fracción de ingresos) antes de amortizarla. */
+export const DEBT_RATE = 0.06;
+export const CASH_RESERVE = 0.08;
+/** Fracción del exceso de caja que se dedica cada mes a devolver deuda. */
+export const REPAY_SHARE = 0.4;
+/** Inyección de capital en crisis: probabilidad mensual (× reputación) y tamaño (× ingresos). */
+export const CAPITAL_INJECTION_P = 0.08;
+export const CAPITAL_INJECTION = 0.15;
+/** Descuento de una venta forzada sobre el precio pedido. */
+export const FORCED_SALE = -0.35;
 
 // ── Contratos ───────────────────────────────────────────────────────────────
 

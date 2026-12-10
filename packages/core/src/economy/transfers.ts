@@ -117,6 +117,12 @@ export function executeTransfer(world: World, d: Deal): TransferRecord {
   delete p.transferRequest;
   p.reputation = round(clamp(0.85 * p.reputation + 0.15 * (world.clubs[to]?.reputation ?? p.reputation), 0, 1), 3);
   delete world.economy.listed[p.id];
+  delete world.economy.forced[p.id];
+  // Amortización: el precio se reparte a lo largo del contrato.
+  if (!terms.loan && terms.fee > 0 && p.contract) {
+    const months = Math.max(12, Math.round((p.contract.expires - day) / 30.44));
+    rec.amortization = { perMonth: Math.round(terms.fee / months), until: p.contract.expires };
+  }
   world.economy.windowSignings[to] = (world.economy.windowSignings[to] ?? 0) + 1;
   const buyer = world.clubs[to]!;
   buyer.finances.transferBudget = Math.max(0, buyer.finances.transferBudget - terms.fee);

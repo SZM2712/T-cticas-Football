@@ -9,6 +9,7 @@ import type { ClubId, GameDay, PlayerId } from "../types/ids";
 import type { Manager, ManagerId } from "../types/social";
 import { clamp, round } from "../util/math";
 import { nextId } from "../world/ids";
+import { ensureClubOffice } from "../economy/board";
 import { ensureJournalistsFor } from "../media/journalists";
 import { worldRng } from "../world/rng";
 import { countMatchForCommitments, reviewCommitments } from "./commitments";
@@ -33,6 +34,7 @@ export function takeCharge(world: World, clubId: ClubId, name: string, by?: Mana
   ensureJournalistsFor(world, clubId);
   if (!world.dressing[clubId]) initDressingRoom(world, clubId, mgr.id, day, worldRng(world).fork(`social/init/${clubId}/${day}`));
   world.events.push({ day, type: "manager.tookCharge", data: { manager: mgr.id, club: clubId } });
+  ensureClubOffice(world, clubId);
   return mgr;
 }
 

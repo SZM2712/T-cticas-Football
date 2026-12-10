@@ -45,8 +45,6 @@ export function wageBill(world: World, club: ClubId): number {
   return Math.round(sum);
 }
 
-const loanIndex = new WeakMap<World, { size: number; byOwner: Map<string, string[]> }>();
-
 /** Jugadores con contrato de este club cedidos en otro. */
 export function loanedOut(world: World, club: ClubId): Player[] {
   const out: Player[] = [];
@@ -55,7 +53,6 @@ export function loanedOut(world: World, club: ClubId): Player[] {
     const p = world.players[t.player];
     if (p?.contract?.loan && p.contract.clubId === club && p.clubId !== club && !out.includes(p)) out.push(p);
   }
-  void loanIndex;
   return out;
 }
 
@@ -75,9 +72,11 @@ export function accountedClubs(world: World): Club[] {
   return Object.keys(world.clubs).sort().map((id) => world.clubs[id]!).filter((c) => c.leagueId);
 }
 
-/** Cierre del mes: ingresos, salarios y gastos de funcionamiento de cada club. */
-export function monthlyFinances(world: World, day: GameDay): void {
+/** Cierre del mes: ingresos, salarios y gastos de funcionamiento de cada club. Devuelve el resultado operativo. */
+export function monthlyFinances(world: World, day: GameDay): Map<ClubId, number> {
+  const out = new Map<ClubId, number>();
   for (const c of accountedClubs(world)) {
+    const before = c.finances.balance;
     const revenue = c.finances.revenue * 1e6;
     const managed = !!world.dressing[c.id];
     // El negocio de un club dirigido por un humano depende de su estrategia; el resto, de la base.
@@ -86,7 +85,9 @@ export function monthlyFinances(world: World, day: GameDay): void {
     if (managed) book(world, c.id, day, "income", commercialIncome(world, c.id, day));
     book(world, c.id, day, "wages", -(wageBill(world, c.id) * 52) / 12);
     book(world, c.id, day, "operations", -(revenue * OPEX_SHARE) / 12);
+    out.set(c.id, c.finances.balance - before);
   }
+  return out;
 }
 
 /** Plazos de traspasos que vencen hoy: paga el comprador al vendedor. */

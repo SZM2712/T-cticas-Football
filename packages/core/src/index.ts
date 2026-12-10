@@ -73,3 +73,4 @@ export { journalistsOf, ensureJournalistsFor } from "./media/journalists";
 export { assistantIntent, canAsk, directivesOf, forbiddenBy } from "./media/press";
 export { findControversies, refereeMemory } from "./media/referees";
 export * from "./views/media";
+export { marketFunnel, needsOf, askingPrice, wageDemand, windowOf } from "./economy/market";

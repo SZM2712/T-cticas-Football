@@ -19,6 +19,7 @@ import { dateOf, seasonStartDay } from "../time/calendar";
 import { dailyDevelopment } from "../development/tick";
 import { monthlyScouting } from "../development/scouting";
 import { monthlyRetirementCheck } from "../development/retirement";
+import { dailyEconomy, economyAfterClose, economyBeforeClose, economySeasonStart } from "../economy";
 import { dailyMedia } from "../media";
 import { managerOf } from "../social/store";
 import { dailySocial, monthlyMemoryPrune } from "../social";
@@ -91,9 +92,13 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
   world.meta.today = day;
 
   if (day === seasonStartDay(world.meta.season + 1)) {
-    closeSeason(ctx, world.meta.season);
+    // Economía (Fase 6A): bonus, cedidos y vencimientos con las estadísticas aún vivas.
+    const appsMet = economyBeforeClose(world, world.meta.season, (day - 1) as GameDay);
+    const record = closeSeason(ctx, world.meta.season);
+    economyAfterClose(world, world.meta.season, record, day, appsMet);
     world.meta.season += 1;
     buildSeason(ctx, world.meta.season);
+    economySeasonStart(world);
   }
 
   // Desarrollo mensual de los jugadores, repartido por días (cada uno en el suyo).
@@ -136,6 +141,7 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
   // Vestuario de los clubes dirigidos por humanos (dinámicas de ego, grafo semanal, promesas).
   dailySocial(world, day);
   dailyMedia(world, day);
+  dailyEconomy(world, day);
   return played;
 }
 
