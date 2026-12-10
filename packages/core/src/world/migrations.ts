@@ -83,6 +83,8 @@ const MIGRATIONS: Record<number, Migration> = {
   // empieza vacío; la directiva y el negocio de un club se crean con su primer humano.
   6: (w) => {
     w.economy = { ...emptyEconomy(), ...(w.economy as object | undefined) };
+    // Premios anuales (Fase 6A).
+    (w.media as { awards?: unknown[] }).awards ??= [];
     for (const m of Object.values(w.managers as Record<string, { clubId: string | null }>)) {
       if (m.clubId) ensureClubOffice(w as unknown as World, m.clubId as never);
     }

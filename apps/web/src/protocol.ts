@@ -5,7 +5,7 @@ import type {
   ClubOptionView, Command, CommandResult, CommitmentView, GossipView, CompetitionId, DressingRoomView, FixtureView, InboxItemView, Intervention, LeagueOption,
   ManagerView, MatchChange, MatchId, MatchReport, PlayerDevelopmentView, PlayerSocialView, Position, ScorerView, SquadRowView,
   TableRowView, TacticsView, TeamId, PressView, NarrativeView, PostView, DisciplineView, FansView,
-  ClubEconomyView, MarketView, MarketFilter, CareerView, DecisionItem, AnalyticsView, CompareView, PlayerSearchRow,
+  ClubEconomyView, MarketView, MarketFilter, CareerView, DecisionItem, AnalyticsView, CompareView, PlayerSearchRow, AwardsSeasonView,
 } from "@tf/core";
 
 export interface Summary {
@@ -82,6 +82,7 @@ export interface Api {
   analytics(args: { team: TeamId }): AnalyticsView | null;
   compare(args: { team: TeamId; ids: string[]; season?: number; scope?: "all" | "line" }): CompareView | null;
   playerSearch(args: { team: TeamId; query: string }): PlayerSearchRow[];
+  awards(args: Record<string, never>): AwardsSeasonView[];
   command(args: { cmd: Command }): CommandResult;
   /** Huella del mundo (para comprobar el determinismo navegador = Node). */
   hash(args: object): string;

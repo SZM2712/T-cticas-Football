@@ -6,7 +6,7 @@ import { matchSeedPath } from "../world/rng";
 import { POSITION_LINE, type Position } from "../config/attributes";
 import { QUICK } from "../config/match";
 import type { Rng } from "../rng/rng";
-import type { Match, World } from "../types/domain";
+import type { Match, Player, World } from "../types/domain";
 import { isNationalTeamId, type TeamId } from "../types/ids";
 import { abilityAt, isInjured, pickLineup, type Lineup } from "./lineup";
 import { quickDetail } from "./stats";
@@ -54,7 +54,24 @@ function strengthDiff(world: World, home: TeamId, away: TeamId, ratings: Map<str
 }
 
 /** Peso de cada puesto para marcar (el resto de goles los reparte la finalización). */
-const SCORE_WEIGHT: Record<string, number> = { ST: 5, LW: 3.2, RW: 3.2, AM: 2.6, LM: 1.5, RM: 1.5, CM: 1.1, DM: 0.5, CB: 0.55, LB: 0.4, RB: 0.4, GK: 0 };
+/**
+ * Peso de cada puesto al repartir los goles (× definición/10). Calibrado para que el delantero
+ * estrella de un equipo marque en torno a un tercio de sus goles, como en las grandes ligas
+ * (antes, con definición^1,5 y 5 para el delantero, se llevaba la mitad y salían Botas de Oro de 50).
+ */
+const SCORE_WEIGHT: Record<string, number> = { ST: 4, LW: 3.2, RW: 3.2, AM: 2.6, LM: 1.5, RM: 1.5, CM: 1.1, DM: 0.5, CB: 0.55, LB: 0.4, RB: 0.4, GK: 0 };
+/** Tipo de gol en el motor rápido (peso base × atributo/12); el resto, jugada. */
+const QUICK_GOAL_KIND = { header: 0.18, longShot: 0.1, freeKick: 0.035 } as const;
+
+/** Tipo de gol según el autor (stream propio: no cambia el resto del partido). */
+function goalKind(rng: Rng, p: Player): string {
+  const t = p.technical;
+  const r = rng.float();
+  const header = QUICK_GOAL_KIND.header * (t.heading / 12);
+  const long = QUICK_GOAL_KIND.longShot * (t.longShots / 12);
+  const fk = QUICK_GOAL_KIND.freeKick * (t.freeKicks / 12);
+  return r < header ? "header" : r < header + long ? "longShot" : r < header + long + fk ? "freeKick" : "open";
+}
 
 function emptyStats(): TeamStats {
   return { shots: 0, onTarget: 0, xg: 0, possession: 0, passes: 0, passesCompleted: 0, tackles: 0, fouls: 0, corners: 0, yellow: 0, red: 0 };
@@ -93,6 +110,7 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
   const lineupOf = (team: TeamId) => pickLineup(world, team, m.day, m.competitionId, world.tactics[team] ?? { formation: teamStyle(team).preferred });
   const lineups = [lineupOf(m.home), lineupOf(m.away)] as const;
   const events: MatchEvent[] = [];
+  const krng = rng.fork("goalKind");
   const goals: Map<string, number>[] = [new Map(), new Map()];
   const assists: Map<string, number>[] = [new Map(), new Map()];
   for (const side of [0, 1] as Side[]) {
@@ -100,8 +118,8 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
     if (!xi.length) continue;
     for (let g = 0; g < score[side]; g++) {
       const minute = rng.int(1, extraTime ? 120 : 90);
-      const scorer = rng.weighted(xi, (p) => (SCORE_WEIGHT[p.position] ?? 1) * (p.technical.finishing / 10) ** 1.5);
-      const ev: MatchEvent = { t: (minute - 1) * 60 + 30, minute, added: 0, side, type: "goal", player: scorer.id, detail: "open" };
+      const scorer = rng.weighted(xi, (p) => (SCORE_WEIGHT[p.position] ?? 1) * (p.technical.finishing / 10));
+      const ev: MatchEvent = { t: (minute - 1) * 60 + 30, minute, added: 0, side, type: "goal", player: scorer.id, detail: goalKind(krng, scorer) };
       goals[side]!.set(scorer.id, (goals[side]!.get(scorer.id) ?? 0) + 1);
       if (rng.chance(0.72)) {
         const assist = rng.weighted(xi, (p) => (p === scorer || p.position === "GK" ? 0 : (p.technical.shortPassing + p.mental.vision + p.technical.crossing) / 30));

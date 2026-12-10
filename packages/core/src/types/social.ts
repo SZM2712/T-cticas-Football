@@ -30,6 +30,7 @@ export const MEMORY_KINDS = [
   "salaryInsult", "renewed", "captaincyGiven", "captaincyRemoved", "roleGiven", "roleTaken",
   "goodTalk", "badTalk", "dressingRoomRow", "sharedGoal",
   "teamMeeting", "backsTactic", "lowballed", "blockedMove", "teammateSold",
+  "awardWon", "awardSnub",
 ] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 
@@ -172,7 +173,7 @@ export const INBOX_KINDS = [
   "pressConference", "caseOpened", "caseResolved", "refereeStatement",
   "contractExpiring", "contractEnded", "offerReceived", "offerAnswered", "personalAnswered", "transferDone", "boardWarning", "boardUltimatum",
   "boardReview", "sponsorOffer", "projectDecision",
-  "jobOffer", "jobRejected", "jobExpired", "coachSacked", "coachRenewed", "coachContractEnded", "applicationLeaked", "assistantActed", "clubCrisis", "fanProtest", "crisisOver", "analyticsReady",
+  "jobOffer", "jobRejected", "jobExpired", "coachSacked", "coachRenewed", "coachContractEnded", "applicationLeaked", "assistantActed", "clubCrisis", "fanProtest", "crisisOver", "analyticsReady", "awardNominated", "awardWon", "awardCoach", "awardSnub",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 

@@ -278,3 +278,17 @@ svg.chart.radar { max-width: 780px; margin: 0 auto; }
   .radar-bar .fill.s-3 { background: var(--series-3); } .radar-bar .fill.s-4 { background: var(--series-4); }
   .radar-bar .val { min-width: 4.5em; text-align: right; }
 }
+.award-card table { margin-top: 6px; }
+.award-table { width: 100%; table-layout: fixed; }
+.award-table td { white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.award-table td.rank { width: 2rem; }
+.award-table td.club { width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.award-table td.pts { width: 5rem; white-space: nowrap; }
+.award-table .club-inline { display: none; }
+@media (max-width: 620px) {
+  .award-table { table-layout: auto; }
+  .award-table td.rank, .award-table td.pts { width: 1%; padding: 4px; }
+  .award-table td.club { display: none; }
+  .award-table .club-inline { display: inline; }
+}
+.award-winner { font-size: 1.15rem; margin: 6px 0; }

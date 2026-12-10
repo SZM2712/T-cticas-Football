@@ -18,6 +18,7 @@ import type { Intervention } from "../types/tactics";
 import { dateOf, seasonStartDay } from "../time/calendar";
 import { dailyDevelopment } from "../development/tick";
 import { monthlyScouting } from "../development/scouting";
+import { dailyAwards } from "../media/awards";
 import { monthlyRetirementCheck } from "../development/retirement";
 import { dailyEconomy, economyAfterClose, economyBeforeClose, economySeasonStart } from "../economy";
 import { dailyMedia } from "../media";
@@ -101,6 +102,8 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
     economySeasonStart(world);
   }
 
+  // Gala de premios (si toca hoy).
+  dailyAwards(world, day);
   // Desarrollo mensual de los jugadores, repartido por días (cada uno en el suyo).
   dailyDevelopment(world, day);
   // Trabajo de los ojeadores, retiradas y poda de recuerdos, el primer día de cada mes.

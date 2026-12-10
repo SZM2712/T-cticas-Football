@@ -217,6 +217,44 @@ export interface DisciplinaryCase {
 }
 
 /** Estado de los medios del mundo (solo hay actividad alrededor de clubes dirigidos por humanos). */
+// ── Premios anuales ─────────────────────────────────────────────────────────
+
+export const AWARD_KINDS = ["bestPlayer", "topScorer", "bestKeeper", "bestGoal", "bestCoach"] as const;
+export type AwardKind = (typeof AWARD_KINDS)[number];
+
+/** Premiado o nominado: un jugador, un técnico humano o un técnico de la IA. */
+export type AwardSubject = { kind: "player"; id: string } | { kind: "manager"; id: string } | { kind: "staff"; id: string };
+
+/** Nominado con la base de su candidatura (calculada al cerrar la temporada). */
+export interface AwardNominee {
+  subject: AwardSubject;
+  /** Club por el que se le nomina. */
+  club?: string;
+  /** Mérito de la temporada (interno: la UI no lo muestra). */
+  score: number;
+  /** Datos que la UI enseña: partidos, goles, asistencias, valoración media, porterías a cero… */
+  line: { apps?: number; goals?: number; assists?: number; rating?: number; cleanSheets?: number; points?: number; position?: number; expected?: number };
+  /** Solo el mejor gol: el gol en sí. */
+  goal?: { match: string; minute: number; kind: string; against: string; competition: string };
+}
+
+export interface AwardResult {
+  kind: AwardKind;
+  /** Ganadores (la Bota de Oro se comparte si hay empate a puntos). */
+  winners: AwardSubject[];
+  /** Clasificación con los puntos de la votación (o de la Bota de Oro). */
+  ranking: { nominee: AwardNominee; points: number }[];
+}
+
+/** Premios de una temporada: nominados al cerrarla y gala unos meses después. */
+export interface AwardsSeason {
+  season: number;
+  gala: GameDay;
+  presented: boolean;
+  nominees: Partial<Record<AwardKind, AwardNominee[]>>;
+  results: AwardResult[];
+}
+
 export interface MediaState {
   journalists: Record<string, Journalist>;
   /** Relación periodista–mánager (−1..1), clave "periodista|mánager". */
@@ -242,4 +280,6 @@ export interface MediaState {
   scoring: Record<string, number[]>;
   /** Primer evento del mundo aún no leído por los medios. */
   cursor: number;
+  /** Premios anuales: candidaturas y galas (la más reciente al final). */
+  awards: AwardsSeason[];
 }

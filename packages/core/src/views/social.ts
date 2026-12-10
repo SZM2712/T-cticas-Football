@@ -145,6 +145,8 @@ export interface InboxItemView {
   channel?: InboxItem["channel"];
   player?: { id: string; name: string };
   other?: { id: string; name: string };
+  /** Referencia (rueda de prensa, expediente, premio…). */
+  ref?: string;
   read: boolean;
 }
 
@@ -158,6 +160,7 @@ export function inboxView(world: World, clubId: ClubId, limit = 60): InboxItemVi
       const v: InboxItemView = { id: i.id, day: i.day, kind: i.kind, read: i.read };
       if (i.dynamic) v.dynamic = i.dynamic;
       if (i.channel) v.channel = i.channel;
+      if (i.ref) v.ref = i.ref;
       const p = ref(i.player);
       if (p) v.player = p;
       const o = ref(i.other);
