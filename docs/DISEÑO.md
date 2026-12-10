@@ -1253,7 +1253,7 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya llegó en la 6A. A la 6B le quedan la **infraestructura** y los **propietarios**. Hoy un club tiene solo tres números de 0 a 1 (`facilities.training`, `youth`, `medical`) y una inversión genérica del proyecto deportivo.
 
 **Decisiones del usuario (10 de diciembre de 2026)**
-- **Retorno**: nadie construye una obra que no se paga. Solo se aprueba si las cuentas dicen que recupera su coste. Puede no recuperarlo si después todo va mal (un descenso, una crisis grave), y eso pasa poco.
+- **Retorno: en el papel toda inversión se paga; en la ejecución puede fallar.** Solo se aprueba una obra si la proyección recupera su coste. La realidad puede torcerla: sobrecostes, retrasos, menos público o ventas de lo previsto, un descenso o una crisis.
 - **Instalaciones deportivas** (centro médico, cantera, gimnasio): se justifican por su retorno deportivo, como un fichaje. Cuentan menos lesiones, canteranos que juegan o se venden y jugadores que mejoran más.
 - **Control del técnico**: solo prioridades. Dice qué le importa más (cantera, médico, estadio…) y el club decide qué construir y cuándo.
 - **Lo que se ve**: depende del cargo. Al técnico le llega cuando ya afecta al equipo («el centro médico está anticuado y hay más lesiones»). El propietario o el presidente ven siempre la ficha completa: estado, personal, uso y mantenimiento.
@@ -1294,7 +1294,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - Flujo híbrido (§11.8): el técnico propone y prioriza, la directiva aprueba según su identidad y sus cuentas, se construye y se inaugura.
 - El técnico humano solo fija prioridades; el club decide qué construye y cuándo. La IA decide igual: según la identidad de su directiva, sus finanzas y sus huecos.
 - Solo se aprueba una obra cuya proyección recupera el coste: en dinero (aforo, tienda, palcos) o en rendimiento deportivo (lesiones evitadas, valor de los canteranos, desarrollo), que la directiva valora como un fichaje.
-- Las obras pueden retrasarse o encarecerse, con azar de su propio stream.
+- La ejecución puede fallar, con azar de su propio stream: retrasos, sobrecostes y una demanda real distinta de la proyectada. Cada desvío queda registrado con su causa.
 - Estadio: ampliación por fases, estadio nuevo (con estadio compartido o alquilado mientras dura la obra) o estadio municipal, con la ciudad como socia.
 
 **4. Retornos: se pagan salvo que todo vaya mal**
@@ -1302,7 +1302,8 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
   - **corto** (meses): tienda y palcos;
   - **medio** (años): aforo y gimnasio;
   - **largo** (5 o más años): cantera y residencia.
-- El retorno depende del uso real y el mantenimiento se paga siempre. Una obra bien planteada se paga en su horizonte; solo deja de pagarse si el club cae (un descenso, una crisis), y entonces un estadio grande que no se llena solo da gastos.
+- El retorno depende del uso real y el mantenimiento se paga siempre. En el papel toda obra se paga en su horizonte; en la ejecución puede fallar por sobrecostes, retrasos, menos demanda de la prevista, un descenso o una crisis. Un estadio grande que no se llena solo da gastos.
+- Se guarda la proyección con la que se aprobó. Al terminar el horizonte se compara con lo real y queda la causa del desvío, para la prensa, la directiva y la memoria del club («el estadio nuevo costó un 30 % más y no se llena desde el descenso»).
 
 **5. Infraestructura insuficiente**
 - Cuando el club crece (reputación, categoría, Europa) más que sus instalaciones:
@@ -1340,7 +1341,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 **9. Criterios de aceptación (simulación de 20 temporadas)**
 - Cada instalación tiene efectos, costes y dependencias propios (tests unitarios por instalación).
 - 0 obras aprobadas con una proyección que no recupera su coste.
-- Al menos el 85 % de las obras terminadas recuperan su coste (en dinero o en retorno deportivo) dentro de 1,5 veces su horizonte. Las que no lo recuperan van ligadas a un descenso o a una crisis del club.
+- Al menos el 85 % de las obras terminadas recuperan su coste (en dinero o en retorno deportivo) dentro de 1,5 veces su horizonte. Cada una que no lo recupera tiene su causa registrada: sobrecoste, retraso, menos demanda de la prevista, descenso o crisis.
 - Sin saturación: como mucho el 25 % de los clubes con una instalación al nivel máximo al cabo de 20 temporadas.
 - Entre 1 y 6 compras de clubes por temporada en el mundo. Ningún club recibe del propietario más del doble de sus ingresos en 5 años.
 - Ninguna competición europea con dos clubes del mismo dueño. Las reglas de propiedad de cada país se cumplen siempre.
