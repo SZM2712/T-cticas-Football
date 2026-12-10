@@ -1269,6 +1269,19 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
   - Su capacidad real como técnico es un rasgo oculto que sale de lo que sí se lleva al banquillo: lectura del juego (visión, decisiones, posicionamiento), liderazgo, profesionalidad y carácter, más su propio azar. Su nivel de jugador apenas cuenta. Un mediocampista listo y capitán tiene más papeletas que un delantero genial e individualista.
   - Si no da la talla, la paciencia inicial se acaba y sale pronto. Si la da, se queda años.
 - **Precio de entradas y abonos**: lo decide el dueño o el presidente, nunca el técnico. Subirlo da dinero y enfada a la afición, sobre todo a los ultras y a los socios; la afición lo recuerda.
+- **Compras de clubes**: es un proceso, no un anuncio. Primero hay rumores; luego, negociación y aprobación de la liga o de los socios. La prensa lo sigue durante semanas y puede fracasar. Mientras tanto, el club está en el aire: fichajes congelados y directiva nerviosa.
+- **Quiebra y refundación**: si un dueño hunde al club y la deuda es imposible, el club puede desaparecer y refundarse desde abajo, con un nombre parecido y su historia. Su plaza en la liga la ocupa otro club (como un descenso administrativo). La afición y la prensa lo recuerdan décadas. Pasa muy poco.
+- **Qué quiere cada dueño** (uno o una mezcla):
+  - *ganar a toda costa*: gasta mucho, es impaciente y cambia rápido de técnico;
+  - *competir por los títulos*: quiere estar arriba de forma sostenida, con proyecto y sin hipotecar el club;
+  - *negocio y beneficio*: compra barato, vende caro y cuida las cuentas (los fondos suelen ser así);
+  - *prestigio o imagen*: el club como escaparate de un país, una empresa o una persona (fichajes con nombre, estadio espectacular);
+  - *comunidad e identidad*: socios o dueños locales; cantera, precios populares y estabilidad.
+- **La ciudad como socia del estadio**, con sus condiciones:
+  - alquiler y uso compartido (con otro club o con conciertos);
+  - una parte de las entradas a precio popular;
+  - política: unas elecciones municipales pueden cambiar o retirar el acuerdo;
+  - licencias y plazos: la ciudad da los permisos y puede retrasar un estadio nuevo o pedir cambios.
 - **Estadio fuera de su sitio**: un estadio nuevo puede estar en otro barrio o en otra ciudad. La reacción de la afición depende de lo lejos y de adónde: un estadio mejor y bien comunicado en la misma ciudad puede alegrarla; irse lejos o a otra ciudad la enfada y pesa durante años. Puede ganar aficionados en la zona nueva y perder los del barrio de siempre.
 
 **1. Instalaciones (estado v9)**
@@ -1351,6 +1364,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - Al menos el 85 % de las obras terminadas recuperan su coste (en dinero o en retorno deportivo) dentro de 1,5 veces su horizonte. Cada una que no lo recupera tiene su causa registrada: sobrecoste, retraso, menos demanda de la prevista, descenso o crisis.
 - Sin saturación: como mucho el 25 % de los clubes con una instalación al nivel máximo al cabo de 20 temporadas.
 - Entre 1 y 6 compras de clubes por temporada en el mundo. Ningún club recibe del propietario más del doble de sus ingresos en 5 años.
+- Las compras siguen su proceso (rumor, negociación, aprobación) y alguna fracasa. Las quiebras con refundación son excepcionales: como mucho 2 en 20 temporadas en el mundo, y ninguna liga cambia de tamaño.
 - Ninguna competición europea con dos clubes del mismo dueño. Las reglas de propiedad de cada país se cumplen siempre.
 - Leyendas en el banquillo: hay leyendas que triunfan y otras que fracasan; las que no dan la talla salen antes que la media de técnicos. Su capacidad como técnico apenas depende de su nivel como jugador (correlación por debajo de 0,2) y sí de su lectura del juego, liderazgo y profesionalidad.
 - Siguen en verde los 17 criterios de la 6A (`sim:economy`) y los de desarrollo (`sim --dev`).
