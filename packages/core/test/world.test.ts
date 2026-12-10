@@ -24,8 +24,8 @@ import {
 // Fase 6A: cambia solo por SAVE_VERSION 7 y el bloque `economy` (vacío al generar); con
 // saveVersion 6 y sin `economy` da el anterior, 471b30463ae6d7dc. Después, solo por los campos
 // vacíos de la carrera del técnico (coachContracts, jobOffers, coachSince, reputation); sin ellos
-// da 0d3f978a808a079c.
-const GOLDEN_HASH_123 = "5d30fde2a254cc7a";
+// da 0d3f978a808a079c. Y por delegation y freeSince (también vacíos); sin ellos, 5d30fde2a254cc7a.
+const GOLDEN_HASH_123 = "a53d2253dae909b8";
 
 let world: World;
 beforeAll(() => {

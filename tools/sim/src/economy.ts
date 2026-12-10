@@ -1,0 +1,172 @@
+// npm run sim:economy -- --seasons=20 --seed=123 [--out=docs/balance/fase6.md]
+// npm run sim:economy -- --scenario=escenario.json        (reproduce un escenario e imprime su hash)
+// Simulación headless de la economía, el mercado y las carreras (Fase 6A). Un técnico humano lo
+// delega todo en su asistente (ofertas, renovaciones y prensa) para ver el mundo "solo". Mide por
+// temporada: traspasos y precios (con detector de traspasos absurdos), deuda y crisis, agentes
+// libres, despidos y vacantes, concentración de talento y deriva de las reputaciones.
+
+import { readFileSync, writeFileSync } from "node:fs";
+import {
+  FFP_DEBT_SHARE, SANE_PRICE, advanceDay, applyCommand, careerView, currentAbility, newGame, quantile, runScenario, seasonStartDay,
+  type ClubId, type Scenario, type World,
+} from "@tf/core";
+
+function args(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const a of process.argv.slice(2)) {
+    const m = /^--([^=]+)(?:=(.*))?$/.exec(a);
+    if (m) out[m[1]!] = m[2] ?? "true";
+  }
+  return out;
+}
+
+const opts = args();
+
+if (opts.scenario) {
+  const s = JSON.parse(readFileSync(opts.scenario, "utf8")) as Scenario;
+  const t0 = performance.now();
+  const run = runScenario(s);
+  const failed = run.results.filter((r) => !r.result.ok);
+  console.log(`Escenario ${opts.scenario}: ${s.steps.length} comandos, ${s.until} días, ${((performance.now() - t0) / 1000).toFixed(1)} s`);
+  for (const f of failed) console.log(`  · paso ${f.step} (día ${f.day}) rechazado: ${f.result.ok ? "" : f.result.error}`);
+  console.log(`Hash final: ${run.hash}`);
+  process.exit(0);
+}
+
+const seed = opts.seed ?? "123";
+const seasons = Number(opts.seasons ?? 20);
+const game = newGame({ seed }, (opts.engine as never) ?? "quick");
+const w = game.world;
+const club = Object.values(w.clubs).filter((c) => c.leagueId && c.nation === "ES")
+  .sort((a, b) => b.reputation - a.reputation || a.id.localeCompare(b.id))[4]!.id as ClubId;
+applyCommand(w, { type: "takeCharge", club, name: "Simulación" });
+applyCommand(w, { type: "setDelegation", offers: true, renewals: true, press: true });
+const startRep = new Map(Object.values(w.clubs).filter((c) => c.leagueId).map((c) => [c.id, c.reputation] as const));
+
+interface Row {
+  season: number;
+  transfers: number;
+  loans: number;
+  frees: number;
+  clauses: number;
+  spend: number;
+  ratioP50: number;
+  ratioP90: number;
+  ratioMax: number;
+  absurd: number;
+  freeAgents: number;
+  overDebtCap: number;
+  crisis: number;
+  balanceP10: number;
+  balanceP50: number;
+  balanceP90: number;
+  aiSacked: number;
+  vacancyDays: number;
+  topShare: number;
+  repDrift: number;
+  human: string;
+}
+
+/** Cuota de los 100 mejores jugadores que está en el 10 % de clubes con más de ellos. */
+function topShare(world: World): number {
+  const best = Object.values(world.players).filter((p) => !p.retired && p.clubId).sort((a, b) => currentAbility(b) - currentAbility(a) || a.id.localeCompare(b.id)).slice(0, 100);
+  const by = new Map<string, number>();
+  for (const p of best) by.set(p.clubId!, (by.get(p.clubId!) ?? 0) + 1);
+  const league = Object.values(world.clubs).filter((c) => c.leagueId).length;
+  const counts = [...by.values()].sort((a, b) => b - a).slice(0, Math.ceil(league / 10));
+  return counts.reduce((s, x) => s + x, 0) / 100;
+}
+
+/** El técnico en paro se postula cada semana a las vacantes a su nivel y acepta la primera oferta. */
+function lookForWork(): void {
+  const m = Object.values(w.managers)[0]!;
+  const view = careerView(w, m.id);
+  if (!view) return;
+  const offer = view.offers[0];
+  if (offer) {
+    applyCommand(w, { type: "answerJob", offer: offer.id, accept: true });
+    return;
+  }
+  if (m.clubId) return;
+  for (const v of view.vacancies) if (!v.applied && v.level !== "above") applyCommand(w, { type: "applyJob", vacancy: v.id });
+}
+
+const rows: Row[] = [];
+const share0 = topShare(w);
+let seenTransfers = 0;
+let seenEvents = 0;
+const t0 = performance.now();
+for (let s = 0; s < seasons; s++) {
+  const season = w.meta.season;
+  const end = seasonStartDay(season + 1);
+  while (w.meta.today < end) {
+    advanceDay(game);
+    if (w.meta.today % 7 === 0) lookForWork();
+  }
+  const ts = w.economy.transfers.slice(seenTransfers);
+  seenTransfers = w.economy.transfers.length;
+  const evs = w.events.slice(seenEvents);
+  seenEvents = w.events.length;
+  const paid = ts.filter((t) => t.fee > 0 && t.value > 0);
+  const ratios = paid.map((t) => t.fee / t.value).sort((a, b) => a - b);
+  const league = Object.values(w.clubs).filter((c) => c.leagueId);
+  const bal = league.map((c) => c.finances.balance / Math.max(1, c.finances.revenue * 1e6)).sort((a, b) => a - b);
+  const filled = Object.values(w.economy.vacancies).filter((v) => v.filled && v.filled.day >= end - 365);
+  const mgr = Object.values(w.managers)[0]!;
+  rows.push({
+    season,
+    transfers: ts.filter((t) => t.kind === "transfer").length,
+    loans: ts.filter((t) => t.kind === "loan").length,
+    frees: ts.filter((t) => t.kind === "free").length,
+    clauses: ts.filter((t) => t.kind === "releaseClause" || t.kind === "relegationExit").length,
+    spend: paid.reduce((x, t) => x + t.fee, 0) / 1e6,
+    ratioP50: ratios.length ? quantile(ratios, 0.5) : 0,
+    ratioP90: ratios.length ? quantile(ratios, 0.9) : 0,
+    ratioMax: ratios.length ? ratios[ratios.length - 1]! : 0,
+    absurd: paid.filter((t) => t.fee / t.value > SANE_PRICE[1] || t.fee / t.value < SANE_PRICE[0] * 0.5).length,
+    freeAgents: Object.values(w.players).filter((p) => !p.retired && !p.contract).length,
+    overDebtCap: league.filter((c) => c.finances.balance < -c.finances.revenue * 1e6 * FFP_DEBT_SHARE).length,
+    crisis: Object.values(w.economy.accounts).filter((a) => a.stress === "crisis").length,
+    balanceP10: quantile(bal, 0.1),
+    balanceP50: quantile(bal, 0.5),
+    balanceP90: quantile(bal, 0.9),
+    aiSacked: evs.filter((e) => e.type === "board.aiSacked").length,
+    vacancyDays: filled.length ? filled.reduce((x, v) => x + (v.filled!.day - v.opened), 0) / filled.length : 0,
+    topShare: topShare(w),
+    repDrift: league.reduce((x, c) => x + Math.abs(c.reputation - (startRep.get(c.id) ?? c.reputation)), 0) / league.length,
+    human: mgr.clubId ? `${w.clubs[mgr.clubId]!.name} (${w.economy.boards[mgr.clubId]?.stage ?? "?"})` : "en paro",
+  });
+  const r = rows[rows.length - 1]!;
+  console.log(
+    `T${season}: ${r.transfers} traspasos, ${r.loans} cesiones, ${r.frees} libres · gasto ${r.spend.toFixed(0)} M · precio/valor P50 ${r.ratioP50.toFixed(2)} máx ${r.ratioMax.toFixed(2)} · ` +
+      `absurdos ${r.absurd} · libres en paro ${r.freeAgents} · crisis ${r.crisis} · despidos IA ${r.aiSacked} · técnico: ${r.human} · ${((performance.now() - t0) / 1000).toFixed(0)} s`,
+  );
+}
+
+const f2 = (x: number) => x.toFixed(2);
+const sum = (k: keyof Row) => rows.reduce((x, r) => x + (r[k] as number), 0);
+const max = (k: keyof Row) => Math.max(...rows.map((r) => r[k] as number));
+const leagueClubs = Object.values(w.clubs).filter((c) => c.leagueId).length;
+const checks: [string, boolean, string][] = [
+  ["0 traspasos absurdos (precio fuera de [0.17, 3.5] × valor)", sum("absurd") === 0, String(sum("absurd"))],
+  ["Clubes en crisis ≤ 5 % de los de liga cada temporada", max("crisis") <= Math.ceil(leagueClubs * 0.05), String(max("crisis"))],
+  ["Clubes por encima del tope de deuda ≤ 5 %", max("overDebtCap") <= Math.ceil(leagueClubs * 0.05), String(max("overDebtCap"))],
+  ["Bolsa de agentes libres estable (las 3 últimas temporadas crece ≤ 10 %)", rows.length < 4 || rows[rows.length - 1]!.freeAgents <= 1.1 * rows[rows.length - 4]!.freeAgents, rows.map((r) => r.freeAgents).join(" → ")],
+  [`Concentración de talento estable (top 10 % de clubes con los 100 mejores: inicio ${f2(share0)}, deriva ≤ 0.08)`, Math.abs(max("topShare") - share0) <= 0.08, f2(max("topShare"))],
+  ["Ninguna vacante tarda más de 40 días en cubrirse (media)", max("vacancyDays") <= 40, f2(max("vacancyDays"))],
+];
+console.log("\nCriterios:");
+for (const [label, ok, v] of checks) console.log(`  ${ok ? "✔" : "✘"} ${label}: ${v}`);
+
+if (opts.out) {
+  const lines = [
+    `# Balance de la Fase 6A: economía, mercado y carreras`, "",
+    `Semilla ${seed}, ${seasons} temporadas, motor rápido. Un técnico humano lo delega todo en su asistente.`, "",
+    `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico |`,
+    `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|`,
+    ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} |`),
+    "", "## Criterios", "", ...checks.map(([label, ok, v]) => `- ${ok ? "✔" : "✘"} ${label}: ${v}`), "",
+  ];
+  writeFileSync(opts.out, lines.join("\n"));
+  console.log(`Escrito ${opts.out}`);
+}

@@ -26,6 +26,7 @@ import { worldRng } from "../world/rng";
 import { allege, appeal } from "../media/discipline";
 import { pitchToStay, proposeProject } from "../economy/board";
 import { answerJobOffer, applyForJob, leaveClub, startUnemployed } from "../economy/career";
+import { delegationOf } from "../economy/delegation";
 import { canAfford } from "../economy/finance";
 import { roleAt, windowOf } from "../economy/market";
 import { makeOffer, offerContract, respondOffer } from "../economy/negotiation";
@@ -93,7 +94,8 @@ export type Command =
   | { type: "startUnemployed"; name: string }
   | { type: "resign" }
   | { type: "applyJob"; vacancy: string }
-  | { type: "answerJob"; offer: string; accept: boolean };
+  | { type: "answerJob"; offer: string; accept: boolean }
+  | { type: "setDelegation"; offers?: boolean; renewals?: boolean; press?: boolean };
 
 export type CommandResult =
   | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
@@ -467,6 +469,15 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       if (!mgr) return { ok: false, error: "error.noManager" };
       const error = answerJobOffer(world, mgr, cmd.offer, !!cmd.accept, world.meta.today, (club) => takeCharge(world, club, mgr.name, mgr.id));
       return error ? { ok: false, error } : { ok: true };
+    }
+    case "setDelegation": {
+      const mgr = actor(world, by);
+      if (!mgr) return { ok: false, error: "error.noManager" };
+      const d = { ...delegationOf(world, mgr.id) };
+      for (const k of ["offers", "renewals", "press"] as const) if (cmd[k] !== undefined) d[k] = !!cmd[k];
+      world.economy.delegation[mgr.id] = d;
+      world.events.push({ day: world.meta.today, type: "manager.delegation", data: { manager: mgr.id, ...d } });
+      return { ok: true };
     }
     case "markInboxRead": {
       const mgr = actor(world, by);

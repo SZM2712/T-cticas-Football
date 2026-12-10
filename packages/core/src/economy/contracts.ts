@@ -2,7 +2,7 @@
 // compra), vencimientos con renovación o salida libre, subidas y rebajas por ascenso o descenso,
 // y retirada de los agentes libres que nadie ficha.
 
-import { EXPIRY_WARN_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
+import { EXPIRY_WARN_DAYS, FREE_AGENT_FADE_AGE, FREE_AGENT_FADE_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
 import { abilityAt } from "../match/lineup";
 import { currentAbility } from "../player/ability";
 import { notify } from "../social/store";
@@ -159,16 +159,24 @@ export function applyRaises(world: World, promoted: ReadonlySet<string>, relegat
   }
 }
 
-/** Agentes libres que nadie ha fichado en la temporada: los mayores se retiran. */
+/**
+ * Agentes libres al cerrar la temporada: los mayores se retiran y quien lleva una temporada entera
+ * sin club (desde FREE_AGENT_FADE_AGE) se va al fútbol de categorías que el juego no simula.
+ */
 export function retireFreeAgents(world: World, day: GameDay): void {
+  const since = world.economy.freeSince;
+  for (const id of Object.keys(since).sort()) if (world.players[id]?.contract || world.players[id]?.retired) delete since[id];
   for (const id of Object.keys(world.players).sort()) {
     const p = world.players[id]!;
     if (p.retired || p.clubId || p.contract) continue;
     const age = ageOn(p.birthDay, day);
-    if (age >= FREE_AGENT_RETIRE_AGE || currentAbility(p) < 6) {
+    const first = since[id];
+    const faded = first !== undefined && day - first >= FREE_AGENT_FADE_DAYS && age >= FREE_AGENT_FADE_AGE;
+    if (age >= FREE_AGENT_RETIRE_AGE || currentAbility(p) < 6 || faded) {
       p.retired = true;
-      world.events.push({ day, type: "player.retired", data: { player: p.id, age, reason: "noClub" } });
-    }
+      delete since[id];
+      world.events.push({ day, type: "player.retired", data: { player: p.id, age, reason: faded ? "lowerLeague" : "noClub" } });
+    } else since[id] ??= day;
   }
 }
 

@@ -48,6 +48,7 @@ export {
   newGame, openGame, advanceDay, advanceDays, advanceSeasons, liveReport, liveIntervene, finishLive, type Game,
   type AdvanceOptions, type LiveSession,
 } from "./engine/game";
+export { runScenario, ScenarioRecorder, type Scenario, type ScenarioStep, type ScenarioRun } from "./engine/scenario";
 export { playerView, clubSummary, displayName, type PlayerView, type ClubSummary } from "./views/player";
 export * from "./views/game";
 export { playerDevelopmentView, type PlayerDevelopmentView } from "./views/development";
@@ -63,8 +64,10 @@ export { fitOf, type FitBreakdown } from "./social/fit";
 export { remember, salience, halfLife, valence, pairKey, trustOf, managerOf, notify } from "./social/store";
 export * from "./views/social";
 export * from "./views/career";
+export * from "./views/decisions";
 export { marketValue } from "./player/value";
 export * from "./config/market";
+export * from "./config/economy";
 // ── Medios, redes y disciplina (Fase 5) ──
 export * from "./types/media";
 export { emptyMedia, subjectKey } from "./media/state";

@@ -1082,6 +1082,8 @@ Petición del usuario: «convencer jugadores para que se queden, o ficharlos, co
 ### 11.6 Despido, desempleo y candidaturas (Fase 6)
 Decisión del usuario al empezar la Fase 6: la directiva puede despedirte, pero con avisos antes (advertencia y ultimátum con un objetivo concreto). Si te despiden, **no eliges otro club: quedas desempleado y tienes que postular**.
 
+Regla del ultimátum (decisión del usuario): cubre siempre las **próximas 8 jornadas de liga** y exige 1,5 puntos por partido. Nunca se da con menos de 7 jornadas por delante. Si la confianza se hunde al final de la temporada, solo hay advertencia, y la directiva decide al cerrar la temporada: si se ha fallado el objetivo y no queda crédito, despide.
+
 - **Vacantes**: las directivas de la IA también despiden a sus entrenadores cuando su confianza cae (resultados frente al objetivo y racha). Cada vacante queda abierta unas semanas.
 - **Candidaturas**: el humano desempleado postula a las vacantes. El club elige entre los candidatos (el humano y entrenadores de la IA libres o de clubes menores) según:
   - la reputación del técnico frente a la del club;
@@ -1108,7 +1110,7 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 **Respuestas a las decisiones abiertas**
 - Negocio y obras: **modelo híbrido**. El entrenador propone y prioriza, la directiva aprueba, el director deportivo participa en las inversiones deportivas y el presidente conserva la autoridad institucional. Hasta la Fase 9, los cargos que no juega el humano los ocupa la IA.
 - La Fase 6 se divide en **6A** (economía, mercado, contratos, directiva y carrera) y **6B** (negocio e infraestructura).
-- Dureza de la directiva **contextual**: las cinco semanas de ultimátum son una referencia. La paciencia depende del club, sus objetivos, su reputación y su situación.
+- Dureza de la directiva **contextual**: el ultimátum de 8 jornadas es una referencia. La paciencia depende del club, sus objetivos, su reputación y su situación.
 - **Empezar en paro** como modalidad de carrera: postular desde el inicio, empezar en categorías inferiores y construir reputación desde cero.
 - Los 180 M de presupuesto son una referencia, no un valor fijo: sale de ingresos, liquidez, deuda, salarios, política de inversión y competiciones.
 

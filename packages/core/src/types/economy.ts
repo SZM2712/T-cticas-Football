@@ -279,6 +279,16 @@ export interface JobOffer {
   status: "open" | "accepted" | "declined" | "expired";
 }
 
+/** Qué deja el técnico en manos de su asistente (lo decide con reglas y deja constancia). */
+export interface Delegation {
+  /** Ofertas recibidas por jugadores: aceptar las buenas por quien no es clave, rechazar el resto. */
+  offers: boolean;
+  /** Renovar a los útiles que acaban contrato (si hay margen salarial). */
+  renewals: boolean;
+  /** Ruedas de prensa: va el asistente. */
+  press: boolean;
+}
+
 /** Reputaciones del club por separado (0..1): la deportiva y la institucional mueven la general. */
 export interface ClubReputation {
   sporting: number;
@@ -358,6 +368,10 @@ export interface EconomyState {
   jobOffers: Record<string, JobOffer>;
   /** Desde cuándo dirige el técnico de la IA de cada club (para su directiva). */
   coachSince: Record<string, GameDay>;
+  /** Desde cuándo está cada agente libre sin club (visto al cerrar la temporada). */
+  freeSince: Record<string, GameDay>;
+  /** Lo que cada técnico humano delega en su asistente. */
+  delegation: Record<string, Delegation>;
   /** Reputación deportiva e institucional de cada club de liga. */
   reputation: Record<string, ClubReputation>;
 }

@@ -13,6 +13,7 @@ import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retire
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
 import { dailyMarket } from "./market";
 import { processNegotiations } from "./negotiation";
+import { dailyAssistants } from "./delegation";
 import { seasonReputations } from "./reputation";
 
 /** Día de la economía. */
@@ -28,6 +29,7 @@ export function dailyEconomy(world: World, day: GameDay): void {
   }
   warnExpiries(world, day);
   dailyMarket(world, day);
+  dailyAssistants(world, day);
   processNegotiations(world, day);
   reviewBoards(world, day);
   dailyCareers(world, day);

@@ -45,6 +45,9 @@ export const RENEW_P = { core: 0.9, useful: 0.6, fringe: 0.2 };
 export const RENEW_RAISE = 0.08;
 /** Agentes libres sin club: a partir de esta edad se retiran al acabar la temporada. */
 export const FREE_AGENT_RETIRE_AGE = 31;
+/** Agente libre una temporada entera sin club (y con esta edad): deja el fútbol profesional. */
+export const FREE_AGENT_FADE_AGE = 24;
+export const FREE_AGENT_FADE_DAYS = 300;
 /** Días antes del fin de contrato en que se avisa al humano. */
 export const EXPIRY_WARN_DAYS = [180, 30];
 
@@ -106,11 +109,11 @@ export const BOARD_WEIGHTS = { position: 0.06, form: 0.04, finances: 0.03, fans:
 /** Umbrales: advertencia, ultimátum (y la confianza se recupera hacia 0 con buenos resultados). */
 export const BOARD_WARNING = -0.35;
 export const BOARD_ULTIMATUM = -0.6;
-/** Ultimátum: puntos por partido exigidos y días de plazo. */
+/** Ultimátum: puntos por partido exigidos y jornadas de liga que cubre. */
 export const ULTIMATUM_PPG = 1.5;
-export const ULTIMATUM_DAYS = 35;
-/** Partidos de liga por delante que hacen falta para dar un ultimátum (si no, se decide al final). */
-export const ULTIMATUM_MIN_MATCHES = 4;
+export const ULTIMATUM_MATCHES = 8;
+/** Jornadas de liga por delante que hacen falta para dar un ultimátum (si no, se decide al final). */
+export const ULTIMATUM_MIN_MATCHES = 7;
 /** Periodo de gracia de la directiva con un técnico nuevo (días sin juicio de resultados). */
 export const BOARD_GRACE_DAYS = 60;
 /** Proyecto: temporadas de confianza y presupuesto extra (fracción de ingresos) según el respaldo. */
@@ -154,6 +157,11 @@ export const AI_SACK_MIN_DAYS = 120;
 export const AI_SACK_RELEGATED = 0.5;
 /** Bolsa de técnicos en paro: si baja de esto, aparecen técnicos nuevos. */
 export const COACH_POOL_MIN = 12;
+
+/** Asistente: acepta ofertas de al menos este múltiplo del valor por un jugador que no es de los 3 mejores. */
+export const ASSISTANT_SELL_MULT = 1.3;
+/** Asistente: renueva a los que están entre los 18 mejores, con hasta esta edad, cuando quedan estos días. */
+export const ASSISTANT_RENEW = { rank: 18, maxAge: 31, days: 120, raise: 1.1, years: [3, 2] as const };
 
 // ── Identidad de la directiva ───────────────────────────────────────────────
 

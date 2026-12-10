@@ -5,7 +5,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { advanceDay, applyCommand, careerView, newGame, type ClubId, type Game, type World } from "../src";
 import { aiCoachOf, careerSeasonEnd, openVacancy } from "../src/economy/career";
-import { sackManager } from "../src/economy/board";
+import { reviewBoards, sackManager } from "../src/economy/board";
 import { BOARD_IDENTITIES } from "../src/types/economy";
 
 let game: Game;
@@ -94,6 +94,42 @@ describe("contrato y directiva", () => {
     expect(m2.clubId).toBeNull();
     expect(w2.economy.careers[m2.id]!.at(-1)!.reason).toBe("expired");
   });
+});
+
+describe("ultimátum", () => {
+  it("cubre las próximas 8 jornadas de liga; con menos de 7 por delante no hay ultimátum, solo aviso", () => {
+    const g = clone(game);
+    const w = g.world;
+    for (let i = 0; i < 70; i++) advanceDay(g);
+    const m = mgrOf(w);
+    const b = w.economy.boards[club]!;
+    const league = (day: number) => Object.values(w.matches).filter((x) => (x.home === club || x.away === club) && x.day > day
+      && w.competitions[x.competitionId]?.kind === "league").map((x) => x.day).sort((p, q) => p - q);
+    m.sinceDay = (w.meta.today - 200) as never;
+    b.confidence = -0.9;
+    b.stage = "warning";
+    b.lastReview = (w.meta.today - 30) as never;
+    reviewBoards(w, w.meta.today);
+    expect(b.stage).toBe("ultimatum");
+    const next = league(w.meta.today);
+    expect(b.ultimatum!.deadline).toBe(next[7]! + 1);
+    expect(b.ultimatum!.points).toBe(12);
+    // Al final de la temporada (menos de 7 jornadas por delante): aviso, no ultimátum.
+    const g2 = clone(game);
+    const w2 = g2.world;
+    const days = league(w2.meta.today);
+    while (w2.meta.today < days[days.length - 4]!) advanceDay(g2);
+    const b2 = w2.economy.boards[club];
+    if (!b2) return; // ya le despidieron por el camino
+    mgrOf(w2).sinceDay = (w2.meta.today - 200) as never;
+    b2.confidence = -0.9;
+    b2.stage = "ok";
+    delete b2.ultimatum;
+    b2.lastReview = (w2.meta.today - 30) as never;
+    reviewBoards(w2, w2.meta.today);
+    expect(b2.stage).toBe("warning");
+    expect(b2.ultimatum).toBeUndefined();
+  }, 300_000);
 });
 
 describe("buscar trabajo", () => {

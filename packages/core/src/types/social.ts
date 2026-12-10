@@ -172,7 +172,7 @@ export const INBOX_KINDS = [
   "pressConference", "caseOpened", "caseResolved", "refereeStatement",
   "contractExpiring", "contractEnded", "offerReceived", "offerAnswered", "personalAnswered", "transferDone", "boardWarning", "boardUltimatum",
   "boardReview", "sponsorOffer", "projectDecision",
-  "jobOffer", "jobRejected", "jobExpired", "coachSacked", "coachRenewed", "coachContractEnded", "applicationLeaked",
+  "jobOffer", "jobRejected", "jobExpired", "coachSacked", "coachRenewed", "coachContractEnded", "applicationLeaked", "assistantActed",
 ] as const;
 export type InboxKind = (typeof INBOX_KINDS)[number];
 

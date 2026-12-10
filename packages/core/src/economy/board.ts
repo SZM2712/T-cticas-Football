@@ -4,7 +4,7 @@
 
 import {
   BOARD_CONTEXT, BOARD_GRACE_DAYS, BOARD_IDENTITY, BOARD_REVIEW_DAYS, BOARD_ULTIMATUM, BOARD_WARNING, BOARD_WEIGHTS, FFP_DEBT_SHARE, PROJECT_BOOST,
-  PROJECT_HORIZON, REP_OBJECTIVE, ULTIMATUM_DAYS, ULTIMATUM_MIN_MATCHES, ULTIMATUM_PPG, YOUTH_MINUTES_SHARE,
+  PROJECT_HORIZON, REP_OBJECTIVE, ULTIMATUM_MATCHES, ULTIMATUM_MIN_MATCHES, ULTIMATUM_PPG, YOUTH_MINUTES_SHARE,
 } from "../config/economy";
 import { ageOn } from "../time/calendar";
 import { leaveClub, signCoach } from "./career";
@@ -202,19 +202,22 @@ export function reviewBoards(world: World, day: GameDay): void {
       }
       continue;
     }
-    const matches = b.confidence < BOARD_ULTIMATUM
-      ? Object.values(world.matches).filter((m) => !m.result && (m.home === club.id || m.away === club.id) && m.day <= day + ULTIMATUM_DAYS
-        && world.competitions[m.competitionId]?.kind === "league").length
-      : 0;
-    // Sin partidos por delante no hay ultimátum que cumplir: el veredicto llega al cerrar la temporada.
-    if (b.confidence < BOARD_ULTIMATUM && matches < ULTIMATUM_MIN_MATCHES) {
+    // El ultimátum cubre las próximas ULTIMATUM_MATCHES jornadas de liga (nunca menos de ULTIMATUM_MIN_MATCHES).
+    const next = b.confidence < BOARD_ULTIMATUM
+      ? Object.values(world.matches)
+        .filter((m) => !m.result && (m.home === club.id || m.away === club.id) && m.day > day && world.competitions[m.competitionId]?.kind === "league")
+        .sort((x, y) => x.day - y.day || x.id.localeCompare(y.id))
+        .slice(0, ULTIMATUM_MATCHES)
+      : [];
+    // Sin jornadas suficientes por delante no hay ultimátum justo: el veredicto llega al cerrar la temporada.
+    if (b.confidence < BOARD_ULTIMATUM && next.length < ULTIMATUM_MIN_MATCHES) {
       if (b.stage === "ok") {
         b.stage = "warning";
         notify(world, day, club.id, "boardWarning");
       }
     } else if (b.confidence < BOARD_ULTIMATUM) {
       b.stage = "ultimatum";
-      b.ultimatum = { points: Math.ceil(ULTIMATUM_PPG * matches), deadline: (day + ULTIMATUM_DAYS) as GameDay, startPoints: st.points };
+      b.ultimatum = { points: Math.ceil(ULTIMATUM_PPG * next.length), deadline: (next[next.length - 1]!.day + 1) as GameDay, startPoints: st.points };
       notify(world, day, club.id, "boardUltimatum");
       world.events.push({ day, type: "board.ultimatum", data: { club: club.id, manager: mgr.id, points: b.ultimatum.points } });
     } else if (b.confidence < BOARD_WARNING && b.stage === "ok") {
