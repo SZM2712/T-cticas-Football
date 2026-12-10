@@ -4,7 +4,7 @@
 
 import { matchSeedPath } from "../world/rng";
 import { POSITION_LINE, type Position } from "../config/attributes";
-import { QUICK, QUICK_PENALTY_GOAL_SHARE, QUICK_SCORE_FINISHING, QUICK_SCORE_STAR, QUICK_SCORE_WEIGHT } from "../config/match";
+import { QUICK, QUICK_PENALTY_GOAL_SHARE, QUICK_SCORE_FINISHING, QUICK_SCORE_STAR, QUICK_SCORE_STAR_MAX_GAP, QUICK_SCORE_WEIGHT } from "../config/match";
 import type { Rng } from "../rng/rng";
 import type { Match, Player, World } from "../types/domain";
 import { isNationalTeamId, type TeamId } from "../types/ids";
@@ -127,7 +127,7 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
     const lvl = xi.map((p) => abilityAt(p, p.position));
     const mean = lvl.reduce((a, b) => a + b, 0) / lvl.length;
     const scoreWeight = xi.map((p, i) => QUICK_SCORE_WEIGHT[p.position] * (QUICK_SCORE_FINISHING.base + p.technical.finishing * QUICK_SCORE_FINISHING.perPoint)
-      * Math.exp(QUICK_SCORE_STAR * Math.max(0, lvl[i]! - mean)));
+      * Math.exp(QUICK_SCORE_STAR * Math.min(QUICK_SCORE_STAR_MAX_GAP, Math.max(0, lvl[i]! - mean))));
     for (let g = 0; g < score[side]; g++) {
       const minute = rng.int(1, extraTime ? 120 : 90);
       const penalty = taker !== undefined && prng.chance(QUICK_PENALTY_GOAL_SHARE);

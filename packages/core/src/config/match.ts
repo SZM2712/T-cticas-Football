@@ -327,3 +327,9 @@ export const QUICK_PENALTY_GOAL_SHARE = 0.1;
  * destaca muy por encima de un equipo modesto, sin marcar a nadie como «fenómeno» a mano.
  */
 export const QUICK_SCORE_STAR = 0.42;
+/**
+ * Hasta dónde cuenta lo que destaca la estrella (niveles sobre la media del once): más allá, los
+ * rivales lo marcan más y ya no remata más. En el mundo inicial la mayor diferencia es 1,7; sin
+ * este tope, las diferencias se abrían con los años y la Bota de Oro subía sola.
+ */
+export const QUICK_SCORE_STAR_MAX_GAP = 2;

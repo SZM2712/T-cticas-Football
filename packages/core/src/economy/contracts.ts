@@ -129,13 +129,16 @@ export function expireContracts(world: World, season: number, day: GameDay): voi
     const age = ageOn(p.birthDay, day);
     const managed = !!world.dressing[c.clubId];
     let renew = false;
+    // Con las cuentas tensas solo se renueva al núcleo, y sin subida: no hay con qué pagarla.
+    const strained = (world.economy.accounts[club.id]?.stress ?? "ok") !== "ok";
     if (!managed) {
       const u = usefulness(world, p, c.clubId);
-      renew = rng.chance(age >= 34 ? 0.1 : RENEW_P[u]);
+      renew = rng.chance(age >= 34 ? 0.1 : RENEW_P[u]) && (!strained || u === "core");
     }
     if (renew) {
       const years = age >= 31 ? 1 : age >= 27 ? 2 : 3;
-      c.wage = Math.round(Math.max(c.wage * (1 + RENEW_RAISE), wageScale(currentAbility(p), club) * 0.9));
+      const raised = Math.round(Math.max(c.wage * (1 + RENEW_RAISE), wageScale(currentAbility(p), club) * 0.9));
+      if (!strained && raised - c.wage <= wageRoom(world, club.id)) c.wage = raised;
       c.expires = dayOf(season + years, 6, 30);
       c.signed = day;
     } else {
