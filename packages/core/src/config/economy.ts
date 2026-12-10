@@ -27,6 +27,8 @@ export const SPENDING_PROFILES = {
 export const CRISIS_DEBT = 0.95;
 /** Masa salarial "normal" (fracción de ingresos) para medir el exceso al diagnosticar una crisis. */
 export const NORMAL_WAGE_SHARE = 0.2;
+/** Jugadores (los mejor pagados) que la IA pone a la venta con las cuentas tensas y una masa salarial por encima de lo normal, antes de llegar a la crisis. */
+export const TIGHT_SALES = 1;
 /** Los ingresos del mes se mueven con el ánimo medio de la afición (±). */
 export const INCOME_MOOD = 0.12;
 /** Cambio de ingresos al cerrar la temporada: por ascenso, por descenso y por puesto frente a lo esperado. */

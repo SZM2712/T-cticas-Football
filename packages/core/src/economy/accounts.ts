@@ -3,11 +3,11 @@
 // Rentabilidad no es liquidez: un club puede ganar dinero en sus cuentas y no tener caja.
 
 import {
-  CAPITAL_INJECTION, CAPITAL_INJECTION_P, CASH_RESERVE, CRISIS_DEBT, DEBT_RATE, FFP_DEBT_SHARE, INCOME_MOOD, NORMAL_WAGE_SHARE, OPEX_FIXED, REPAY_SHARE,
+  CAPITAL_INJECTION, CAPITAL_INJECTION_P, CASH_RESERVE, CRISIS_DEBT, DEBT_RATE, FFP_DEBT_SHARE, INCOME_MOOD, NORMAL_WAGE_SHARE, OPEX_FIXED, REPAY_SHARE, TIGHT_SALES,
 } from "../config/economy";
 import { currentAbility } from "../player/ability";
 import { notify } from "../social/store";
-import type { World } from "../types/domain";
+import type { Player, World } from "../types/domain";
 import type { ClubAccounts, CrisisCause } from "../types/economy";
 import type { ClubId, GameDay } from "../types/ids";
 import { clamp, round } from "../util/math";
@@ -108,12 +108,21 @@ export function diagnoseCrisis(world: World, clubId: ClubId, day: GameDay, a: Cl
 function crisisMeasures(world: World, clubId: ClubId, day: GameDay, a: ClubAccounts): void {
   const club = world.clubs[clubId]!;
   club.finances.transferBudget = 0;
-  if (a.stress !== "crisis") return;
+  const earners = (): Player[] => {
+    const squad = club.squad.map((id) => world.players[id]!).filter((p) => p?.contract?.clubId === clubId && !p.contract.loan);
+    return squad.sort((x, y) => y.contract!.wage - x.contract!.wage || currentAbility(y) - currentAbility(x) || x.id.localeCompare(y.id));
+  };
+  if (a.stress !== "crisis") {
+    // Prevención: con las cuentas tensas y una masa salarial por encima de lo normal, la IA vende
+    // antes de entrar en crisis (los mejor pagados, TIGHT_SALES de ellos).
+    if (!world.dressing[clubId] && wageBill(world, clubId) * 52 > club.finances.revenue * 1e6 * NORMAL_WAGE_SHARE) {
+      for (const p of earners().slice(0, TIGHT_SALES)) world.economy.forced[p.id] ??= day;
+    }
+    return;
+  }
   // Ventas forzadas: los mejor pagados (no en un club humano: allí decide él, avisado por la directiva).
   if (!world.dressing[clubId]) {
-    const squad = club.squad.map((id) => world.players[id]!).filter((p) => p?.contract?.clubId === clubId && !p.contract.loan);
-    squad.sort((x, y) => y.contract!.wage - x.contract!.wage || currentAbility(y) - currentAbility(x) || x.id.localeCompare(y.id));
-    for (const p of squad.slice(0, 2)) world.economy.forced[p.id] ??= day;
+    for (const p of earners().slice(0, 2)) world.economy.forced[p.id] ??= day;
   } else if (a.crisisMonths === 1) {
     notify(world, day, clubId, "boardWarning");
     const b = world.economy.boards[clubId];
