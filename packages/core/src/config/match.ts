@@ -326,4 +326,4 @@ export const QUICK_PENALTY_GOAL_SHARE = 0.1;
  * Es lo que crea los fenómenos (temporadas de 40+ goles): el crack de un superequipo o la estrella que
  * destaca muy por encima de un equipo modesto, sin marcar a nadie como «fenómeno» a mano.
  */
-export const QUICK_SCORE_STAR = 0.45;
+export const QUICK_SCORE_STAR = 0.42;

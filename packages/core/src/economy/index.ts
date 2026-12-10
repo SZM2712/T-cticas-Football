@@ -11,7 +11,7 @@ import { careerSeasonEnd, dailyCareers } from "./career";
 import { weeklyClimate } from "./climate";
 import { dailyAnalytics } from "./analytics";
 import { refreshSponsorOffers } from "./commercial";
-import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, warnExpiries } from "./contracts";
+import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, shieldClauses, warnExpiries } from "./contracts";
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
 import { dailyMarket, windowEnd, windowOf } from "./market";
 import { fillSquadGaps } from "../development/season";
@@ -52,6 +52,7 @@ export function economyBeforeClose(world: World, season: number, day: GameDay): 
   payBonuses(world, season, day);
   const appsMet = loanAppsMet(world, season);
   expireContracts(world, season, day);
+  shieldClauses(world, season, day);
   return appsMet;
 }
 

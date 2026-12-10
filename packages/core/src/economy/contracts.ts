@@ -2,9 +2,10 @@
 // compra), vencimientos con renovación o salida libre, subidas y rebajas por ascenso o descenso,
 // y retirada de los agentes libres que nadie ficha.
 
-import { EXPIRY_WARN_DAYS, FREE_AGENT_CAP_PER_CLUB, FREE_AGENT_FADE_AGE, FREE_AGENT_FADE_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
+import { AI_RELEASE_MULT, CLAUSE_SHIELD, EXPIRY_WARN_DAYS, FREE_AGENT_CAP_PER_CLUB, FREE_AGENT_FADE_AGE, FREE_AGENT_FADE_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
 import { abilityAt } from "../match/lineup";
 import { currentAbility } from "../player/ability";
+import { marketValue } from "../player/value";
 import { notify } from "../social/store";
 import { ageOn, dayOf } from "../time/calendar";
 import type { Player, World } from "../types/domain";
@@ -143,6 +144,30 @@ export function expireContracts(world: World, season: number, day: GameDay): voi
       world.events.push({ day, type: "market.freeAgent", data: { player: p.id, from: club.id } });
       if (managed) notify(world, day, club.id, "contractEnded", { player: p.id });
     }
+  }
+}
+
+/**
+ * Blindaje (30 de junio, antes de abrir el mercado): la IA renueva a quien ha crecido tanto que su
+ * cláusula se ha quedado por debajo de su valor, como hacen los clubes con sus revelaciones. Sube
+ * la cláusula, el sueldo y, si es joven, alarga el contrato. En un club humano decide el humano.
+ */
+export function shieldClauses(world: World, season: number, day: GameDay): void {
+  const rng = worldRng(world).fork(`market/shield/${season}`);
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    const c = p.contract;
+    const clause = c?.clauses?.releaseClause;
+    if (!c || c.loan || !clause || !p.clubId || world.dressing[c.clubId]) continue;
+    const club = world.clubs[c.clubId];
+    if (!club) continue;
+    const value = marketValue(p, day);
+    if (clause.amount >= value * CLAUSE_SHIELD.below) continue;
+    clause.amount = Math.round((value * rng.range(AI_RELEASE_MULT[0], AI_RELEASE_MULT[1])) / 100_000) * 100_000;
+    c.wage = Math.round(Math.max(c.wage * (1 + RENEW_RAISE), wageScale(currentAbility(p), club) * 0.9));
+    if (ageOn(p.birthDay, day) <= CLAUSE_SHIELD.extendUpToAge) c.expires = Math.max(c.expires, dayOf(season + 1 + CLAUSE_SHIELD.years, 6, 30)) as GameDay;
+    c.signed = day;
+    world.events.push({ day, type: "market.renewal", data: { player: p.id, club: club.id, clause: clause.amount } });
   }
 }
 

@@ -7,7 +7,7 @@ import {
   type ClubId, type Game, type GameDay, type Negotiation, type Player, type World,
 } from "../src";
 import { agentOf, agentRelation } from "../src/economy/agents";
-import { expireContracts } from "../src/economy/contracts";
+import { expireContracts, shieldClauses } from "../src/economy/contracts";
 import { roleAt, willingToJoin } from "../src/economy/market";
 import { Rng } from "../src/rng/rng";
 
@@ -151,6 +151,23 @@ describe("finanzas", () => {
     expect(aiClub.squad.length).toBeGreaterThan(10);
     expect(Object.values(w.players).some((p) => !p.retired && !p.clubId)).toBe(true);
     expect(w.clubs[club]!.squad.filter((id) => w.players[id]?.contract?.clubId === club).length).toBe(0);
+  });
+
+  it("la IA blinda a quien ha crecido por encima de su cláusula; el club humano decide solo", () => {
+    const w = clone(game).world;
+    const day = w.meta.today as GameDay;
+    const withClause = (mine: boolean) => Object.values(w.players).filter((p) => p.contract?.clauses?.releaseClause && !p.contract.loan && (p.contract.clubId === club) === mine)
+      .sort((a, b) => a.id.localeCompare(b.id))[0];
+    const ai = withClause(false)!;
+    ai.contract!.clauses!.releaseClause!.amount = 100_000;
+    const wage = ai.contract!.wage;
+    const mine = withClause(true);
+    if (mine) mine.contract!.clauses!.releaseClause!.amount = 100_000;
+    shieldClauses(w, w.meta.season, day);
+    expect(ai.contract!.clauses!.releaseClause!.amount).toBeGreaterThanOrEqual(marketValue(ai, day) * 2.4);
+    expect(ai.contract!.wage).toBeGreaterThan(wage);
+    expect(w.events.some((e) => e.type === "market.renewal" && e.data.player === ai.id)).toBe(true);
+    if (mine) expect(mine.contract!.clauses!.releaseClause!.amount).toBe(100_000);
   });
 });
 

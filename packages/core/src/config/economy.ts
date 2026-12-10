@@ -102,6 +102,11 @@ export const LOAN_MAX_AGE = 23;
 export const LOAN_WAGE_SHARE = 0.6;
 /** Cláusulas que pone la IA en los contratos nuevos. */
 export const AI_RELEASE_MULT = [2.5, 4] as const;
+/**
+ * Blindaje de la IA: renueva a quien tiene la cláusula por debajo de `below` × su valor (la nueva
+ * vuelve a AI_RELEASE_MULT × valor). Hasta `extendUpToAge` años alarga el contrato a `years` temporadas.
+ */
+export const CLAUSE_SHIELD = { below: 1.2, extendUpToAge: 28, years: 3 } as const;
 export const AI_SELL_ON = 0.15;
 /** Representantes: cuántos hay, su comisión (fracción del traspaso, según su avaricia) y lo que suben el salario. */
 export const AGENTS_POOL = 160;

@@ -159,6 +159,8 @@ for (let s = 0; s < seasons; s++) {
   const evs = w.events.slice(seenEvents);
   seenEvents = w.events.length;
   const paid = ts.filter((t) => t.fee > 0 && t.value > 0);
+  // Los absurdos se listan para poder investigarlos.
+  for (const t of paid.filter((t) => t.fee / t.value > SANE_PRICE[1] || t.fee / t.value < SANE_PRICE[0] * 0.5)) console.log(`  absurdo: ${JSON.stringify(t)}`);
   const ratios = paid.map((t) => t.fee / t.value).sort((a, b) => a - b);
   const league = Object.values(w.clubs).filter((c) => c.leagueId);
   const bal = league.map((c) => c.finances.balance / Math.max(1, c.finances.revenue * 1e6)).sort((a, b) => a - b);
