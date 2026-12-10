@@ -11,6 +11,7 @@ import { refreshSponsorOffers } from "./commercial";
 import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, warnExpiries } from "./contracts";
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
 import { dailyMarket } from "./market";
+import { processNegotiations } from "./negotiation";
 
 /** Día de la economía. */
 export function dailyEconomy(world: World, day: GameDay): void {
@@ -25,6 +26,7 @@ export function dailyEconomy(world: World, day: GameDay): void {
   }
   warnExpiries(world, day);
   dailyMarket(world, day);
+  processNegotiations(world, day);
   reviewBoards(world, day);
 }
 

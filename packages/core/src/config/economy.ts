@@ -63,8 +63,8 @@ export const AI_SIGNINGS_MAX = [3, 1];
 export const AI_MIN_UPGRADE = 0.4;
 /** Edad máxima que ficha la IA (salvo cedidos y libres). */
 export const AI_MAX_AGE = 31;
-/** Precio que pide el vendedor: valor × (base + clave + años + rico + humano + pujas). */
-export const ASKING = { base: 1.2, key: 0.35, perYear: 0.04, richBuyer: 0.2, humanBuyer: 0.1, perRival: 0.12, listed: -0.3 };
+/** Precio que pide el vendedor: valor × (base + clave + años + rico + humano + pujas), nunca por debajo de floor. */
+export const ASKING = { floor: 0.6, base: 1.2, key: 0.35, perYear: 0.04, richBuyer: 0.2, humanBuyer: 0.1, perRival: 0.12, listed: -0.3 };
 /** Lo que está dispuesto a pagar un comprador de la IA (máximo sobre el valor). */
 export const AI_MAX_PRICE = 1.7;
 /** Detector de traspasos absurdos: precio / valor permitido. */

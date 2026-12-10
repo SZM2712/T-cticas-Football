@@ -896,4 +896,6 @@ export const UI_ENTRIES: Record<string, Row> = {
   "post.article.transferRumour": ["Un club grande pregunta por {name}.", "A big club is asking about {name}.", "Un grand club s'intéresse à {name}.", "Ein großer Verein fragt nach {name}.", "一家豪门在询问{name}的情况。"],
   "press.q.transferRumour.a": ["Se habla de interés por {name}. ¿Está en venta?", "There's talk of interest in {name}. Is he for sale?", "On parle d'un intérêt pour {name}. Est-il à vendre ?", "Es gibt Interesse an {name}. Steht er zum Verkauf?", "有消息称有球队对{name}感兴趣，他会被出售吗？"],
   "press.q.transferRumour.b": ["¿Podrá retener a {name} si llega una oferta grande?", "Can you keep {name} if a big offer comes in?", "Pourrez-vous retenir {name} si une grosse offre arrive ?", "Können Sie {name} halten, wenn ein großes Angebot kommt?", "如果有大额报价，你能留住{name}吗？"],
+  "memory.blockedMove": ["No le dejaste irse a un club que le quería", "You didn't let him join a club that wanted him", "Vous ne l'avez pas laissé rejoindre un club qui le voulait", "Du hast ihn nicht zu einem Verein gehen lassen, der ihn wollte", "你没让他去一家想要他的俱乐部"],
+  "memory.teammateSold": ["Vendiste a uno de los suyos", "You sold one of his teammates", "Vous avez vendu l'un des siens", "Du hast einen aus seiner Gruppe verkauft", "你卖掉了他的一位好友"],
 };

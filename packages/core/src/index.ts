@@ -74,3 +74,4 @@ export { assistantIntent, canAsk, directivesOf, forbiddenBy } from "./media/pres
 export { findControversies, refereeMemory } from "./media/referees";
 export * from "./views/media";
 export { marketFunnel, needsOf, askingPrice, wageDemand, windowOf } from "./economy/market";
+export * from "./types/economy";

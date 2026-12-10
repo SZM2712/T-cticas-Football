@@ -17,6 +17,8 @@ import { worldRng } from "../world/rng";
 
 const STYLES = ["aggressive", "cooperative", "opportunist"] as const;
 
+const cache = new WeakMap<World, { all: Agent[]; byNation: Map<string, Agent[]> }>();
+
 /** Crea la bolsa de representantes la primera vez que hace falta. */
 function ensureAgents(world: World): Agent[] {
   const ids = Object.keys(world.economy.agents);
@@ -41,9 +43,14 @@ function ensureAgents(world: World): Agent[] {
 
 /** Representante de un jugador (estable: mismo jugador, mismo representante). */
 export function agentOf(world: World, p: Player): Agent {
-  const all = ensureAgents(world);
-  const local = all.filter((a) => a.nation === p.nationality);
-  const pool = local.length ? local : all;
+  let c = cache.get(world);
+  if (!c || c.all.length !== Object.keys(world.economy.agents).length || !c.all.length) {
+    const all = ensureAgents(world);
+    const byNation = new Map<string, Agent[]>();
+    for (const a of all) byNation.set(a.nation, [...(byNation.get(a.nation) ?? []), a]);
+    cache.set(world, (c = { all, byNation }));
+  }
+  const pool = c.byNation.get(p.nationality) ?? c.all;
   return pool[fnv1a32(p.id) % pool.length]!;
 }
 

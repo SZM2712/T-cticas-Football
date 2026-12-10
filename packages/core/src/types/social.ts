@@ -29,7 +29,7 @@ export const MEMORY_KINDS = [
   "promiseMade", "promiseKept", "promiseBroken", "witnessedBrokenPromise", "promiseRenegotiated",
   "salaryInsult", "renewed", "captaincyGiven", "captaincyRemoved", "roleGiven", "roleTaken",
   "goodTalk", "badTalk", "dressingRoomRow", "sharedGoal",
-  "teamMeeting", "backsTactic", "lowballed",
+  "teamMeeting", "backsTactic", "lowballed", "blockedMove", "teammateSold",
 ] as const;
 export type MemoryKind = (typeof MEMORY_KINDS)[number];
 

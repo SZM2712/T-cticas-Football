@@ -110,7 +110,7 @@ export interface ClubAccounts {
 }
 
 export type NegotiationStatus =
-  | "offered" | "countered" | "rejected" | "agreedClub" | "personalCountered" | "completed" | "collapsed" | "withdrawn";
+  | "offered" | "countered" | "rejected" | "agreedClub" | "personalOffered" | "personalCountered" | "completed" | "collapsed" | "withdrawn";
 
 /** Negociación de un traspaso (de un humano o recibida por un humano). */
 export interface Negotiation {

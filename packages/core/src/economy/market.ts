@@ -49,9 +49,28 @@ function yearsLeft(p: Player, day: GameDay): number {
 }
 
 /** Los mejores del club por nivel (el núcleo que no se vende fácilmente). */
+/** Durante el mercado diario los niveles no cambian: se guardan por club (se vacía al terminar). */
+let rankCache: Map<string, { key: string; levels: Map<string, number> }> | null = null;
+
 function rankInSquad(world: World, p: Player, club: ClubId): number {
   const level = currentAbility(p);
-  return (world.clubs[club]?.squad ?? []).filter((id) => {
+  const squad = world.clubs[club]?.squad ?? [];
+  if (rankCache) {
+    const key = squad.join(",");
+    let c = rankCache.get(club);
+    if (!c || c.key !== key) {
+      const levels = new Map<string, number>();
+      for (const id of squad) {
+        const q = world.players[id];
+        if (q) levels.set(id, currentAbility(q));
+      }
+      rankCache.set(club, (c = { key, levels }));
+    }
+    let n = 0;
+    for (const [id, l] of c.levels) if (id !== p.id && l > level) n++;
+    return n;
+  }
+  return squad.filter((id) => {
     const q = world.players[id];
     return q && q.id !== p.id && currentAbility(q) > level;
   }).length;
@@ -70,7 +89,7 @@ export function askingPrice(world: World, p: Player, buyer: ClubId, day: GameDay
   if (world.dressing[buyer]) k += ASKING.humanBuyer;
   if (world.economy.listed[p.id] !== undefined) k += ASKING.listed;
   if (world.economy.forced[p.id] !== undefined) k += FORCED_SALE;
-  return Math.round((value * Math.max(0.6, k)) / 1000) * 1000;
+  return Math.round((value * Math.max(ASKING.floor, k)) / 1000) * 1000;
 }
 
 /** Salario semanal que pide para ir a ese club (el proyecto y la ambición pueden rebajarlo). */
@@ -164,22 +183,42 @@ export function needsOf(world: World, club: Club): Need[] {
 }
 
 /** Índice del día: jugadores por puesto natural, del mejor al peor. */
-const indexCache = new WeakMap<World, { day: number; byPos: Map<Position, Player[]> }>();
-function candidates(world: World, day: GameDay, pos: Position): Player[] {
-  let idx = indexCache.get(world);
-  if (!idx || idx.day !== day) {
-    const byPos = new Map<Position, Player[]>();
-    for (const id of Object.keys(world.players).sort()) {
-      const p = world.players[id]!;
-      if (p.retired) continue;
-      const list = byPos.get(p.position) ?? [];
-      list.push(p);
-      byPos.set(p.position, list);
-    }
-    for (const list of byPos.values()) list.sort((a, b) => abilityAt(b, b.position) - abilityAt(a, a.position) || a.id.localeCompare(b.id));
-    indexCache.set(world, (idx = { day, byPos }));
+interface Ranked {
+  p: Player;
+  level: number;
+}
+const indexCache = new WeakMap<World, Map<string, Map<Position, Ranked[]>>>();
+/** Índice del día (todos o solo libres): se construye la primera vez que se pide ese día. */
+function index(world: World, day: GameDay, freeOnly: boolean): Map<Position, Ranked[]> {
+  let byDay = indexCache.get(world);
+  const key = `${day}/${freeOnly ? "free" : "all"}`;
+  const hit = byDay?.get(key);
+  if (hit) return hit;
+  if (!byDay || ![...byDay.keys()].every((k) => k.startsWith(`${day}/`))) indexCache.set(world, (byDay = new Map()));
+  const byPos = new Map<Position, Ranked[]>();
+  for (const id of Object.keys(world.players).sort()) {
+    const p = world.players[id]!;
+    if (p.retired || (freeOnly && p.contract)) continue;
+    const r = { p, level: abilityAt(p, p.position) };
+    const list = byPos.get(p.position);
+    if (list) list.push(r);
+    else byPos.set(p.position, [r]);
   }
-  return idx.byPos.get(pos) ?? [];
+  for (const list of byPos.values()) list.sort((a, b) => b.level - a.level || (a.p.id < b.p.id ? -1 : 1));
+  byDay.set(key, byPos);
+  return byPos;
+}
+/** Jugadores de un puesto del mejor al peor (solo libres si se pide), empezando por debajo de un techo. */
+function candidates(world: World, day: GameDay, pos: Position, freeOnly = false, ceiling = Infinity): Ranked[] {
+  const list = index(world, day, freeOnly).get(pos) ?? [];
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (list[mid]!.level > ceiling) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo ? list.slice(lo) : list;
 }
 
 /** Marca como transferibles a los que sobran en una plantilla de la IA demasiado larga. */
@@ -254,19 +293,18 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
   const room = wageRoom(world, club.id);
   const budget = club.finances.transferBudget;
   const options: { p: Player; price: number; loan: boolean; score: number }[] = [];
-  for (const p of candidates(world, day, need.pos)) {
-    const level = abilityAt(p, need.pos);
+  for (const { p, level } of candidates(world, day, need.pos, !open, club.quality + 2.5)) {
     if (level < need.min) break;
     if (p.clubId === club.id || p.contract?.clubId === club.id || p.contract?.loan) continue;
     if (!open && p.contract) continue;
-    if (!willingToJoin(world, p, club.id, rng)) continue;
-    if (level > club.quality + 2.5) continue;
     const age = ageOn(p.birthDay, day);
     const free = !p.contract;
     const seller = p.contract ? world.clubs[p.contract.clubId] : undefined;
     // Cesión: joven de un club más grande que no cuenta allí.
     const loan = !free && age <= LOAN_MAX_AGE && !!seller && seller.reputation > club.reputation + 0.1 && rankInSquad(world, p, seller.id) >= 16;
     if (!loan && !free && age > AI_MAX_AGE) continue;
+    if (!free && !loan && marketValue(p, day) * ASKING.floor > budget) continue;
+    if (!willingToJoin(world, p, club.id, rng)) continue;
     const price = free || loan ? 0 : askingPrice(world, p, club.id, day);
     if (!free && !loan && price > budget) continue;
     options.push({ p, price, loan, score: level - need.current - price / Math.max(1, budget) });
@@ -354,7 +392,7 @@ function shadowSignings(world: World, club: Club, day: GameDay, rng: Rng): void 
   for (const pos of POSITIONS) {
     const have = club.squad.filter((id) => world.players[id]?.position === pos).length;
     if (have >= shadowWant(pos)) continue;
-    const pick = candidates(world, day, pos).find((p) => !p.contract && !p.clubId && abilityAt(p, pos) <= club.quality + 1.5 && abilityAt(p, pos) >= club.quality - 2);
+    const pick = candidates(world, day, pos, true, club.quality + 1.5).find(({ p, level }) => !p.contract && !p.clubId && level >= club.quality - 2)?.p;
     if (!pick) continue;
     const wage = wageDemand(world, pick, club.id);
     executeTransfer(world, {
@@ -379,6 +417,15 @@ export function dailyMarket(world: World, day: GameDay): void {
     }
   }
   const root = worldRng(world).fork(`market/${day}`);
+  rankCache = new Map();
+  try {
+    marketClubs(world, day, win, root);
+  } finally {
+    rankCache = null;
+  }
+}
+
+function marketClubs(world: World, day: GameDay, win: number, root: Rng): void {
   for (const id of Object.keys(world.clubs).sort()) {
     const club = world.clubs[id]!;
     if (world.dressing[id]) continue;

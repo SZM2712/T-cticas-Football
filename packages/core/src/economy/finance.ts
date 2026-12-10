@@ -45,15 +45,25 @@ export function wageBill(world: World, club: ClubId): number {
   return Math.round(sum);
 }
 
-/** Jugadores con contrato de este club cedidos en otro. */
+const loanIndex = new WeakMap<World, { day: number; size: number; byOwner: Map<string, Player[]> }>();
+
+/** Jugadores con contrato de este club cedidos en otro (índice del día). */
 export function loanedOut(world: World, club: ClubId): Player[] {
-  const out: Player[] = [];
-  for (const t of world.economy.transfers) {
-    if (t.kind !== "loan" || t.from !== club) continue;
-    const p = world.players[t.player];
-    if (p?.contract?.loan && p.contract.clubId === club && p.clubId !== club && !out.includes(p)) out.push(p);
+  let idx = loanIndex.get(world);
+  const size = world.economy.transfers.length;
+  if (!idx || idx.day !== world.meta.today || idx.size !== size) {
+    const byOwner = new Map<string, Player[]>();
+    for (const t of world.economy.transfers) {
+      if (t.kind !== "loan" || !t.from) continue;
+      const p = world.players[t.player];
+      if (!p?.contract?.loan || p.contract.clubId !== t.from || p.clubId === t.from) continue;
+      const list = byOwner.get(t.from) ?? [];
+      if (!list.includes(p)) list.push(p);
+      byOwner.set(t.from, list);
+    }
+    loanIndex.set(world, (idx = { day: world.meta.today, size, byOwner }));
   }
-  return out;
+  return idx.byOwner.get(club) ?? [];
 }
 
 /** Ánimo medio de la afición (ponderado por tamaño de cada segmento), −1..1. */
