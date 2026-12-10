@@ -1249,6 +1249,91 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
   - `npm run sim:economy` lo mide durante 20 temporadas con criterios en `docs/balance/fase6.md`.
 - Cada gol de jugada del motor rápido tiene un tipo según los atributos del goleador (cabeza, desde lejos, falta, jugada).
 
+### 11.11 Plan detallado de la Fase 6B: infraestructura y propietarios
+El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya llegó en la 6A. A la 6B le quedan la **infraestructura** y los **propietarios**. Hoy un club tiene solo tres números de 0 a 1 (`facilities.training`, `youth`, `medical`) y una inversión genérica del proyecto deportivo.
+
+**1. Instalaciones (estado v9)**
+- `world.infra[clubId]`: una ficha por instalación, con:
+  - **nivel** 0–3 (0 = no existe);
+  - **calidad** 0–1;
+  - **estado** 0–1, que baja sin mantenimiento;
+  - **personal**: el que necesita y el que paga el club;
+  - **capacidad y utilización**: cuánto da de sí y cuánto se usa.
+- Cuatro categorías:
+  - **comercial**: estadio (aforo y confort), palcos VIP, tienda del estadio, museo;
+  - **deportiva**: campos de entrenamiento, gimnasio, centro de análisis;
+  - **médica y científica**: centro médico, recuperación, ciencia del deporte;
+  - **formación**: campos de cantera, residencia, escuela.
+- Los tres números de hoy pasan a ser **derivados** de las instalaciones (función pura, no campo guardado), así que desarrollo, lesiones y cantera siguen funcionando igual.
+- Migración v8 → v9: reparte cada número de hoy en niveles y calidades equivalentes. Test: los valores derivados quedan a ±0,05 de los de antes.
+
+**2. Dependencias**
+- Ejemplos:
+  - gimnasio → centro médico ≥ 1;
+  - residencia → campos de cantera ≥ 1 y entrenadores de cantera;
+  - palcos VIP → aforo suficiente;
+  - museo → historia (títulos o exjugadores históricos);
+  - centro de análisis → departamento de análisis (6A).
+- Una dependencia sin cubrir **no bloquea**: baja el rendimiento de la instalación (dial en `config/infra.ts`). La UI lo dice en palabras («el gimnasio rinde a medias sin un buen centro médico»).
+
+**3. Obras**
+- Un proyecto tiene coste, duración en meses, molestias (el estadio en obras pierde aforo) y financiación: caja, deuda o propietario.
+- Flujo híbrido (§11.8): el técnico propone y prioriza, la directiva aprueba según su identidad y sus cuentas, se construye y se inaugura.
+- La IA invierte según la identidad de su directiva, sus finanzas y sus huecos. Las obras pueden retrasarse o encarecerse, con azar de su propio stream.
+
+**4. Retornos sin garantía**
+- Horizontes:
+  - **corto** (meses): tienda y palcos;
+  - **medio** (años): aforo y gimnasio;
+  - **largo** (5 o más años): cantera y residencia.
+- El retorno depende del uso real. Un estadio grande que no se llena solo da gastos; el mantenimiento se paga siempre. Ninguna inversión tiene retorno asegurado.
+
+**5. Infraestructura insuficiente**
+- Cuando el club crece (reputación, categoría, Europa) más que sus instalaciones:
+  - el aforo pone techo a la taquilla;
+  - los fichajes de nivel dudan («instalaciones por debajo de su nivel»);
+  - la directiva presiona.
+- Un club que baja con un estadio enorme carga con su mantenimiento.
+
+**6. Propietarios**
+- `world.owners`: tipos individual, grupo, socios, fondo e institucional.
+- Rasgos: riqueza, paciencia, ambición, horizonte y relación con la directiva. Solo se muestran en palabras (regla 6).
+- Efectos:
+  - las **inyecciones de capital** salen del propietario (hoy son azar genérico);
+  - un fondo puede comprar con deuda y cargársela al club;
+  - hay **compras** de clubes en apuros o infravalorados;
+  - hay **conflictos** con la directiva cuando sus objetivos chocan, y pueden acabar en cambio de directiva;
+  - en un club de socios, **elecciones** periódicas.
+- Un exjugador histórico (`formerPlayers`, 6A) puede presentarse a presidente o ser propietario.
+
+**7. Memoria y consecuencias (regla 5)**
+- Obras, inauguraciones, retrasos, compras y conflictos dejan:
+  - eventos;
+  - narrativas para la prensa;
+  - recuerdos en la afición (cambiar el nombre del estadio, subir precios) y en la directiva.
+
+**8. UI**
+- En **Club**, una sección de instalaciones: nivel, estado y dependencias en palabras; proponer obra con coste, plazo y horizonte; obras en curso.
+- Un panel del propietario: quién es, qué quiere, cómo se lleva con la directiva.
+- Textos en los 5 idiomas.
+
+**9. Criterios de aceptación (simulación de 20 temporadas)**
+- Cada instalación tiene efectos, costes y dependencias propios (tests unitarios por instalación).
+- Ninguna inversión con retorno garantizado: entre el 20 % y el 50 % de las obras terminadas no recuperan su coste en su horizonte.
+- Sin saturación: como mucho el 25 % de los clubes con una instalación al nivel máximo al cabo de 20 temporadas.
+- Entre 1 y 6 compras de clubes por temporada en el mundo. Ningún club recibe del propietario más del doble de sus ingresos en 5 años.
+- Siguen en verde los 17 criterios de la 6A (`sim:economy`) y los de desarrollo (`sim --dev`).
+- Determinismo: el hash del mundo de referencia cambia (instalaciones y propietarios generados) y se explica en `world.test.ts`.
+
+**10. Orden de trabajo**
+1. Tipos, configuración, generación y migración v9 con los valores derivados.
+2. Dependencias, mantenimiento y personal.
+3. Obras y flujo de propuesta, para el humano y para la IA.
+4. Retornos y efectos: taquilla, lesiones, desarrollo, cantera y atracción de fichajes.
+5. Propietarios: inyecciones, compras, conflictos y elecciones.
+6. UI, textos en los 5 idiomas, prensa.
+7. Simulación de 20 temporadas, balance, documentación y PR.
+
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.
 - **Quién publica**, siempre según su perfil y su memoria:
