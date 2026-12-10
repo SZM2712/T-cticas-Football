@@ -1271,6 +1271,13 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - **Precio de entradas y abonos**: lo decide el dueño o el presidente, nunca el técnico. Subirlo da dinero y enfada a la afición, sobre todo a los ultras y a los socios; la afición lo recuerda.
 - **Compras de clubes**: es un proceso, no un anuncio. Primero hay rumores; luego, negociación y aprobación de la liga o de los socios. La prensa lo sigue durante semanas y puede fracasar. Mientras tanto, el club está en el aire: fichajes congelados y directiva nerviosa.
 - **Quiebra y refundación**: si un dueño hunde al club y la deuda es imposible, el club puede desaparecer y refundarse desde abajo, con un nombre parecido y su historia. Su plaza en la liga la ocupa otro club (como un descenso administrativo). La afición y la prensa lo recuerdan décadas. Pasa muy poco.
+  - Los jugadores quedan libres y el mercado se los reparte. El club nuevo empieza abajo con canteranos y veteranos.
+  - Hereda los títulos, la historia y la afición, que vuelve poco a poco.
+- **Socios y presidentes**:
+  - hay elecciones cada pocos años;
+  - si la afición está muy enfadada durante mucho tiempo, los socios pueden forzar una moción de censura; si prospera, cambian el presidente y su directiva, y con ellos los objetivos del técnico;
+  - **promesas de campaña**: un candidato puede prometer una estrella, un estadio o cambiar de técnico (también al humano). Si gana, intenta cumplir; si no cumple, la afición lo recuerda, como las promesas del técnico (`Commitment`).
+- **Las instalaciones atraen**: al elegir club, jugadores y técnicos las tienen en cuenta como un factor más. Pesan sobre todo para los veteranos y para quien viene de un club grande; el dinero, el papel y el proyecto siguen mandando.
 - **Qué quiere cada dueño** (uno o una mezcla):
   - *ganar a toda costa*: gasta mucho, es impaciente y cambia rápido de técnico;
   - *competir por los títulos*: quiere estar arriba de forma sostenida, con proyecto y sin hipotecar el club;
