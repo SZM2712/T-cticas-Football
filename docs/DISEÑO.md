@@ -1265,7 +1265,9 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - **Afición con memoria**: quiere al dueño que invierte y gana. Protesta contra el que carga deuda, sube entradas o vende estrellas, lo recuerda durante años y eso pesa en el clima del club.
 - **Leyendas**: un exjugador histórico (`formerPlayers`) puede volver ya en la 6B como presidente (elecciones en clubes de socios) y como técnico de otros clubes. Su carácter de jugador marca cómo dirige.
   - **Ventaja por su nombre**: en los clubes donde fue ídolo (y, menos, en los de su país) entra antes en las listas de candidatos y la afición lo recibe bien.
-  - **Pero se le juzga como jugador**: la directiva lo contrata por lo que fue, no por lo que sabe entrenar. Su capacidad real como técnico es un rasgo oculto que no tiene que ver con su nivel de jugador. Si no da la talla, la paciencia inicial se acaba y sale pronto. Si sí, se queda años.
+  - **Pero se le juzga como jugador**: la directiva lo contrata por lo que fue, no por lo que sabe entrenar. Hay exjugadores que son grandes técnicos, pero el mejor jugador no tiene por qué ser el mejor entrenador.
+  - Su capacidad real como técnico es un rasgo oculto que sale de lo que sí se lleva al banquillo: lectura del juego (visión, decisiones, posicionamiento), liderazgo, profesionalidad y carácter, más su propio azar. Su nivel de jugador apenas cuenta. Un mediocampista listo y capitán tiene más papeletas que un delantero genial e individualista.
+  - Si no da la talla, la paciencia inicial se acaba y sale pronto. Si la da, se queda años.
 - **Precio de entradas y abonos**: lo decide el dueño o el presidente, nunca el técnico. Subirlo da dinero y enfada a la afición, sobre todo a los ultras y a los socios; la afición lo recuerda.
 - **Estadio fuera de su sitio**: un estadio nuevo puede estar en otro barrio o en otra ciudad. La reacción de la afición depende de lo lejos y de adónde: un estadio mejor y bien comunicado en la misma ciudad puede alegrarla; irse lejos o a otra ciudad la enfada y pesa durante años. Puede ganar aficionados en la zona nueva y perder los del barrio de siempre.
 
@@ -1350,7 +1352,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - Sin saturación: como mucho el 25 % de los clubes con una instalación al nivel máximo al cabo de 20 temporadas.
 - Entre 1 y 6 compras de clubes por temporada en el mundo. Ningún club recibe del propietario más del doble de sus ingresos en 5 años.
 - Ninguna competición europea con dos clubes del mismo dueño. Las reglas de propiedad de cada país se cumplen siempre.
-- Leyendas en el banquillo: su paso por el banquillo varía; las que no dan la talla salen antes que la media de técnicos. El rendimiento de una leyenda como técnico no depende de su nivel como jugador (correlación ≈ 0).
+- Leyendas en el banquillo: hay leyendas que triunfan y otras que fracasan; las que no dan la talla salen antes que la media de técnicos. Su capacidad como técnico apenas depende de su nivel como jugador (correlación por debajo de 0,2) y sí de su lectura del juego, liderazgo y profesionalidad.
 - Siguen en verde los 17 criterios de la 6A (`sim:economy`) y los de desarrollo (`sim --dev`).
 - Determinismo: el hash del mundo de referencia cambia (instalaciones y propietarios generados) y se explica en `world.test.ts`.
 
