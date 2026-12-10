@@ -13,7 +13,7 @@ import type { Match, World } from "../types/domain";
 import { isNationalTeamId, nationOfTeam, type CompetitionId, type GameDay, type MatchId, type PlayerId, type TeamId } from "../types/ids";
 import type { TacticsPlan } from "../types/tactics";
 import { clamp } from "../util/math";
-import { displayName } from "./player";
+import { displayName, playerName } from "./player";
 
 export interface TeamRef {
   id: TeamId;
@@ -148,7 +148,7 @@ export function topScorersView(world: World, competitionId: CompetitionId, limit
     .filter(([, s]) => s.goals > 0)
     .sort((a, b) => b[1].goals - a[1].goals || b[1].assists - a[1].assists || a[0].localeCompare(b[0]))
     .slice(0, limit)
-    .map(([id, s]) => ({ id: id as PlayerId, name: displayName(world.players[id]!), team: teamRef(world, s.team), goals: s.goals, assists: s.assists, apps: s.apps }));
+    .map(([id, s]) => ({ id: id as PlayerId, name: playerName(world, id), team: teamRef(world, s.team), goals: s.goals, assists: s.assists, apps: s.apps }));
 }
 
 export interface FixtureView {

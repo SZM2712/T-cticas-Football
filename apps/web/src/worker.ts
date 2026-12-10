@@ -1,7 +1,7 @@
 // Web Worker que hospeda el juego (GameHost). Todo el estado vive aquí.
 
 import {
-  advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, displayName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
+  advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
   teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, awardsView, type Game, type GenerateOptions, type Match, type MatchReport,
   type MatchInput, type TeamId,
 } from "@tf/core";
@@ -49,7 +49,7 @@ function colorDistance(a: string, b: string): number {
 function toWatched(m: Match, report: MatchReport, input: MatchInput | undefined, engine: "full" | "quick", live: boolean): WatchedMatch {
   const w = need().world;
   const names: Record<string, string> = {};
-  const add = (id: string) => (names[id] ??= displayName(w.players[id]!));
+  const add = (id: string) => (names[id] ??= playerName(w, id));
   for (const line of report.players) add(line.id);
   for (const id of [...report.lineups[0], ...report.lineups[1]]) add(id);
   const squads: WatchedMatch["squads"] = [[], []];

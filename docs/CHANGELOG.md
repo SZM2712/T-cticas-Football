@@ -20,6 +20,7 @@
 - **Crisis del club que no son de dinero**: los malos resultados, la afición enfadada (que protesta) y las estrellas descontentas también hunden al club. En crisis, el vestuario y la directiva lo notan, y en los clubes del juego las estrellas piden salir.
 - **Directivas con identidad** (de negocio, deportiva, de cantera, ambiciosa, prudente o institucional), con objetivos, avisos y un **ultimátum de 8 jornadas** (nunca menos de 7). El despido lleva al paro, y desde ahí a candidaturas y ofertas; también puedes empezar la carrera en el paro.
 - **Población limitada (estilo regen), uno sale y uno entra**: cada baja, a cualquier edad, trae un solo canterano. Los huecos que no cubre la cantera los llena el mercado de verano con traspasos y libres. La bolsa de libres se recorta al cerrar la ventana, no el día que acaban los contratos. Antes, los menores de 21 se duplicaban en 3 temporadas; ahora el mundo mantiene su número de jugadores. No se acumulan superestrellas.
+- **Los retirados salen del guardado**: quien se retira no vuelve a jugar y se borra al cierre siguiente. Los históricos (premiados, máximos goleadores, grandes nombres) quedan como exjugadores, con su trayectoria y su carácter, para que puedan volver como técnicos, directivos o presidentes. Antes el guardado crecía unos 6 MB por temporada.
 - **Aplazamientos**: si un club de segunda juega en Europa y su partido no cabe, la liga aplaza el partido que estorba.
 - **Prensa de fichajes**: los fichajes caros y la venta de una estrella de tu club abren su narrativa, con sus preguntas y artículos.
 - **Análisis según el tamaño del club**:
@@ -40,6 +41,7 @@
 
 ### Técnico
 - `world.economy` con SAVE_VERSION 7 y migración v6 → v7.
+- `world.formerPlayers` con SAVE_VERSION 8 y migración v7 → v8, que ya borra a los retirados del guardado antiguo (`purgeRetired`).
 - El hash del mundo de referencia cambia por los bloques vacíos de la economía (`population`, `climate`, `analytics`), por `media.awards` y por la forma de la calidad de las ligas (`LEAGUE_QUALITY_SHAPE`, superequipos); cada cambio está explicado en `world.test.ts` con el hash que daría sin él.
 - Detalle de juego por jugador (`PlayerDetail`) en el motor completo (contado) y en el rápido (estimado y calibrado), con streams de RNG propios (`physical`, `detail`, `goalKind`, `penalty`).
 - Motor rápido: `QUICK.k` 0,45 (alineado con el motor completo por brecha de nivel), Poisson bivariante (`QUICK.shared`), estrella del once (`QUICK_SCORE_STAR`) y penaltis al lanzador.

@@ -32,6 +32,7 @@ export * from "./config/development";
 export { monthlyDevelopment, dailyDevelopment, devDayOf, curve, volatilityFor } from "./development/tick";
 export { monthlyScouting, observe, scoutReportsView, starsOf, scoutBias, type ScoutReportView } from "./development/scouting";
 export { fillSquadGaps, seasonTurnover, type TurnoverSummary } from "./development/season";
+export { purgeRetired, type PurgeSummary } from "./development/purge";
 export { planEffects, rollAdherence, staffQuality, activeParts, type PlanEffects, type StaffQuality } from "./development/plan";
 export { simulateMatch, simulateWithInterventions, startMatch, type LiveMatch, type SimulateOptions } from "./match/engine";
 export {
@@ -49,7 +50,7 @@ export {
   type AdvanceOptions, type LiveSession,
 } from "./engine/game";
 export { runScenario, ScenarioRecorder, type Scenario, type ScenarioStep, type ScenarioRun } from "./engine/scenario";
-export { playerView, clubSummary, displayName, type PlayerView, type ClubSummary } from "./views/player";
+export { playerView, clubSummary, displayName, playerName, type PlayerView, type ClubSummary } from "./views/player";
 export * from "./views/game";
 export { playerDevelopmentView, type PlayerDevelopmentView } from "./views/development";
 export { monthlyRetirementCheck, retirementChance, retireNow } from "./development/retirement";

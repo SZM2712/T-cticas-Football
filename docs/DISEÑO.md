@@ -1165,6 +1165,11 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 - La bolsa de agentes libres tiene un tope de 1,5 por club de liga y se recorta **al cerrar la ventana**, cuando el mercado ya ha podido fichar a los que quedaron libres el 30 de junio. Lo que sobra (primero los mayores y peores) deja el fútbol profesional. Lo mismo le pasa a quien pasa una temporada entera sin club con 24 años o más. Antes se recortaba al cerrar la temporada y los libres de 24–29 años dejaban el fútbol el mismo día que acababan contrato; cada uno traía un canterano, y los menores de 21 se duplicaban en 3 temporadas.
 - Si un partido nuevo de fecha fija (Europa) no cabe en el calendario de un club de segunda con jornadas entre semana, la liga aplaza el partido que estorba al día libre más cercano para los dos equipos (hasta `POSTPONE_MAX_DAYS`).
 - Con el cupo de élite por promoción, el número de cracks se mantiene estable.
+- **Los retirados salen del guardado.** Quien se retira no vuelve a jugar nunca. Al cerrar cada temporada se borran los retirados del año anterior (los de ese mismo cierre esperan uno más, porque la prensa y los premios aún hablan de ellos). Con ellos se limpia lo que solo sirve a jugadores en activo: ojeo, planes, lista de venta, bolsa de libres, interés del mercado y convocatorias.
+  - Los **históricos** quedan como exjugadores en `world.formerPlayers`: premiados o nominados, máximos goleadores de una competición y quien se retira con prestigio ≥ `LEGEND_MIN_REPUTATION` (0,6). Guardan el nombre, la nacionalidad, la posición, la trayectoria, las internacionalidades y el carácter, para la historia y para que puedan volver como técnicos, directivos o presidentes (Fases 6B y 9).
+  - Los retirados que aún aparecen en el estado vivo de un club humano (vestuario, relaciones, memorias, promesas, correo, táctica, prensa, negociaciones, lista corta) o en premios sin gala esperan a un cierre posterior. Son pocos.
+  - Los registros que se conservan (traspasos, partidos, historia) muestran el nombre del exjugador o un guion si ya no está (`playerName`).
+  - Así, en el guardado hay como mucho una temporada de retirados: antes crecía unos 6 MB por temporada.
 
 **Crisis del club que no son de dinero: resultados, afición y estrellas.**
 - Cada semana se mide la presión de cuatro frentes, de 0 a 1:

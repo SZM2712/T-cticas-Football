@@ -4,7 +4,7 @@
 import { AWARD_ORDER } from "../media/awards";
 import type { World } from "../types/domain";
 import type { AwardKind, AwardNominee, AwardSubject } from "../types/media";
-import { displayName } from "./player";
+import { playerName } from "./player";
 
 export interface AwardRow {
   id: string;
@@ -35,8 +35,7 @@ const SHOWN: Record<AwardKind, number> = { bestPlayer: 10, bestKeeper: 5, topSco
 
 function nameOf(world: World, s: AwardSubject): string {
   if (s.kind === "player") {
-    const p = world.players[s.id];
-    return p ? displayName(p) : s.id;
+    return playerName(world, s.id);
   }
   if (s.kind === "manager") return world.managers[s.id]?.name ?? s.id;
   const st = world.staff[s.id];

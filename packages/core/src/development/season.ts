@@ -16,6 +16,7 @@ import { nextId } from "../world/ids";
 import { worldRng } from "../world/rng";
 import { executeTransfer } from "../economy/transfers";
 import { roleAt, wageDemand } from "../economy/market";
+import { purgeRetired } from "./purge";
 import { retireNow } from "./retirement";
 import { curve } from "./tick";
 
@@ -126,6 +127,9 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
   const root = worldRng(world);
   const rng = root.fork(`turnover/${season}`);
   const summary: TurnoverSummary = { retired: 0, promoted: 0, released: 0 };
+  // Los retirados del año que acaba salen del guardado (los históricos quedan como exjugadores).
+  // Los de este cierre esperan al siguiente: la prensa y los premios aún hablan de ellos.
+  purgeRetired(world, season);
 
   // CA de cierre de temporada (para las gráficas de evolución).
   for (const p of Object.values(world.players)) {

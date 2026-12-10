@@ -247,6 +247,12 @@ export const FREE_FILL_LEVEL = { offset: -0.5, below: 3, above: 1.5, agePenalty:
  * aunque no haya baja que lo compense (el relevo del año siguiente lo descuenta).
  */
 export const SQUAD_EMERGENCY_MIN = { playable: 20, shadow: 15 } as const;
+/**
+ * Retirados: al cerrar la temporada se borran del guardado. Se quedan como exjugadores
+ * históricos (técnicos, directivos o presidentes en el futuro) los premiados o nominados, los
+ * máximos goleadores de una competición y los que se retiran con al menos este prestigio (0–1).
+ */
+export const LEGEND_MIN_REPUTATION = 0.6;
 /** Tope de canteranos extra por club jugable al año cuando el relevo no se agota en los huecos. */
 export const INTAKE_EXTRA = 1;
 /** Tamaño máximo de plantilla: los más flojos sin minutos salen del club (agentes libres). */

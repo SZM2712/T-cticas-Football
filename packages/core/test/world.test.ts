@@ -31,7 +31,9 @@ import {
 // Y por media.awards (vacío al generar: premios anuales); sin él, 9e80c3a7ef9d96fd.
 // Y por LEAGUE_QUALITY_SHAPE (superequipos: exponente 5 y media exacta 1/(e+1)); con exponente 1,6 y la
 // media redondeada 0,385 de antes da 7abcf1dacca1cb07.
-const GOLDEN_HASH_123 = "d45d30c8ed96546a";
+// Y por formerPlayers (vacío al generar: exjugadores históricos) y SAVE_VERSION 8; sin ellos (y con la
+// versión 7), d45d30c8ed96546a.
+const GOLDEN_HASH_123 = "20b5103447092b56";
 
 let world: World;
 beforeAll(() => {

@@ -2,6 +2,7 @@
 // estado de la versión anterior (packages/core/test/migrations.test.ts).
 
 import { SAVE_VERSION } from "../config/generation";
+import { purgeRetired } from "../development/purge";
 import { ensureJournalistsFor } from "../media/journalists";
 import { emptyMedia } from "../media/state";
 import { emptyEconomy } from "../economy/state";
@@ -88,6 +89,12 @@ const MIGRATIONS: Record<number, Migration> = {
     for (const m of Object.values(w.managers as Record<string, { clubId: string | null }>)) {
       if (m.clubId) ensureClubOffice(w as unknown as World, m.clubId as never);
     }
+  },
+  // v7 → v8 (Fase 6A): los retirados salen del guardado; los históricos quedan como exjugadores.
+  7: (w) => {
+    w.formerPlayers ??= {};
+    const world = w as unknown as World;
+    purgeRetired(world, world.meta.season);
   },
 };
 

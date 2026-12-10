@@ -13,7 +13,7 @@ import { ageOn, dateOf, seasonStartDay } from "../time/calendar";
 import type { Match, World } from "../types/domain";
 import type { AnalyticsTier, ProductKind, SponsorSlot } from "../types/economy";
 import type { ClubId, PlayerId } from "../types/ids";
-import { displayName } from "./player";
+import { displayName, playerName } from "./player";
 
 export interface AnalyticsMatch {
   day: number;
@@ -289,7 +289,7 @@ function lastMatch(world: World, clubId: ClubId, tier: AnalyticsTier, v: Analyti
   }
   if (!m) return;
   const r = m.result!;
-  const name = (id: string) => (world.players[id] ? displayName(world.players[id]!) : id);
+  const name = (id: string) => playerName(world, id);
   const out: LastMatchView = {
     day: m.day,
     competitionKey: world.competitions[m.competitionId]?.nameKey ?? "",

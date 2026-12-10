@@ -128,6 +128,19 @@ describe("relevo generacional", () => {
     expect(active / target).toBeGreaterThan(0.98);
     expect(active / target).toBeLessThan(1.01);
   });
+
+  it("los retirados salen del guardado: solo quedan los del último cierre y los históricos aparte", () => {
+    const retired = Object.values(world.players).filter((p) => p.retired);
+    // Como mucho, las retiradas de una temporada (unas 1.500 en este mundo).
+    expect(retired.length).toBeLessThan(0.15 * Object.keys(world.players).length);
+    const former = Object.values(world.formerPlayers);
+    expect(former.length).toBeGreaterThan(0);
+    for (const f of former) expect(world.players[f.id]).toBeUndefined();
+    // Nadie juega ni está convocado si no existe o está retirado.
+    for (const t of [...Object.values(world.clubs), ...Object.values(world.nationalTeams)]) {
+      for (const id of t.squad) expect(world.players[id], id).toBeDefined();
+    }
+  });
 });
 
 describe("determinismo de la simulación", () => {

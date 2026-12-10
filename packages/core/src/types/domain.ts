@@ -130,6 +130,28 @@ export interface CareerLine {
   assists: number;
 }
 
+/**
+ * Exjugador histórico: se retiró y ya no está en `players` (no puede volver a jugar). Se guarda
+ * lo necesario para la historia (nombre, trayectoria, internacionalidades) y su carácter, para
+ * que pueda volver al fútbol como técnico, directivo o presidente.
+ */
+export interface FormerPlayer {
+  id: PlayerId;
+  firstName: string;
+  lastName: string;
+  knownAs?: string;
+  birthDay: GameDay;
+  nationality: NationId;
+  position: Position;
+  /** Temporada en la que salió del mundo. */
+  retiredSeason: number;
+  reputation: Unit;
+  caps: number;
+  internationalGoals: number;
+  psych: PsychProfile;
+  career: CareerLine[];
+}
+
 export interface Player {
   id: PlayerId;
   firstName: string;
@@ -528,6 +550,8 @@ export interface World {
   leagues: Record<string, League>;
   clubs: Record<string, Club>;
   players: Record<string, Player>;
+  /** Exjugadores históricos (ya no juegan): ver FormerPlayer. */
+  formerPlayers: Record<string, FormerPlayer>;
   staff: Record<string, Staff>;
   competitions: Record<string, Competition>;
   matches: Record<string, Match>;

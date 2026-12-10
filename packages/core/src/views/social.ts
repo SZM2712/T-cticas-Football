@@ -16,7 +16,7 @@ import type {
 } from "../types/social";
 import { TALK_TOPICS } from "../types/social";
 import { currentAbility } from "../player/ability";
-import { displayName } from "./player";
+import { displayName, playerName } from "./player";
 
 export type MoodKey = "great" | "good" | "ok" | "low" | "awful";
 export type TrustKey = "high" | "some" | "doubts" | "none";
@@ -187,7 +187,7 @@ export function commitmentsView(world: World, clubId: ClubId): CommitmentView[] 
   return Object.keys(world.commitments).sort().reverse().map((id) => world.commitments[id]!)
     .filter((c) => c.clubId === clubId)
     .map((c) => ({
-      id: c.id, player: { id: c.madeTo, name: world.players[c.madeTo] ? displayName(world.players[c.madeTo]!) : c.madeTo },
+      id: c.id, player: { id: c.madeTo, name: playerName(world, c.madeTo) },
       type: c.type, params: { ...c.params }, createdDay: c.createdDay, deadline: c.deadline, progress: c.progress,
       status: c.status, witnesses: c.witnesses, linkedActions: [...c.linkedActions],
     }));

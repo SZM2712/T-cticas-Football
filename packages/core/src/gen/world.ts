@@ -267,6 +267,7 @@ export function generateWorld(opts: GenerateOptions): World {
     leagues: {},
     clubs: {},
     players: {},
+    formerPlayers: {},
     staff: {},
     competitions: {},
     matches: {},

@@ -8,7 +8,7 @@ import type {
   AnswerIntent, AnswerTone, CaseKind, DisciplinaryCase, MediaSubject, Narrative, NarrativeKind, OutletKind, Platform, PostAuthor, PressDirectives,
   Reach, Sanction,
 } from "../types/media";
-import { displayName } from "./player";
+import { playerName } from "./player";
 
 export interface JournalistRef {
   id: string;
@@ -121,7 +121,7 @@ export function subjectView(world: World, s: MediaSubject, club?: ClubId): Subje
     case "club":
       return { kind: s.kind, id: s.id, name: world.clubs[s.id]?.name ?? s.id };
     case "player":
-      return { kind: s.kind, id: s.id, name: world.players[s.id] ? displayName(world.players[s.id]!) : s.id };
+      return { kind: s.kind, id: s.id, name: playerName(world, s.id) };
     case "manager":
       return { kind: s.kind, id: s.id, name: world.managers[s.id]?.name ?? s.id };
     case "referee":
@@ -190,7 +190,7 @@ function authorView(world: World, a: PostAuthor, manager: string): PostView["aut
       return { kind: a.kind, name: j.name, outlet: j.outlet };
     }
     case "player":
-      return { kind: a.kind, name: world.players[a.id] ? displayName(world.players[a.id]!) : a.id };
+      return { kind: a.kind, name: playerName(world, a.id) };
     case "manager":
       return { kind: a.kind, name: world.managers[a.id]?.name ?? a.id };
     case "fans":
@@ -221,7 +221,7 @@ export function factView(world: World, ref: string, club: ClubId): FactView {
     const e = world.events[Number(a)];
     if (!e) return { key: "fact.unknown", params: {} };
     const params: Record<string, string | number> = {};
-    if (typeof e.data.player === "string" && world.players[e.data.player]) params.player = displayName(world.players[e.data.player]!);
+    if (typeof e.data.player === "string") params.player = playerName(world, e.data.player);
     if (typeof e.data.matches === "number") params.matches = e.data.matches;
     if (typeof e.data.incident === "string") params.incident = e.data.incident;
     if (typeof e.data.match === "string") params.opponent = subjectView(world, { kind: "match", id: e.data.match as never }, club).name;

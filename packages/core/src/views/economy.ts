@@ -15,7 +15,7 @@ import type { BoardIdentity, BoardObjective, ClimateFront, CrisisCause, Delegati
 import type { ClubId, PlayerId } from "../types/ids";
 import type { ManagerId } from "../types/social";
 import { clubReputationView, type CareerView } from "./career";
-import { displayName } from "./player";
+import { displayName, playerName } from "./player";
 
 /** Estado de ánimo en palabras (−1..1 → banda). */
 export type MoodBand = "furious" | "angry" | "uneasy" | "calm" | "happy" | "euphoric";
@@ -249,9 +249,8 @@ export function marketView(world: World, managerId: ManagerId, filter: MarketFil
     }
   }
   const recent = world.economy.transfers.slice(-15).reverse().map((t) => {
-    const p = world.players[t.player];
     return {
-      day: t.day, player: p ? displayName(p) : t.player,
+      day: t.day, player: playerName(world, t.player),
       from: t.from ? world.clubs[t.from]?.name ?? t.from : null, to: world.clubs[t.to]?.name ?? t.to,
       fee: t.fee, loan: t.kind === "loan",
     };
