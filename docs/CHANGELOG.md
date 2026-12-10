@@ -21,6 +21,8 @@
 - **Directivas con identidad** (de negocio, deportiva, de cantera, ambiciosa, prudente o institucional), con objetivos, avisos y un **ultimátum de 8 jornadas** (nunca menos de 7). El despido lleva al paro, y desde ahí a candidaturas y ofertas; también puedes empezar la carrera en el paro.
 - **Población limitada (estilo regen), uno sale y uno entra**: cada baja, a cualquier edad, trae un solo canterano. Los huecos que no cubre la cantera los llena el mercado de verano con traspasos y libres. La bolsa de libres se recorta al cerrar la ventana, no el día que acaban los contratos. Antes, los menores de 21 se duplicaban en 3 temporadas; ahora el mundo mantiene su número de jugadores. No se acumulan superestrellas.
 - **Los retirados salen del guardado**: quien se retira no vuelve a jugar y se borra al cierre siguiente. Los históricos (premiados, máximos goleadores, grandes nombres) quedan como exjugadores, con su trayectoria y su carácter, para que puedan volver como técnicos, directivos o presidentes. Antes el guardado crecía unos 6 MB por temporada.
+- **Bota de Oro solo con primeras divisiones**, como la real. Antes contaba las segundas, donde un club recién descendido con su nivel de primera llegaba a 73 goles.
+- **Élite estable desde el primer año**: el objetivo de cracks es el 0,55 % de la población del mundo (el del mundo inicial con superequipos). Antes era el 0,31 % de los jugadores con club, y la élite se recortaba a la mitad en la primera temporada.
 - **Aplazamientos**: si un club de segunda juega en Europa y su partido no cabe, la liga aplaza el partido que estorba.
 - **Prensa de fichajes**: los fichajes caros y la venta de una estrella de tu club abren su narrativa, con sus preguntas y artículos.
 - **Análisis según el tamaño del club**:

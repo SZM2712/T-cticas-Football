@@ -199,12 +199,14 @@ export const ELITE_PIPELINE_START = 15;
 /**
  * Control de la élite (criterio del usuario: dentro de ±12 % en 20 temporadas). La "generación
  * que viene" (techo de élite, aún por debajo) se dimensiona para que, dentro de unos años, haya
- * ELITE_TARGET_SHARE de cracks entre los jugadores con club: objetivo − élite actual + salidas
+ * ELITE_TARGET_SHARE de cracks en la población del mundo: objetivo − élite actual + salidas
  * previstas por edad. Anticiparse así evita el retraso de 3–5 años de la cantera, que hacía oscilar
  * la élite ±30–40 %. Si sobran, se recorta; si faltan, se da techo de élite a los jóvenes que por
  * nivel y edad llegarían antes.
  */
-export const ELITE_TARGET_SHARE = 0.0031;
+// 0,55 %: la del mundo inicial con superequipos (90 de 16.186 en la semilla 123). Con el 0,31 % de
+// antes, el control recortaba la élite a la mitad en la primera temporada.
+export const ELITE_TARGET_SHARE = 0.0055;
 /**
  * Probabilidad de que un crack deje de serlo en los próximos ~3 años según su edad: la "generación
  * que viene" debe cubrir esas salidas (objetivo − élite + salidas previstas).

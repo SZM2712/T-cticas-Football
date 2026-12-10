@@ -149,7 +149,8 @@ export function seasonAwards(world: World, season: number, day: GameDay): void {
   // Bota de Oro: goles de liga × coeficiente (se decide ya; se entrega en la gala).
   const shoe: AwardNominee[] = [];
   for (const [pid, l] of lines) {
-    if (!l.leagueGoals || !l.league) continue;
+    // Como la real, solo cuenta la primera división de cada país.
+    if (!l.leagueGoals || !l.league || world.leagues[l.league]?.tier !== 1) continue;
     const points = l.leagueGoals * (coefs.get(l.league) ?? 1);
     shoe.push({ subject: subjectPlayer(pid), club: l.club, score: points, line: { goals: l.leagueGoals, points } });
   }

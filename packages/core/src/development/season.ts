@@ -244,7 +244,10 @@ function eliteStatus(world: World): { elite: number; target: number; exits: numb
     elite++;
     exits += curve(ELITE_EXIT_BY_AGE, ageOn(p.birthDay, day));
   }
-  return { elite, target: Math.max(1, withClub * ELITE_TARGET_SHARE), exits };
+  // Sobre la población del mundo (estable con el relevo), no sobre los que tienen club hoy: en
+  // verano, entre el fin de los contratos y el cierre de la ventana, faltan unos miles.
+  const base = world.economy?.population || withClub;
+  return { elite, target: Math.max(1, base * ELITE_TARGET_SHARE), exits };
 }
 
 /**
