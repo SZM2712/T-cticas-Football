@@ -107,7 +107,16 @@ export interface ClubAccounts {
   stress: "ok" | "tight" | "crisis";
   /** Meses seguidos en crisis. */
   crisisMonths: number;
+  /** Estructura de costes (M€): los ingresos a los que está dimensionado el club. */
+  costBase?: number;
+  /** Diagnóstico de la última crisis: la causa principal y su peso (€/año). */
+  crisisCause?: { cause: CrisisCause; amount: number; day: GameDay };
 }
+
+/** Por qué un club entra en crisis. */
+export const CRISIS_CAUSES = ["wages", "revenueDrop", "transfers", "debt", "fans", "thinMargin"] as const;
+export type CrisisCause = (typeof CRISIS_CAUSES)[number];
+export type SpendingProfile = "prudent" | "normal" | "reckless";
 
 export type NegotiationStatus =
   | "offered" | "countered" | "rejected" | "agreedClub" | "personalOffered" | "personalCountered" | "completed" | "collapsed" | "withdrawn";
@@ -368,6 +377,8 @@ export interface EconomyState {
   jobOffers: Record<string, JobOffer>;
   /** Desde cuándo dirige el técnico de la IA de cada club (para su directiva). */
   coachSince: Record<string, GameDay>;
+  /** Jugadores en activo que el mundo mantiene (se fija el primer día): los regens solo reponen. */
+  population: number;
   /** Desde cuándo está cada agente libre sin club (visto al cerrar la temporada). */
   freeSince: Record<string, GameDay>;
   /** Lo que cada técnico humano delega en su asistente. */

@@ -1149,6 +1149,20 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 - indicadores deportivos, económicos, de mercado y sociales en la simulación de 20–30 temporadas;
 - herramienta de **reproducción de escenarios** (semilla, temporada y secuencia de decisiones).
 
+### 11.9 Crisis económicas y población limitada (decisiones del usuario, Fase 6A)
+
+**Tiene que haber crisis, y hay que saber por qué.**
+- Una parte de los gastos de funcionamiento es **fija**: depende de la estructura de costes del club, que se ajusta despacio (un 30 % por temporada) hacia sus ingresos. Si los ingresos caen de golpe (descenso, afición descontenta), los costes siguen ahí y el club pierde dinero.
+- Cada club del juego tiene un **perfil de gasto** estable: prudente (25 %), normal (60 %) o temerario (15 %). El temerario tiene más presupuesto de fichajes y tolera más masa salarial.
+- Un club está en **crisis** si no puede pagar (atrasos) o si está casi en el tope de deuda. Entonces llegan ventas forzadas, el mercado congelado y, a veces, una inyección de capital.
+- **Diagnóstico**: al entrar en crisis se calcula cuánto del agujero explica cada causa (salarios por encima de lo normal, ingresos caídos con los costes de antes, fichajes netos del último año, intereses, afición o margen estrecho). Se guarda la principal y se emite el evento `club.crisis`, con la causa y el perfil, para la prensa y para `npm run sim:economy`.
+
+**Población limitada (estilo regen), que obliga a fichar y evita la saturación de superestrellas.**
+- El mundo mantiene la población de jugadores en activo con la que empieza (`economy.population`, fijada el primer día).
+- Los canteranos siempre cubren los huecos. Los canteranos de más solo llegan si faltan jugadores: los nuevos (regens) reponen a los que se retiran.
+- La bolsa de agentes libres tiene un tope de 1,5 por club de liga. Lo que sobra (primero los mayores y peores) deja el fútbol profesional. Lo mismo le pasa a quien pasa una temporada entera sin club con 24 años o más.
+- Con el cupo de élite por promoción, el número de cracks se mantiene estable.
+
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.
 - **Quién publica**, siempre según su perfil y su memoria:

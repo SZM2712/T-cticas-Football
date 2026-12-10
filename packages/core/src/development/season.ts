@@ -76,6 +76,11 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
 
   // 2) Plantillas: los canteranos cubren los huecos por puesto (y algunos más en los clubes jugables).
   const intake: Player[] = [];
+  // Población limitada (regens): por encima de la población inicial solo se cubren huecos; los
+  // canteranos de más llegan solo si faltan jugadores. Así no se inflan ni la bolsa ni las estrellas.
+  const target = world.economy?.population ?? 0;
+  const active = target ? Object.values(world.players).filter((p) => !p.retired).length : 0;
+  const extras = !target || active < target;
   for (const club of Object.values(world.clubs)) {
     const crng = rng.fork(club.id);
     const template = templateFor(club);
@@ -88,7 +93,7 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     for (const [pos, n] of Object.entries(template) as [Position, number][]) {
       for (let i = count[pos] ?? 0; i < n; i++) needs.push(pos);
     }
-    if (club.leagueId) for (let i = 0; i < INTAKE_EXTRA; i++) needs.push(crng.pick(Object.keys(template) as Position[]));
+    if (club.leagueId && extras) for (let i = 0; i < INTAKE_EXTRA; i++) needs.push(crng.pick(Object.keys(template) as Position[]));
     for (const position of needs) {
       intake.push(promoteYouth(world, club, position, day, crng.int(INTAKE_AGE[0], INTAKE_AGE[1]), root, crng));
       summary.promoted++;

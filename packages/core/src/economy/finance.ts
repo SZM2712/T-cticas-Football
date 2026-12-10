@@ -3,11 +3,13 @@
 // los clubes en sombra no tienen contabilidad.
 
 import {
-  BUDGET_FROM_BALANCE, BUDGET_FROM_REVENUE, FFP_DEBT_SHARE, FFP_WAGE_SHARE, INCOME_MOOD, OPEX_SHARE, REVENUE_PER_POSITION, REVENUE_PROMOTION,
+  BUDGET_FROM_BALANCE, BUDGET_FROM_REVENUE, FFP_DEBT_SHARE, FFP_WAGE_SHARE, INCOME_MOOD, OPEX_FIXED, OPEX_VARIABLE, COST_BASE_ADJUST, SPENDING_PROFILES, REVENUE_PER_POSITION, REVENUE_PROMOTION,
   REVENUE_RELEGATION, WAGE_BASE, WAGE_MIN, WAGE_PER_LEVEL, WAGE_REVENUE_EXP,
 } from "../config/economy";
 import type { Club, Player, World } from "../types/domain";
+import type { SpendingProfile } from "../types/economy";
 import type { ClubId, GameDay } from "../types/ids";
+import { fnv1a32 } from "../rng/hash";
 import { clamp, round } from "../util/math";
 import { commercialIncome, COMMERCIAL_SHARE } from "./commercial";
 import { book } from "./state";
@@ -82,6 +84,19 @@ export function accountedClubs(world: World): Club[] {
   return Object.keys(world.clubs).sort().map((id) => world.clubs[id]!).filter((c) => c.leagueId);
 }
 
+/** Perfil de gasto estable de un club del juego (un club humano no tiene: decide su técnico). */
+export function spendingProfile(world: World, club: ClubId): SpendingProfile {
+  if (world.dressing[club]) return "normal";
+  const roll = (fnv1a32(`spend/${club}`) % 1000) / 1000;
+  return roll < SPENDING_PROFILES.prudent.weight ? "prudent" : roll < SPENDING_PROFILES.prudent.weight + SPENDING_PROFILES.normal.weight ? "normal" : "reckless";
+}
+
+/** Estructura de costes del club (M€): al principio, sus ingresos. */
+export function costBaseOf(world: World, c: Club): number {
+  const a = world.economy.accounts[c.id];
+  return a?.costBase ?? c.finances.revenue;
+}
+
 /** Cierre del mes: ingresos, salarios y gastos de funcionamiento de cada club. Devuelve el resultado operativo. */
 export function monthlyFinances(world: World, day: GameDay): Map<ClubId, number> {
   const out = new Map<ClubId, number>();
@@ -94,7 +109,7 @@ export function monthlyFinances(world: World, day: GameDay): Map<ClubId, number>
     book(world, c.id, day, "income", base);
     if (managed) book(world, c.id, day, "income", commercialIncome(world, c.id, day));
     book(world, c.id, day, "wages", -(wageBill(world, c.id) * 52) / 12);
-    book(world, c.id, day, "operations", -(revenue * OPEX_SHARE) / 12);
+    book(world, c.id, day, "operations", -(costBaseOf(world, c) * 1e6 * OPEX_FIXED + revenue * OPEX_VARIABLE) / 12);
     out.set(c.id, c.finances.balance - before);
   }
   return out;
@@ -122,7 +137,8 @@ export function pendingDebt(world: World, club: ClubId): number {
 /** Margen salarial semanal que le deja el fair play financiero. */
 export function wageRoom(world: World, club: ClubId): number {
   const c = world.clubs[club]!;
-  return Math.max(0, Math.round((c.finances.revenue * 1e6 * FFP_WAGE_SHARE) / 52 - wageBill(world, club)));
+  const share = FFP_WAGE_SHARE + SPENDING_PROFILES[spendingProfile(world, club)].wage;
+  return Math.max(0, Math.round((c.finances.revenue * 1e6 * share) / 52 - wageBill(world, club)));
 }
 
 /** ¿Puede gastar `fee` sin pasarse del presupuesto ni de la deuda máxima? */
@@ -138,8 +154,9 @@ export function setBudgets(world: World): void {
     const revenue = c.finances.revenue * 1e6;
     const boost = world.economy.boards[c.id]?.project?.budgetBoost ?? 0;
     const free = Math.max(0, c.finances.balance - pendingDebt(world, c.id));
-    c.finances.transferBudget = Math.round(free * BUDGET_FROM_BALANCE + revenue * BUDGET_FROM_REVENUE + boost);
-    c.finances.wageBudget = Math.round((revenue * FFP_WAGE_SHARE) / 52);
+    const profile = SPENDING_PROFILES[spendingProfile(world, c.id)];
+    c.finances.transferBudget = Math.round((free * BUDGET_FROM_BALANCE + revenue * BUDGET_FROM_REVENUE) * profile.budget + boost);
+    c.finances.wageBudget = Math.round((revenue * (FFP_WAGE_SHARE + profile.wage)) / 52);
   }
 }
 
@@ -152,6 +169,10 @@ export function updateRevenues(world: World, promoted: ReadonlySet<string>, rele
     const pos = positions.get(c.id);
     const exp = world.economy.expected[c.id];
     if (pos !== undefined && exp !== undefined) g += REVENUE_PER_POSITION * clamp(exp - pos, -10, 10);
+    // La estructura de costes sigue a los ingresos con retraso (lo de este año aún no se ha recortado).
+    const a = (world.economy.accounts[c.id] ??= { debt: 0, arrears: 0, cashFlow: 0, profit: 0, amortization: 0, interest: 0, stress: "ok", crisisMonths: 0 });
+    const base = a.costBase ?? c.finances.revenue;
+    a.costBase = round(base + COST_BASE_ADJUST * (c.finances.revenue - base), 2);
     c.finances.revenue = round(Math.max(0.5, c.finances.revenue * (1 + g)), 2);
   }
 }

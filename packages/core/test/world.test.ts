@@ -25,7 +25,8 @@ import {
 // saveVersion 6 y sin `economy` da el anterior, 471b30463ae6d7dc. Después, solo por los campos
 // vacíos de la carrera del técnico (coachContracts, jobOffers, coachSince, reputation); sin ellos
 // da 0d3f978a808a079c. Y por delegation y freeSince (también vacíos); sin ellos, 5d30fde2a254cc7a.
-const GOLDEN_HASH_123 = "a53d2253dae909b8";
+// Y por economy.population (0 al generar: se fija el primer día); sin él, a53d2253dae909b8.
+const GOLDEN_HASH_123 = "e6f1e3d0d9c2426a";
 
 let world: World;
 beforeAll(() => {

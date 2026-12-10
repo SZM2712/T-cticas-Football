@@ -3,16 +3,16 @@
 // Rentabilidad no es liquidez: un club puede ganar dinero en sus cuentas y no tener caja.
 
 import {
-  CAPITAL_INJECTION, CAPITAL_INJECTION_P, CASH_RESERVE, DEBT_RATE, FFP_DEBT_SHARE, REPAY_SHARE,
+  CAPITAL_INJECTION, CAPITAL_INJECTION_P, CASH_RESERVE, CRISIS_DEBT, DEBT_RATE, FFP_DEBT_SHARE, INCOME_MOOD, NORMAL_WAGE_SHARE, OPEX_FIXED, REPAY_SHARE,
 } from "../config/economy";
 import { currentAbility } from "../player/ability";
 import { notify } from "../social/store";
 import type { World } from "../types/domain";
-import type { ClubAccounts } from "../types/economy";
+import type { ClubAccounts, CrisisCause } from "../types/economy";
 import type { ClubId, GameDay } from "../types/ids";
 import { clamp, round } from "../util/math";
 import { worldRng } from "../world/rng";
-import { accountedClubs } from "./finance";
+import { accountedClubs, costBaseOf, fanMood, spendingProfile, wageBill } from "./finance";
 import { book } from "./state";
 
 export function accountsOf(world: World, club: ClubId): ClubAccounts {
@@ -64,10 +64,44 @@ export function monthlyAccounts(world: World, day: GameDay, operating: ReadonlyM
     a.amortization = monthlyAmortization(world, club.id, day);
     a.profit = Math.round((operating.get(club.id) ?? 0) - a.amortization - a.interest);
     a.cashFlow = Math.round(club.finances.balance - (opening.get(club.id) ?? club.finances.balance));
-    a.stress = a.arrears > 0 ? "crisis" : a.debt > cap * 0.7 || club.finances.balance < revenue * 0.02 ? "tight" : "ok";
+    a.stress = a.arrears > 0 || a.debt >= cap * CRISIS_DEBT ? "crisis" : a.debt > cap * 0.7 || club.finances.balance < revenue * 0.02 ? "tight" : "ok";
     a.crisisMonths = a.stress === "crisis" ? a.crisisMonths + 1 : 0;
+    if (a.crisisMonths === 1) diagnoseCrisis(world, club.id, day, a);
     if (a.stress !== "ok") crisisMeasures(world, club.id, day, a);
   }
+}
+
+/**
+ * Diagnóstico de una crisis: qué parte del agujero (€/año) explica cada causa —salarios por encima
+ * de lo normal, ingresos caídos con los costes de antes, fichajes netos del último año, intereses y
+ * gastos de funcionamiento— y se queda con la mayor. Deja un evento para la prensa y la simulación.
+ */
+export function diagnoseCrisis(world: World, clubId: ClubId, day: GameDay, a: ClubAccounts): CrisisCause {
+  const club = world.clubs[clubId]!;
+  const revenue = club.finances.revenue * 1e6;
+  let net = 0;
+  for (const t of world.economy.transfers) {
+    if (day - t.day > 365 || t.fee <= 0) continue;
+    if (t.to === clubId) net += t.fee;
+    if (t.from === clubId) net -= t.fee;
+  }
+  const parts: Record<CrisisCause, number> = {
+    wages: wageBill(world, clubId) * 52 - revenue * NORMAL_WAGE_SHARE,
+    revenueDrop: (costBaseOf(world, club) * 1e6 - revenue) * OPEX_FIXED,
+    transfers: net,
+    debt: a.debt * DEBT_RATE,
+    // Afición descontenta: menos taquilla y menos ventas.
+    fans: -INCOME_MOOD * fanMood(club) * revenue,
+    // Sin una causa dominante: un club que vive al límite (margen estrecho de su estructura).
+    thinMargin: revenue * 0.01,
+  };
+  const cause = (Object.keys(parts) as CrisisCause[]).sort((x, y) => parts[y] - parts[x] || x.localeCompare(y))[0]!;
+  a.crisisCause = { cause, amount: Math.round(Math.max(0, parts[cause])), day };
+  world.events.push({
+    day, type: "club.crisis",
+    data: { club: clubId, cause, profile: spendingProfile(world, clubId), ...Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])) },
+  });
+  return cause;
 }
 
 /** Medidas ante la falta de caja: se congela el mercado y se pone a la venta lo más caro. */

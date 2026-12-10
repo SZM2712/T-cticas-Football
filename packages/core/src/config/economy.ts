@@ -4,10 +4,29 @@
 // ── Finanzas ────────────────────────────────────────────────────────────────
 
 /**
- * Gastos de funcionamiento (personal no deportivo, estadio, viajes…) como fracción de los
- * ingresos. Con los salarios generados (≈ 10–30 % de los ingresos) deja un margen pequeño.
+ * Gastos de funcionamiento (personal no deportivo, estadio, viajes…). Una parte es fija: depende de
+ * la "estructura de costes" del club (sus ingresos de temporadas anteriores, que se ajusta despacio)
+ * y no baja de golpe si caen los ingresos —así un descenso duele—; la otra va con los ingresos del
+ * año. Con los salarios generados (≈ 10–30 % de los ingresos) el margen medio queda pequeño.
  */
-export const OPEX_SHARE = 0.68;
+export const OPEX_FIXED = 0.52;
+export const OPEX_VARIABLE = 0.24;
+/** Cuánto se acerca la estructura de costes a los ingresos cada temporada (recortar cuesta). */
+export const COST_BASE_ADJUST = 0.3;
+/**
+ * Perfil de gasto de cada club del juego (por su identidad, estable): cuánto presupuesto de fichajes
+ * se da (×), cuánta masa salarial tolera por encima del fair play (+ fracción de ingresos) y su peso.
+ * Los temerarios son los candidatos a crisis; los prudentes acumulan caja.
+ */
+export const SPENDING_PROFILES = {
+  prudent: { budget: 0.7, wage: -0.1, weight: 0.25 },
+  normal: { budget: 1, wage: 0, weight: 0.6 },
+  reckless: { budget: 1.8, wage: 0.2, weight: 0.15 },
+} as const;
+/** También es crisis estar casi en el tope de deuda (fracción del tope). */
+export const CRISIS_DEBT = 0.95;
+/** Masa salarial "normal" (fracción de ingresos) para medir el exceso al diagnosticar una crisis. */
+export const NORMAL_WAGE_SHARE = 0.2;
 /** Los ingresos del mes se mueven con el ánimo medio de la afición (±). */
 export const INCOME_MOOD = 0.12;
 /** Cambio de ingresos al cerrar la temporada: por ascenso, por descenso y por puesto frente a lo esperado. */
@@ -45,6 +64,8 @@ export const RENEW_P = { core: 0.9, useful: 0.6, fringe: 0.2 };
 export const RENEW_RAISE = 0.08;
 /** Agentes libres sin club: a partir de esta edad se retiran al acabar la temporada. */
 export const FREE_AGENT_RETIRE_AGE = 31;
+/** Tope de agentes libres por club de liga: lo que sobra (los peores y mayores) deja el fútbol profesional. */
+export const FREE_AGENT_CAP_PER_CLUB = 1.5;
 /** Agente libre una temporada entera sin club (y con esta edad): deja el fútbol profesional. */
 export const FREE_AGENT_FADE_AGE = 24;
 export const FREE_AGENT_FADE_DAYS = 300;

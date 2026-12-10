@@ -7,7 +7,7 @@
 
 import { readFileSync, writeFileSync } from "node:fs";
 import {
-  FFP_DEBT_SHARE, SANE_PRICE, advanceDay, applyCommand, careerView, currentAbility, newGame, quantile, runScenario, seasonStartDay,
+  ELITE_CA, FFP_DEBT_SHARE, SANE_PRICE, advanceDay, applyCommand, careerView, currentAbility, newGame, quantile, runScenario, seasonStartDay,
   type ClubId, type Scenario, type World,
 } from "@tf/core";
 
@@ -65,6 +65,10 @@ interface Row {
   topShare: number;
   repDrift: number;
   human: string;
+  newCrises: number;
+  causes: string;
+  population: number;
+  elite: number;
 }
 
 /** Cuota de los 100 mejores jugadores que está en el 10 % de clubes con más de ellos. */
@@ -93,6 +97,8 @@ function lookForWork(): void {
 
 const rows: Row[] = [];
 const share0 = topShare(w);
+const population0 = Object.values(w.players).filter((p) => !p.retired).length;
+const elite0 = Object.values(w.players).filter((p) => !p.retired && currentAbility(p) >= ELITE_CA).length;
 let seenTransfers = 0;
 let seenEvents = 0;
 const t0 = performance.now();
@@ -134,12 +140,21 @@ for (let s = 0; s < seasons; s++) {
     vacancyDays: filled.length ? filled.reduce((x, v) => x + (v.filled!.day - v.opened), 0) / filled.length : 0,
     topShare: topShare(w),
     repDrift: league.reduce((x, c) => x + Math.abs(c.reputation - (startRep.get(c.id) ?? c.reputation)), 0) / league.length,
+    newCrises: evs.filter((e) => e.type === "club.crisis").length,
+    causes: Object.entries(evs.filter((e) => e.type === "club.crisis").reduce((m: Record<string, number>, e) => {
+      const d = e.data as { cause: string; profile: string };
+      const k = `${d.cause}/${d.profile}`;
+      m[k] = (m[k] ?? 0) + 1;
+      return m;
+    }, {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}:${n}`).join(" ") || "—",
+    population: Object.values(w.players).filter((p) => !p.retired).length,
+    elite: Object.values(w.players).filter((p) => !p.retired && currentAbility(p) >= ELITE_CA).length,
     human: mgr.clubId ? `${w.clubs[mgr.clubId]!.name} (${w.economy.boards[mgr.clubId]?.stage ?? "?"})` : "en paro",
   });
   const r = rows[rows.length - 1]!;
   console.log(
     `T${season}: ${r.transfers} traspasos, ${r.loans} cesiones, ${r.frees} libres · gasto ${r.spend.toFixed(0)} M · precio/valor P50 ${r.ratioP50.toFixed(2)} máx ${r.ratioMax.toFixed(2)} · ` +
-      `absurdos ${r.absurd} · libres en paro ${r.freeAgents} · crisis ${r.crisis} · despidos IA ${r.aiSacked} · técnico: ${r.human} · ${((performance.now() - t0) / 1000).toFixed(0)} s`,
+      `absurdos ${r.absurd} · libres en paro ${r.freeAgents} · población ${r.population} · élite ${r.elite} · crisis ${r.crisis} (nuevas ${r.newCrises}: ${r.causes}) · despidos IA ${r.aiSacked} · técnico: ${r.human} · ${((performance.now() - t0) / 1000).toFixed(0)} s`,
   );
 }
 
@@ -149,7 +164,9 @@ const max = (k: keyof Row) => Math.max(...rows.map((r) => r[k] as number));
 const leagueClubs = Object.values(w.clubs).filter((c) => c.leagueId).length;
 const checks: [string, boolean, string][] = [
   ["0 traspasos absurdos (precio fuera de [0.17, 3.5] × valor)", sum("absurd") === 0, String(sum("absurd"))],
-  ["Clubes en crisis ≤ 5 % de los de liga cada temporada", max("crisis") <= Math.ceil(leagueClubs * 0.05), String(max("crisis"))],
+  ["Hay crisis (alguna en el periodo) pero ≤ 5 % de los clubes de liga a la vez", sum("newCrises") > 0 && max("crisis") <= Math.ceil(leagueClubs * 0.05), `${sum("newCrises")} nuevas, máx. ${max("crisis")} a la vez`],
+  ["Población estable (±5 % de la inicial)", rows.every((r) => Math.abs(r.population / population0 - 1) <= 0.05), `${population0} → ${rows.map((r) => r.population).join(" → ")}`],
+  ["Élite sin inflarse (≤ +25 % de la inicial)", max("elite") <= elite0 * 1.25, `${elite0} → ${rows.map((r) => r.elite).join(" → ")}`],
   ["Clubes por encima del tope de deuda ≤ 5 %", max("overDebtCap") <= Math.ceil(leagueClubs * 0.05), String(max("overDebtCap"))],
   ["Bolsa de agentes libres estable (las 3 últimas temporadas crece ≤ 10 %)", rows.length < 4 || rows[rows.length - 1]!.freeAgents <= 1.1 * rows[rows.length - 4]!.freeAgents, rows.map((r) => r.freeAgents).join(" → ")],
   [`Concentración de talento estable (top 10 % de clubes con los 100 mejores: inicio ${f2(share0)}, deriva ≤ 0.08)`, Math.abs(max("topShare") - share0) <= 0.08, f2(max("topShare"))],
@@ -162,9 +179,9 @@ if (opts.out) {
   const lines = [
     `# Balance de la Fase 6A: economía, mercado y carreras`, "",
     `Semilla ${seed}, ${seasons} temporadas, motor rápido. Un técnico humano lo delega todo en su asistente.`, "",
-    `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico |`,
-    `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|`,
-    ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} |`),
+    `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico | Crisis nuevas (causa/perfil) | Población | Élite |`,
+    `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---:|`,
+    ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} | ${r.causes} | ${r.population} | ${r.elite} |`),
     "", "## Criterios", "", ...checks.map(([label, ok, v]) => `- ${ok ? "✔" : "✘"} ${label}: ${v}`), "",
   ];
   writeFileSync(opts.out, lines.join("\n"));

@@ -2,7 +2,7 @@
 // compra), vencimientos con renovación o salida libre, subidas y rebajas por ascenso o descenso,
 // y retirada de los agentes libres que nadie ficha.
 
-import { EXPIRY_WARN_DAYS, FREE_AGENT_FADE_AGE, FREE_AGENT_FADE_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
+import { EXPIRY_WARN_DAYS, FREE_AGENT_CAP_PER_CLUB, FREE_AGENT_FADE_AGE, FREE_AGENT_FADE_DAYS, FREE_AGENT_RETIRE_AGE, RENEW_P, RENEW_RAISE } from "../config/economy";
 import { abilityAt } from "../match/lineup";
 import { currentAbility } from "../player/ability";
 import { notify } from "../social/store";
@@ -177,6 +177,17 @@ export function retireFreeAgents(world: World, day: GameDay): void {
       delete since[id];
       world.events.push({ day, type: "player.retired", data: { player: p.id, age, reason: faded ? "lowerLeague" : "noClub" } });
     } else since[id] ??= day;
+  }
+  // Tope de la bolsa: lo que sobra (primero los mayores y peores) deja el fútbol profesional.
+  const cap = Math.round(FREE_AGENT_CAP_PER_CLUB * Object.values(world.clubs).filter((c) => c.leagueId).length);
+  const pool = Object.keys(world.players).sort().map((id) => world.players[id]!).filter((p) => !p.retired && !p.clubId && !p.contract);
+  if (pool.length <= cap) return;
+  const keep = (p: Player) => currentAbility(p) - 0.4 * Math.max(0, ageOn(p.birthDay, day) - 22);
+  pool.sort((a, b) => keep(a) - keep(b) || a.id.localeCompare(b.id));
+  for (const p of pool.slice(0, pool.length - cap)) {
+    p.retired = true;
+    delete since[p.id];
+    world.events.push({ day, type: "player.retired", data: { player: p.id, age: ageOn(p.birthDay, day), reason: "lowerLeague" } });
   }
 }
 

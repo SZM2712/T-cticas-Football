@@ -19,6 +19,7 @@ import { seasonReputations } from "./reputation";
 /** Día de la economía. */
 export function dailyEconomy(world: World, day: GameDay): void {
   if (!Object.keys(world.economy.expected).length) setExpectations(world);
+  if (!world.economy.population) world.economy.population = Object.values(world.players).filter((p) => !p.retired).length;
   payInstallments(world, day);
   if (dateOf(day).d === 1) {
     const opening = new Map(accountedClubs(world).map((c) => [c.id, c.finances.balance] as const));

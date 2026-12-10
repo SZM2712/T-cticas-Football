@@ -3,7 +3,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  advanceDay, applyCommand, askingPrice, currentAbility, marketValue, newGame, wageDemand,
+  FREE_AGENT_CAP_PER_CLUB, advanceDay, ageOn, applyCommand, askingPrice, currentAbility, marketValue, newGame, wageDemand,
   type ClubId, type Game, type GameDay, type Negotiation, type Player, type World,
 } from "../src";
 import { agentOf, agentRelation } from "../src/economy/agents";
@@ -173,5 +173,51 @@ describe("proyecto deportivo", () => {
       expect(p.transferRequest === undefined).toBe(!!kept);
       expect(p.memoryIds.some((id) => ["goodTalk", "badTalk"].includes(w.memories[id]!.kind))).toBe(true);
     }
+  });
+});
+
+describe("crisis y población", () => {
+  it("una crisis se diagnostica: con salarios disparados la causa son los salarios", async () => {
+    const { diagnoseCrisis, accountsOf } = await import("../src/economy/accounts");
+    const g = clone(game);
+    const w = g.world;
+    const c = Object.values(w.clubs).filter((x) => x.leagueId && !w.dressing[x.id]).sort((a, b) => a.id.localeCompare(b.id))[0]!;
+    for (const id of c.squad) {
+      const p = w.players[id]!;
+      if (p.contract) p.contract.wage *= 6;
+    }
+    const cause = diagnoseCrisis(w, c.id, w.meta.today, accountsOf(w, c.id));
+    expect(cause).toBe("wages");
+    const e = w.events.at(-1)!;
+    expect(e.type).toBe("club.crisis");
+    expect((e.data as { profile: string }).profile).toMatch(/prudent|normal|reckless/);
+  });
+
+  it("perfiles de gasto estables y repartidos; el temerario tiene más presupuesto y más margen salarial", async () => {
+    const { spendingProfile } = await import("../src/economy/finance");
+    const w = game.world;
+    const league = Object.values(w.clubs).filter((c) => c.leagueId && !w.dressing[c.id]);
+    const counts = { prudent: 0, normal: 0, reckless: 0 };
+    for (const c of league) counts[spendingProfile(w, c.id)]++;
+    expect(counts.reckless).toBeGreaterThan(league.length * 0.05);
+    expect(counts.prudent).toBeGreaterThan(league.length * 0.1);
+    expect(spendingProfile(w, club)).toBe("normal");
+  });
+
+  it("la bolsa de agentes libres tiene tope: sobran los mayores y peores", async () => {
+    const { retireFreeAgents } = await import("../src/economy/contracts");
+    const g = clone(game);
+    const w = g.world;
+    const cap = Math.round(FREE_AGENT_CAP_PER_CLUB * Object.values(w.clubs).filter((c) => c.leagueId).length);
+    const victims = Object.values(w.players).filter((p) => p.clubId && !w.dressing[p.clubId] && ageOn(p.birthDay, w.meta.today) < 30).slice(0, cap + 200);
+    for (const p of victims) {
+      w.clubs[p.clubId!]!.squad = w.clubs[p.clubId!]!.squad.filter((id) => id !== p.id);
+      p.clubId = null;
+      p.contract = null;
+    }
+    retireFreeAgents(w, w.meta.today);
+    const pool = Object.values(w.players).filter((p) => !p.retired && !p.clubId && !p.contract);
+    expect(pool.length).toBe(cap);
+    expect(w.events.filter((e) => e.type === "player.retired" && (e.data as { reason?: string }).reason === "lowerLeague").length).toBeGreaterThanOrEqual(150);
   });
 });
