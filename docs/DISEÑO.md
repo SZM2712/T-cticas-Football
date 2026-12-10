@@ -1252,6 +1252,19 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 ### 11.11 Plan detallado de la Fase 6B: infraestructura y propietarios
 El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya llegó en la 6A. A la 6B le quedan la **infraestructura** y los **propietarios**. Hoy un club tiene solo tres números de 0 a 1 (`facilities.training`, `youth`, `medical`) y una inversión genérica del proyecto deportivo.
 
+**Decisiones del usuario (10 de diciembre de 2026)**
+- **Retorno**: nadie construye una obra que no se paga. Solo se aprueba si las cuentas dicen que recupera su coste. Puede no recuperarlo si después todo va mal (un descenso, una crisis grave), y eso pasa poco.
+- **Instalaciones deportivas** (centro médico, cantera, gimnasio): se justifican por su retorno deportivo, como un fichaje. Cuentan menos lesiones, canteranos que juegan o se venden y jugadores que mejoran más.
+- **Control del técnico**: solo prioridades. Dice qué le importa más (cantera, médico, estadio…) y el club decide qué construir y cuándo.
+- **Lo que se ve**: depende del cargo. Al técnico le llega cuando ya afecta al equipo («el centro médico está anticuado y hay más lesiones»). El propietario o el presidente ven siempre la ficha completa: estado, personal, uso y mantenimiento.
+- **Estadio**: se puede ampliar por fases (con menos aforo durante las obras), construir uno nuevo (obra de años; la afición puede quererlo o echar de menos el viejo, y lo recuerda) o compartir o alquilar otro mientras tanto. **No** se vende el nombre del estadio.
+- **Financiación**: caja, deuda (la de la 6A), el propietario o la ciudad. En algunos países el estadio es municipal: la ciudad ayuda o lo alquila, con condiciones.
+- **Propietarios según el país**: reglas de propiedad inspiradas en las reales pero genéricas. En unas naciones mandan los socios (con una regla tipo 50+1); en otras hay dueños privados, fondos y capital extranjero.
+- **Redes de clubes**: un grupo puede tener varios clubes, en varios países, y mover jóvenes entre ellos. Dos clubes del mismo dueño no pueden jugar la misma competición europea.
+- **Peso de los propietarios**: presentes, con consecuencias. Un cambio de dueño cambia directiva, presupuesto y objetivos, y los dueños hablan en la prensa. Si compran tu club, fijan objetivos nuevos y te dan margen; si no cumples, pueden traer a su técnico, siempre con aviso antes.
+- **Afición con memoria**: quiere al dueño que invierte y gana. Protesta contra el que carga deuda, sube entradas o vende estrellas, lo recuerda durante años y eso pesa en el clima del club.
+- **Leyendas**: un exjugador histórico (`formerPlayers`) puede volver ya en la 6B como presidente (elecciones en clubes de socios) y como técnico de otros clubes. Su carácter de jugador marca cómo dirige.
+
 **1. Instalaciones (estado v9)**
 - `world.infra[clubId]`: una ficha por instalación, con:
   - **nivel** 0–3 (0 = no existe);
@@ -1279,14 +1292,17 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 **3. Obras**
 - Un proyecto tiene coste, duración en meses, molestias (el estadio en obras pierde aforo) y financiación: caja, deuda o propietario.
 - Flujo híbrido (§11.8): el técnico propone y prioriza, la directiva aprueba según su identidad y sus cuentas, se construye y se inaugura.
-- La IA invierte según la identidad de su directiva, sus finanzas y sus huecos. Las obras pueden retrasarse o encarecerse, con azar de su propio stream.
+- El técnico humano solo fija prioridades; el club decide qué construye y cuándo. La IA decide igual: según la identidad de su directiva, sus finanzas y sus huecos.
+- Solo se aprueba una obra cuya proyección recupera el coste: en dinero (aforo, tienda, palcos) o en rendimiento deportivo (lesiones evitadas, valor de los canteranos, desarrollo), que la directiva valora como un fichaje.
+- Las obras pueden retrasarse o encarecerse, con azar de su propio stream.
+- Estadio: ampliación por fases, estadio nuevo (con estadio compartido o alquilado mientras dura la obra) o estadio municipal, con la ciudad como socia.
 
-**4. Retornos sin garantía**
+**4. Retornos: se pagan salvo que todo vaya mal**
 - Horizontes:
   - **corto** (meses): tienda y palcos;
   - **medio** (años): aforo y gimnasio;
   - **largo** (5 o más años): cantera y residencia.
-- El retorno depende del uso real. Un estadio grande que no se llena solo da gastos; el mantenimiento se paga siempre. Ninguna inversión tiene retorno asegurado.
+- El retorno depende del uso real y el mantenimiento se paga siempre. Una obra bien planteada se paga en su horizonte; solo deja de pagarse si el club cae (un descenso, una crisis), y entonces un estadio grande que no se llena solo da gastos.
 
 **5. Infraestructura insuficiente**
 - Cuando el club crece (reputación, categoría, Europa) más que sus instalaciones:
@@ -1297,14 +1313,18 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 
 **6. Propietarios**
 - `world.owners`: tipos individual, grupo, socios, fondo e institucional.
+- Reglas de propiedad por país: socios con regla tipo 50+1, dueños privados, fondos, capital extranjero permitido o no.
 - Rasgos: riqueza, paciencia, ambición, horizonte y relación con la directiva. Solo se muestran en palabras (regla 6).
+- **Redes de clubes**: un dueño con varios clubes mueve jóvenes entre ellos. Dos clubes del mismo dueño no coinciden en una competición europea (si ambos se clasifican, el peor clasificado cede su plaza).
 - Efectos:
   - las **inyecciones de capital** salen del propietario (hoy son azar genérico);
   - un fondo puede comprar con deuda y cargársela al club;
   - hay **compras** de clubes en apuros o infravalorados;
   - hay **conflictos** con la directiva cuando sus objetivos chocan, y pueden acabar en cambio de directiva;
   - en un club de socios, **elecciones** periódicas.
-- Un exjugador histórico (`formerPlayers`, 6A) puede presentarse a presidente o ser propietario.
+- **Si compran tu club**: objetivos nuevos con margen para demostrar. Si no cumples, el dueño puede traer a su técnico, siempre avisando antes. Los dueños hablan en la prensa.
+- **Afición**: quiere al dueño que invierte y gana, y protesta contra el que endeuda, sube entradas o vende estrellas. Lo recuerda años y pesa en el clima del club.
+- **Leyendas**: un exjugador histórico (`formerPlayers`, 6A) puede presentarse a presidente en un club de socios y volver como técnico de otro club. Su carácter de jugador marca cómo dirige.
 
 **7. Memoria y consecuencias (regla 5)**
 - Obras, inauguraciones, retrasos, compras y conflictos dejan:
@@ -1313,15 +1333,17 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
   - recuerdos en la afición (cambiar el nombre del estadio, subir precios) y en la directiva.
 
 **8. UI**
-- En **Club**, una sección de instalaciones: nivel, estado y dependencias en palabras; proponer obra con coste, plazo y horizonte; obras en curso.
+- En **Club**, una sección de instalaciones: tus prioridades, las obras en curso y lo que afecta al equipo, en palabras. La ficha completa (estado, personal, uso, mantenimiento) es del propietario o del presidente; el técnico la ve cuando algo ya afecta al equipo.
 - Un panel del propietario: quién es, qué quiere, cómo se lleva con la directiva.
 - Textos en los 5 idiomas.
 
 **9. Criterios de aceptación (simulación de 20 temporadas)**
 - Cada instalación tiene efectos, costes y dependencias propios (tests unitarios por instalación).
-- Ninguna inversión con retorno garantizado: entre el 20 % y el 50 % de las obras terminadas no recuperan su coste en su horizonte.
+- 0 obras aprobadas con una proyección que no recupera su coste.
+- Al menos el 85 % de las obras terminadas recuperan su coste (en dinero o en retorno deportivo) dentro de 1,5 veces su horizonte. Las que no lo recuperan van ligadas a un descenso o a una crisis del club.
 - Sin saturación: como mucho el 25 % de los clubes con una instalación al nivel máximo al cabo de 20 temporadas.
 - Entre 1 y 6 compras de clubes por temporada en el mundo. Ningún club recibe del propietario más del doble de sus ingresos en 5 años.
+- Ninguna competición europea con dos clubes del mismo dueño. Las reglas de propiedad de cada país se cumplen siempre.
 - Siguen en verde los 17 criterios de la 6A (`sim:economy`) y los de desarrollo (`sim --dev`).
 - Determinismo: el hash del mundo de referencia cambia (instalaciones y propietarios generados) y se explica en `world.test.ts`.
 
@@ -1330,7 +1352,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 2. Dependencias, mantenimiento y personal.
 3. Obras y flujo de propuesta, para el humano y para la IA.
 4. Retornos y efectos: taquilla, lesiones, desarrollo, cantera y atracción de fichajes.
-5. Propietarios: inyecciones, compras, conflictos y elecciones.
+5. Propietarios: reglas por país, inyecciones, compras, redes de clubes, conflictos, elecciones y leyendas como presidentes o técnicos.
 6. UI, textos en los 5 idiomas, prensa.
 7. Simulación de 20 temporadas, balance, documentación y PR.
 
