@@ -63,6 +63,16 @@
 - Vistas de solo lectura `clubEconomyView`, `marketView`, `careerView` y `decisionsView`, con un test que comprueba que no cambian el mundo.
 - Reproducción de escenarios (`runScenario`) y simulación de balance `npm run sim:economy` (con `--scenario=archivo.json`). Informe en `docs/balance/fase6.md`.
 
+### Balance (`docs/balance/fase6.md`)
+20 temporadas, semilla 123, motor rápido, con un técnico humano que busca trabajo. Se cumplen los 17 criterios:
+- Mercado: ningún traspaso absurdo; el precio pagado es 1,24–1,32 veces el valor (mediana).
+- Crisis económicas: 51 en 20 años y como mucho 5 clubes a la vez. Ningún club pasa del tope de deuda.
+- Crisis de club (resultados, afición, estrellas) todas las temporadas, sin pasar del 15 % de los clubes.
+- Población estable (16 186 ± 10 jugadores). La élite va de 88 a 102 (inicio 90). La bolsa de agentes libres se estabiliza en torno a 2 400.
+- Las vacantes de banquillo tardan 15 días en cubrirse (media). Hay gala con los 5 premios cada temporada.
+- Ligas grandes, por 38 partidos: el campeón hace 89 puntos (mediana) y el mejor ataque 89 goles. El máximo goleador marca 27,5 (mediana) y la Bota de Oro va de 28 a 48 goles. Hay temporadas de 40+ goles en el 4 % de los casos (real: 7,5 %). Empates de liga: 24,8 %.
+- Desarrollo (`npm run sim -- --dev`): P50, P95 y P99 dentro del ±8 % (desviación máxima 5,9 %) y la élite dentro del ±12 % (6,7 %). Sin choques de calendario y sin ligas que cambien de tamaño en las 20 temporadas.
+
 ## Fase 5 — Medios, redes y disciplina (rama `claude/fase-5-medios`)
 
 ### Qué hay
