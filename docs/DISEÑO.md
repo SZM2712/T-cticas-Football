@@ -559,12 +559,13 @@ Escenarios guionizados de test (Fase 4): para cada dinámica, ≥ 3 escenarios c
 | **3. Desarrollo** | Techo latente, crecimiento, entrenamiento, mentoría (atributos), ojeadores | 20 temporadas sin inflación (±8 % en P50/P95/P99; ±12 % en nº de élite); dos ojeadores discrepan en ≥ 30 % de jóvenes; informe "por qué" presente en todo cambio de CA ≥ 0.3 |
 | **4. Vestuario y ego** | Grafo, camarillas, jerarquía, estado emocional, memoria episódica, 3 dinámicas, `Commitment`s, encaje, conversaciones. Preparación multijugador (§11.3): autor en cada `Command`, varios mánagers humanos, sal de turno en la semilla | Escenarios guionizados dentro de rango en ≥ 200 semillas; cada promesa de prensa/conversación crea `Commitment` con acción enlazada; avance de día < 200 ms (perfil móvil simulado con CPU ×4 throttling) |
 | **5. Medios, redes y disciplina** | Narrativas, periodistas, prensa contextual, redes sociales ficticias, decisiones arbitrales dudosas con evidencia, colectivo arbitral, comité de disciplina con expedientes, alegaciones y recursos, delegación con directrices (§11.4) | 0 preguntas repetidas en una temporada sin hecho nuevo (test automático en 20 temporadas); el asistente nunca viola una directriz; toda sanción tiene expediente con hechos enlazados; ninguna publicación expone números ocultos |
-| **6. Mundo** | Economía, mercado, IA de clubes, directiva, afición, redes | Sin traspasos absurdos (detector: precio vs. valor, encaje con necesidad, presupuesto) en 20 temporadas; FFP respetado por la IA |
-| **7. UI completa** | Todas las pantallas, mapa del vestuario, paneles, accesibilidad | Tests visuales Playwright sin solapamientos en 360/768/1440 px; axe sin violaciones AA; navegación completa por teclado |
-| **8. Multijugador asíncrono** | Servidor autoritativo (nube o mini PC), salas de 2–10 humanos, órdenes por partido, avance por días con espera solo a quien juega, plazos, notificaciones, repeticiones, anti-repetición (§11.3) | Un partido simulado nunca cambia; con el mundo y las órdenes, nadie puede predecir el resultado antes del cierre; el resultado de cualquier día se reproduce desde el registro; un humano que juega el domingo puede cerrar antes que el del viernes sin bloquearlo |
-| **9. Assets e IA** | Prompts de imagen, caché, retratos SVG, `LlmProvider` | Todo jugador tiene cara; juego 100 % offline sin proveedor |
-| **10. Pulido** | Tutoriales, logros, editor de BD, balance final | 3 temporadas jugadas sin bugs bloqueantes |
-| **11. Director deportivo y presidente** | Modos jugables de los otros cargos (§11.2) | Cada cargo tiene su propio ciclo de decisiones y sus formas de acceso y salida |
+| **6A. Mundo: economía, mercado y carrera** | Modelo financiero (caja, deuda, intereses, amortización, liquidez y riesgo), mercado con representantes, competencia por jugadores y adaptación, contratos con todas las cláusulas, directivas con identidad, reputaciones separadas, carrera del técnico (contrato, despido, paro, candidaturas, renuncias y ofertas), centro de decisiones y delegación básicos (§11.8) | Sin traspasos absurdos (precio vs. valor, encaje con necesidad, presupuesto) en 20–30 temporadas; fair play respetado por la IA; ningún club de la IA insolvente sin pasar antes por ventas forzadas y ajuste; indicadores económicos, de mercado y sociales estables (§11.8) |
+| **6B. Negocio e infraestructura** | Negocio del club (§11.7) e instalaciones como infraestructura con capacidad, calidad, mantenimiento, personal, utilización y dependencias; propietarios e inversores | Cada instalación tiene efectos, costes y dependencias propios; ninguna inversión con retorno garantizado; 20 temporadas sin que la infraestructura rompa el balance |
+| **7. UI completa** | Todas las pantallas, mapa del vestuario, paneles, centro de decisiones completo, accesibilidad | Tests visuales Playwright sin solapamientos en 360/768/1440 px; axe sin violaciones AA; navegación completa por teclado |
+| **8. Pulido y balance** (adelantado) | Balance final del núcleo, tutoriales, logros, editor de BD, reproducción de escenarios | 3 temporadas jugadas sin bugs bloqueantes; simulación coherente en 30 temporadas |
+| **9. Director deportivo y presidente** | Modos jugables de los otros cargos (§11.2), matriz de autoridad completa | Cada cargo tiene su propio ciclo de decisiones y sus formas de acceso y salida |
+| **10. Multijugador asíncrono** | Servidor autoritativo, salas de 2–10 humanos, órdenes por partido, avance por días (§11.3) | Un partido simulado nunca cambia; resultados reproducibles desde el registro; nadie bloquea a otro |
+| **11. Imágenes e IA** | Prompts de imagen, caché, retratos SVG, `LlmProvider` | Todo jugador tiene cara; juego 100 % offline sin proveedor |
 
 > Propuesta: adelantar a la Fase 2 una **UI mínima de depuración** (lista de jugadores, tabla, resultados) para poder ver el mundo desde el principio. No sustituye a la Fase 7.
 
@@ -1100,6 +1101,51 @@ Petición del usuario (con un vídeo de referencia de otro juego): «no solo taz
 - **Patrocinio**: espacios en el frontal, la manga, el pantalón y el estadio. Patrocinadores ficticios ofrecen importe y años según la reputación del club y su visibilidad (Europa, títulos). Se negocia; renovar después de una gran temporada vale más.
 - **Estrategia comercial**: volumen (precios bajos, mucha gente) o exclusividad (premium, menos gente), y crecer en la nación o fuera. La estrategia y el resultado entran en los ingresos y en la confianza de la directiva.
 - **Quién decide**: el técnico propone la estrategia y la directiva la aprueba, como el proyecto deportivo. El modo presidente completo (Fase 11) tendrá el control total.
+
+### 11.8 Revisión estratégica del usuario (diciembre de 2026)
+El usuario aportó un documento de revisión («Tactical Football — Revisión estratégica y recomendaciones de desarrollo»). Su tesis es reforzar la simulación antes de ampliar el alcance: que los sistemas interactúen y generen historias, que la memoria cambie el comportamiento futuro, y menos carga administrativa. Decisiones adoptadas:
+
+**Respuestas a las decisiones abiertas**
+- Negocio y obras: **modelo híbrido**. El entrenador propone y prioriza, la directiva aprueba, el director deportivo participa en las inversiones deportivas y el presidente conserva la autoridad institucional. Hasta la Fase 9, los cargos que no juega el humano los ocupa la IA.
+- La Fase 6 se divide en **6A** (economía, mercado, contratos, directiva y carrera) y **6B** (negocio e infraestructura).
+- Dureza de la directiva **contextual**: las cinco semanas de ultimátum son una referencia. La paciencia depende del club, sus objetivos, su reputación y su situación.
+- **Empezar en paro** como modalidad de carrera: postular desde el inicio, empezar en categorías inferiores y construir reputación desde cero.
+- Los 180 M de presupuesto son una referencia, no un valor fijo: sale de ingresos, liquidez, deuda, salarios, política de inversión y competiciones.
+
+**Nuevo orden de fases**: 7 Interfaz · 8 Pulido y balance · 9 Director deportivo y presidente · 10 Multijugador · 11 Imágenes e IA. El diseño de roles, autoridad y multijugador se adelanta: la matriz de autoridad (§11.2) y las órdenes simultáneas (§11.3) se respetan desde la 6A.
+
+**Fase 6A: lo que añade la revisión**
+- **Finanzas con sostenibilidad**:
+  - caja separada de resultados (operativo, inversión, deuda, intereses y liquidez);
+  - **amortización** del traspaso a lo largo del contrato (coste contable = amortización + salario + bonus + comisiones);
+  - **riesgo**: tensión de caja, pagos atrasados, renegociación de deuda, ventas forzadas, restricciones e inyecciones de capital. Rentabilidad no es liquidez.
+- **Descenso y ascenso** con efecto real: menos ingresos de TV y comerciales, más presión por vender y renovaciones más difíciles; el ascenso, al revés.
+- **Representantes** con personalidad, intereses, memoria y relación con clubes, y su comisión en cada operación.
+- **Mercado**:
+  - **competencia real**: varios clubes interesados, ofertas que se retiran y jugadores que esperan una competición superior;
+  - **adaptación**: encaje táctico, idioma, cultura, compañeros, presión mediática y expectativas salariales.
+- **Directivas con identidad**: empresarial, deportiva, formadora, ambiciosa, conservadora o institucional. La identidad cambia los objetivos, el presupuesto, la paciencia, las inversiones, las renovaciones, las ventas y la elección de técnico. También despide por choque de filosofía, no solo por resultados.
+- **Reputaciones separadas**: del entrenador, del club (historia, prestigio, infraestructura), deportiva (nivel actual) e institucional (finanzas y relaciones). Cuentan en fichajes, negociaciones, patrocinio y prensa.
+- **Carrera del técnico**:
+  - reputación nacional e internacional, estilo reconocido e historial de desarrollo y vestuarios;
+  - **contrato** con duración, salario, bonus, cláusula de salida, indemnización y condiciones del proyecto;
+  - **renuncia** por diferencias, falta de recursos o incumplimiento del proyecto;
+  - **ofertas de otros clubes** y negociación para quedarse.
+- **Centro de decisiones** (básico en la 6A, completo en la 7): bandeja priorizada con urgencia, contexto, plazo, consecuencias y acción.
+- **Delegación**: negociaciones, búsqueda de jugadores, ojeadores, cantera e informes, con instrucciones, límites y prioridades del usuario; el asistente ejecuta, deja traza y luego informa (extiende el asistente de la Fase 5).
+
+**Fase 6B**:
+- instalaciones por categorías (comercial, deportiva, médica y científica, formación) con niveles 0–3;
+- cada una con capacidad, calidad, mantenimiento, personal, utilización, estado y **dependencias** (gimnasio con equipo médico, cantera con entrenadores y campos, estadio que hay que llenar, museo con historia), y horizontes de retorno corto, medio y largo;
+- infraestructura insuficiente cuando el club crece más que sus instalaciones;
+- **propietarios** (individual, grupo, socios, fondo, institucional), con adquisiciones y conflictos con la directiva.
+
+**Transversal (especificación para todas las fases)**: separar **evento** (lo que pasó), **conocimiento** (quién lo sabe) y **memoria** (cómo lo interpreta cada uno). Cada evento lleva entidades, causa, consecuencias, importancia, quién lo sabe, quién lo recuerda y su vigencia. Así nadie sabe las cosas por arte de magia y hay versiones contradictorias de un mismo suceso. Se aplica desde la 6A al mercado y la directiva, y se migra el resto de forma progresiva.
+
+**Validación**:
+- cuatro niveles: unitarios, de integración, de simulación y de comportamiento emergente (absurdos, exploits, desequilibrios);
+- indicadores deportivos, económicos, de mercado y sociales en la simulación de 20–30 temporadas;
+- herramienta de **reproducción de escenarios** (semilla, temporada y secuencia de decisiones).
 
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.
