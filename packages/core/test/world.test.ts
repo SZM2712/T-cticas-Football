@@ -22,8 +22,10 @@ import {
 // Fase 5: cambia solo por SAVE_VERSION 6 y el bloque `media` (vacío al generar: los periodistas se
 // crean al tomar el mando); con saveVersion 5 y sin `media` da el anterior, b137367e7d3e7187.
 // Fase 6A: cambia solo por SAVE_VERSION 7 y el bloque `economy` (vacío al generar); con
-// saveVersion 6 y sin `economy` da el anterior, 471b30463ae6d7dc.
-const GOLDEN_HASH_123 = "0d3f978a808a079c";
+// saveVersion 6 y sin `economy` da el anterior, 471b30463ae6d7dc. Después, solo por los campos
+// vacíos de la carrera del técnico (coachContracts, jobOffers, coachSince, reputation); sin ellos
+// da 0d3f978a808a079c.
+const GOLDEN_HASH_123 = "5d30fde2a254cc7a";
 
 let world: World;
 beforeAll(() => {

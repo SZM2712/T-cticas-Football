@@ -25,6 +25,7 @@ import type { ClubId, GameDay } from "../types/ids";
 import { worldRng } from "../world/rng";
 import { allege, appeal } from "../media/discipline";
 import { pitchToStay, proposeProject } from "../economy/board";
+import { answerJobOffer, applyForJob, leaveClub, startUnemployed } from "../economy/career";
 import { canAfford } from "../economy/finance";
 import { roleAt, windowOf } from "../economy/market";
 import { makeOffer, offerContract, respondOffer } from "../economy/negotiation";
@@ -87,10 +88,15 @@ export type Command =
   /** Presentar a la directiva un proyecto deportivo. */
   | { type: "proposeProject"; style: MeetingStyle; objective: MeetingObjective; youth: boolean; investment: Project["investment"] }
   /** Presentarle el proyecto a un jugador que se quiere ir (con el papel que tendría). */
-  | { type: "pitchProject"; player: PlayerId; role: "keyPlayer" | "firstTeam" | "rotation" };
+  | { type: "pitchProject"; player: PlayerId; role: "keyPlayer" | "firstTeam" | "rotation" }
+  // Carrera del técnico (Fase 6A): empezar en paro, dimitir, postularse y responder ofertas.
+  | { type: "startUnemployed"; name: string }
+  | { type: "resign" }
+  | { type: "applyJob"; vacancy: string }
+  | { type: "answerJob"; offer: string; accept: boolean };
 
 export type CommandResult =
-  | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean }
+  | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
   | { ok: false; error: string };
 
 const SET_PIECE_VALUES: Record<string, readonly string[]> = {
@@ -439,10 +445,33 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       const ok = pitchToStay(world, own.clubId, own.mgr, world.players[cmd.player]!, cmd.role, day);
       return { ok: true, pitched: ok };
     }
+    case "startUnemployed": {
+      if (by && world.managers[by]) return { ok: false, error: "error.alreadyManager" };
+      const mgr = startUnemployed(world, cmd.name.trim().slice(0, 40) || "Manager");
+      return { ok: true, manager: mgr.id };
+    }
+    case "resign": {
+      const mgr = actor(world, by);
+      if (!mgr?.clubId) return { ok: false, error: "error.noManager" };
+      leaveClub(world, mgr, "resigned", world.meta.today);
+      return { ok: true };
+    }
+    case "applyJob": {
+      const mgr = actor(world, by);
+      if (!mgr) return { ok: false, error: "error.noManager" };
+      const error = applyForJob(world, mgr, cmd.vacancy, world.meta.today);
+      return error ? { ok: false, error } : { ok: true };
+    }
+    case "answerJob": {
+      const mgr = actor(world, by);
+      if (!mgr) return { ok: false, error: "error.noManager" };
+      const error = answerJobOffer(world, mgr, cmd.offer, !!cmd.accept, world.meta.today, (club) => takeCharge(world, club, mgr.name, mgr.id));
+      return error ? { ok: false, error } : { ok: true };
+    }
     case "markInboxRead": {
       const mgr = actor(world, by);
       const ids = new Set(cmd.ids);
-      for (const item of world.inbox) if (ids.has(item.id) && (!mgr || item.clubId === mgr.clubId)) item.read = true;
+      for (const item of world.inbox) if (ids.has(item.id) && (!mgr || item.manager === mgr.id || (!item.manager && item.clubId === mgr.clubId))) item.read = true;
       return { ok: true };
     }
   }

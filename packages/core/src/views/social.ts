@@ -151,7 +151,7 @@ export interface InboxItemView {
 export function inboxView(world: World, clubId: ClubId, limit = 60): InboxItemView[] {
   const ref = (id?: string) => (id && world.players[id] ? { id, name: displayName(world.players[id]!) } : undefined);
   return world.inbox
-    .filter((i) => i.clubId === clubId)
+    .filter((i) => i.clubId === clubId && !i.manager)
     .slice(-limit)
     .reverse()
     .map((i) => {

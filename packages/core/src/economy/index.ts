@@ -7,11 +7,13 @@ import type { SeasonRecord, World } from "../types/domain";
 import type { ClubId, GameDay } from "../types/ids";
 import { monthlyAccounts } from "./accounts";
 import { monthlyInvestments, reviewBoards, seasonObjectives, seasonReview, setExpectations } from "./board";
+import { careerSeasonEnd, dailyCareers } from "./career";
 import { refreshSponsorOffers } from "./commercial";
 import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, warnExpiries } from "./contracts";
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
 import { dailyMarket } from "./market";
 import { processNegotiations } from "./negotiation";
+import { seasonReputations } from "./reputation";
 
 /** Día de la economía. */
 export function dailyEconomy(world: World, day: GameDay): void {
@@ -28,6 +30,7 @@ export function dailyEconomy(world: World, day: GameDay): void {
   dailyMarket(world, day);
   processNegotiations(world, day);
   reviewBoards(world, day);
+  dailyCareers(world, day);
 }
 
 /** Antes de cerrar la temporada (con las estadísticas aún vivas): bonus, cedidos y vencimientos. */
@@ -58,6 +61,8 @@ export function economyAfterClose(world: World, season: number, record: SeasonRe
   applyRaises(world, promoted, relegated);
   updateRevenues(world, promoted, relegated, positions);
   seasonReview(world, positions, champions, day);
+  seasonReputations(world, positions, champions, promoted, relegated, day);
+  careerSeasonEnd(world, relegated, day);
   retireFreeAgents(world, day);
 }
 

@@ -3,16 +3,18 @@
 // que se puede retener a un jugador o convencer a un fichaje.
 
 import {
-  BOARD_GRACE_DAYS, BOARD_REVIEW_DAYS, BOARD_ULTIMATUM, BOARD_WARNING, BOARD_WEIGHTS, FFP_DEBT_SHARE, PROJECT_BOOST, PROJECT_HORIZON,
-  REP_OBJECTIVE, ULTIMATUM_DAYS, ULTIMATUM_PPG,
+  BOARD_CONTEXT, BOARD_GRACE_DAYS, BOARD_IDENTITY, BOARD_REVIEW_DAYS, BOARD_ULTIMATUM, BOARD_WARNING, BOARD_WEIGHTS, FFP_DEBT_SHARE, PROJECT_BOOST,
+  PROJECT_HORIZON, REP_OBJECTIVE, ULTIMATUM_DAYS, ULTIMATUM_MIN_MATCHES, ULTIMATUM_PPG, YOUTH_MINUTES_SHARE,
 } from "../config/economy";
+import { ageOn } from "../time/calendar";
+import { leaveClub, signCoach } from "./career";
 import { groupTable } from "../competition/standings";
 import { PROMISE_DAYS } from "../config/social";
 import { makeCommitment } from "../social/commitments";
 import { relieve } from "../social/ego";
 import { addTrust, managerOf, managerRef, notify, remember, trustOf } from "../social/store";
 import type { Club, Player, World } from "../types/domain";
-import type { Board, BoardObjective, Project } from "../types/economy";
+import { BOARD_IDENTITIES, type Board, type BoardIdentity, type BoardObjective, type Project } from "../types/economy";
 import type { ClubId, GameDay } from "../types/ids";
 import type { Manager, MeetingObjective } from "../types/social";
 import { clamp, round } from "../util/math";
@@ -47,12 +49,12 @@ export function setExpectations(world: World): void {
 }
 
 /** Objetivo que fija la directiva a partir del puesto esperado y su ambición. */
-function objectiveFor(world: World, club: Club, b: Pick<Board, "ambition" | "patience">): { objective: BoardObjective; target: number } {
+function objectiveFor(world: World, club: Club, b: Pick<Board, "ambition" | "patience" | "identity">): { objective: BoardObjective; target: number } {
   const exp = world.economy.expected[club.id] ?? 10;
   const size = club.leagueId ? (world.leagues[club.leagueId]?.clubs.length ?? 20) : 20;
   const tier = club.leagueId ? (world.leagues[club.leagueId]?.tier ?? 1) : 1;
-  // La ambición exige algo por encima de lo esperado; la paciencia da margen.
-  const target = clamp(Math.round(exp - 2 * (b.ambition - 0.5) + 2 * b.patience), 1, size);
+  // La ambición exige algo por encima de lo esperado; la paciencia da margen; la identidad, su sesgo.
+  const target = clamp(Math.round(exp - 2 * (b.ambition - 0.5) + 2 * b.patience + BOARD_IDENTITY[b.identity].target), 1, size);
   if (tier === 2) return { objective: target <= 3 ? "promotion" : target <= size / 2 ? "topHalf" : "survival", target };
   return { objective: target <= 1 ? "title" : target <= 5 ? "europe" : target <= size / 2 ? "topHalf" : "survival", target };
 }
@@ -63,8 +65,10 @@ export function ensureClubOffice(world: World, clubId: ClubId): void {
   if (!club) return;
   if (!world.economy.boards[clubId]) {
     const rng = worldRng(world).fork(`board/${clubId}`);
+    const identity = identityFor(club, rng.range(0, 1));
     const b: Board = {
-      club: clubId, patience: round(rng.range(0.2, 0.8), 3), ambition: round(clamp(club.reputation + rng.normal(0, 0.15), 0, 1), 3),
+      club: clubId, identity, patience: round(clamp(rng.range(0.2, 0.8) + BOARD_IDENTITY[identity].patience, 0, 1), 3),
+      ambition: round(clamp(club.reputation + rng.normal(0, 0.15) + (identity === "ambitious" ? 0.15 : 0), 0, 1), 3),
       confidence: 0.2, objective: "topHalf", targetPosition: 10, stage: "ok", failedProjects: 0, lastReview: world.meta.today,
     };
     if (world.economy.expected[clubId] === undefined) setExpectations(world);
@@ -78,7 +82,51 @@ export function ensureClubOffice(world: World, clubId: ClubId): void {
   if (mgr) {
     const career = (world.economy.careers[mgr.id] ??= []);
     if (!career.some((s) => s.club === clubId && s.to === undefined)) career.push({ club: clubId, from: world.meta.today, reason: "hired", objectivesMet: 0, titles: 0 });
+    if (world.economy.coachContracts[mgr.id]?.club !== clubId) signCoach(world, mgr, clubId, world.meta.today);
   }
+}
+
+/**
+ * Identidad de la directiva según el club: los grandes tienden a ambiciosos o de negocio, los de
+ * buena cantera a la cantera, los modestos a conservadores; siempre con margen para la sorpresa.
+ */
+function identityFor(club: Club, roll: number): BoardIdentity {
+  const w: Record<BoardIdentity, number> = {
+    business: 0.6 + club.reputation, sporting: 1, youth: 0.4 + 1.5 * club.facilities.youth, ambitious: 0.3 + club.reputation,
+    conservative: 1.4 - club.reputation, institutional: 0.4 + 0.6 * club.reputation,
+  };
+  const total = BOARD_IDENTITIES.reduce((s, k) => s + w[k], 0);
+  let acc = 0;
+  for (const k of BOARD_IDENTITIES) {
+    acc += w[k] / total;
+    if (roll < acc) return k;
+  }
+  return "sporting";
+}
+
+/** Directiva de cantera: cuántos minutos de liga juegan los menores de 21 (−1..1 frente a lo que pide). */
+function youthScore(world: World, club: ClubId): number {
+  const comp = leagueOf(world, club);
+  const stats = comp ? world.stats[comp] : undefined;
+  if (!stats) return 0;
+  let young = 0;
+  let all = 0;
+  for (const id of Object.keys(stats).sort()) {
+    const s = stats[id]!;
+    if (s.team !== club) continue;
+    all += s.minutes;
+    const p = world.players[id];
+    if (p && ageOn(p.birthDay, world.meta.today) <= 21) young += s.minutes;
+  }
+  return all ? clamp((young / all - YOUTH_MINUTES_SHARE) / YOUTH_MINUTES_SHARE, -1, 1) : 0;
+}
+
+/** Dureza según el contexto: cumplió el año pasado o ganó algo (más margen), crisis (menos). */
+function contextScore(world: World, club: ClubId, mgr: Manager): number {
+  const stints = (world.economy.careers[mgr.id] ?? []).filter((s) => s.club === club);
+  const stint = stints[stints.length - 1];
+  const crisis = world.economy.accounts[club]?.stress === "crisis";
+  return (stint && stint.objectivesMet > 0 ? BOARD_CONTEXT.metLastSeason : 0) + (stint && stint.titles > 0 ? BOARD_CONTEXT.title : 0) + (crisis ? BOARD_CONTEXT.crisis : 0);
 }
 
 /** Objetivos de la temporada nueva para todas las directivas de clubes dirigidos por humanos. */
@@ -134,9 +182,15 @@ export function reviewBoards(world: World, day: GameDay): void {
     if (!st || st.played < 3) continue;
     const pos = clamp((b.targetPosition - st.position) / Math.max(3, st.size / 4), -1, 1);
     const recentCase = Object.values(world.media.cases).some((c) => c.club === club.id && c.sanctions?.length && day - c.openedDay < 60);
-    const delta = BOARD_WEIGHTS.position * pos + BOARD_WEIGHTS.form * formScore(world, club.id) + BOARD_WEIGHTS.finances * financeScore(world, club)
-      + BOARD_WEIGHTS.fans * fanMood(club) - (recentCase ? BOARD_WEIGHTS.discipline : 0);
-    b.confidence = round(clamp(b.confidence * (1 - 0.03 * (1 - b.patience)) + delta, -1, 1), 3);
+    const ident = BOARD_IDENTITY[b.identity];
+    const k = ident.weights;
+    const delta = BOARD_WEIGHTS.position * k.position * pos + BOARD_WEIGHTS.form * k.form * formScore(world, club.id)
+      + BOARD_WEIGHTS.finances * k.finances * financeScore(world, club) + BOARD_WEIGHTS.fans * k.fans * fanMood(club)
+      - (recentCase ? BOARD_WEIGHTS.discipline * k.discipline : 0) + (ident.youth ? ident.youth * youthScore(world, club.id) : 0);
+    // El contexto (lo que ya ganó, la crisis) frena o acelera la caída de confianza.
+    const context = contextScore(world, club.id, mgr);
+    const adj = delta < 0 ? delta * (1 - context) : delta;
+    b.confidence = round(clamp(b.confidence * (1 - 0.03 * (1 - b.patience)) + adj, -1, 1), 3);
     if (b.stage === "ultimatum" && b.ultimatum) {
       if (day >= b.ultimatum.deadline) {
         if (st.points - b.ultimatum.startPoints >= b.ultimatum.points) {
@@ -148,11 +202,19 @@ export function reviewBoards(world: World, day: GameDay): void {
       }
       continue;
     }
-    if (b.confidence < BOARD_ULTIMATUM) {
-      const matches = Object.values(world.matches).filter((m) => !m.result && (m.home === club.id || m.away === club.id) && m.day <= day + ULTIMATUM_DAYS
-        && world.competitions[m.competitionId]?.kind === "league").length;
+    const matches = b.confidence < BOARD_ULTIMATUM
+      ? Object.values(world.matches).filter((m) => !m.result && (m.home === club.id || m.away === club.id) && m.day <= day + ULTIMATUM_DAYS
+        && world.competitions[m.competitionId]?.kind === "league").length
+      : 0;
+    // Sin partidos por delante no hay ultimátum que cumplir: el veredicto llega al cerrar la temporada.
+    if (b.confidence < BOARD_ULTIMATUM && matches < ULTIMATUM_MIN_MATCHES) {
+      if (b.stage === "ok") {
+        b.stage = "warning";
+        notify(world, day, club.id, "boardWarning");
+      }
+    } else if (b.confidence < BOARD_ULTIMATUM) {
       b.stage = "ultimatum";
-      b.ultimatum = { points: Math.ceil(ULTIMATUM_PPG * Math.max(2, matches)), deadline: (day + ULTIMATUM_DAYS) as GameDay, startPoints: st.points };
+      b.ultimatum = { points: Math.ceil(ULTIMATUM_PPG * matches), deadline: (day + ULTIMATUM_DAYS) as GameDay, startPoints: st.points };
       notify(world, day, club.id, "boardUltimatum");
       world.events.push({ day, type: "board.ultimatum", data: { club: club.id, manager: mgr.id, points: b.ultimatum.points } });
     } else if (b.confidence < BOARD_WARNING && b.stage === "ok") {
@@ -163,27 +225,11 @@ export function reviewBoards(world: World, day: GameDay): void {
   }
 }
 
-/** Despido: el técnico queda en paro, el vestuario simulado desaparece y el club busca técnico. */
+/** Despido: el técnico queda en paro (cobra su indemnización), el vestuario simulado desaparece y el club busca técnico. */
 export function sackManager(world: World, club: ClubId, mgr: Manager, day: GameDay): void {
-  const stint = world.economy.careers[mgr.id]?.find((s) => s.club === club && s.to === undefined);
-  if (stint) {
-    stint.to = day;
-    stint.reason = "sacked";
-  }
-  mgr.clubId = null;
-  mgr.reputation = round(clamp(mgr.reputation + REP_OBJECTIVE.sacked, 0, 1), 3);
-  delete world.dressing[club];
-  delete world.economy.boards[club];
+  if (mgr.clubId !== club) return;
   world.events.push({ day, type: "board.sacked", data: { club, manager: mgr.id } });
-  openVacancy(world, club, day);
-}
-
-/** Vacante en un club (la decide la directiva al cabo de unos días). */
-export function openVacancy(world: World, club: ClubId, day: GameDay): void {
-  if (Object.values(world.economy.vacancies).some((v) => v.club === club && !v.filled)) return;
-  const id = `vc_${club}_${day}`;
-  world.economy.vacancies[id] = { id, club, opened: day, decides: (day + 14) as GameDay, applicants: [] };
-  world.events.push({ day, type: "board.vacancy", data: { club } });
+  leaveClub(world, mgr, "sacked", day);
 }
 
 /** Cierre de temporada de la directiva: objetivo cumplido o no, y el proyecto. */
@@ -195,6 +241,11 @@ export function seasonReview(world: World, finalPositions: ReadonlyMap<string, n
     if (!mgr || pos === undefined) continue;
     const met = pos <= b.targetPosition;
     b.confidence = round(clamp(b.confidence + (met ? 0.3 : -0.25), -1, 1), 3);
+    // Objetivo fallado y sin crédito: la directiva no espera a la temporada siguiente.
+    if (!met && b.confidence < BOARD_ULTIMATUM && b.stage !== "ok") {
+      sackManager(world, id as ClubId, mgr, day);
+      continue;
+    }
     mgr.reputation = round(clamp(mgr.reputation + (met ? REP_OBJECTIVE.met : REP_OBJECTIVE.missed) + (champions.has(id) ? REP_OBJECTIVE.title : 0), 0, 1), 3);
     const stint = world.economy.careers[mgr.id]?.find((s) => s.club === id && s.to === undefined);
     if (stint) {
@@ -229,7 +280,8 @@ export function proposeProject(world: World, clubId: ClubId, p: Omit<Project, "s
   const realism = clamp(1 - Math.abs(exp - want) / Math.max(3, size / 3), 0, 1);
   const money = clamp(club.finances.balance / revenue, -0.5, 0.5);
   const ask = p.investment === "none" ? 0 : p.investment === "transfers" ? 0.15 : 0.1;
-  const score = 0.35 * b.confidence + 0.4 * realism + 0.3 * money - ask - 0.15 * b.failedProjects + (p.youth ? 0.05 : 0) + 0.1 * (b.ambition - 0.5);
+  const score = 0.35 * b.confidence + 0.4 * realism + 0.3 * money - ask - 0.15 * b.failedProjects + (p.youth ? 0.05 : 0) + 0.1 * (b.ambition - 0.5)
+    + identityFit(b.identity, p);
   const support: Project["support"] = score > 0.35 ? "full" : score > 0.1 ? "partial" : "none";
   const project: Project = {
     ...p, day, support, horizon: PROJECT_HORIZON[support],
@@ -249,6 +301,16 @@ export function proposeProject(world: World, clubId: ClubId, p: Omit<Project, "s
   notify(world, day, clubId, "projectDecision");
   world.events.push({ day, type: "board.project", data: { club: clubId, support } });
   return project;
+}
+
+/** Lo que le gusta (o no) a cada directiva de un proyecto. */
+function identityFit(identity: BoardIdentity, p: Pick<Project, "youth" | "investment">): number {
+  if (identity === "youth") return p.youth ? 0.15 : -0.05;
+  if (identity === "business") return p.investment === "none" ? 0.05 : p.investment === "transfers" ? -0.05 : 0;
+  if (identity === "conservative") return p.investment === "transfers" ? -0.1 : 0.03;
+  if (identity === "ambitious") return p.investment === "transfers" ? 0.08 : 0;
+  if (identity === "institutional") return p.investment === "facilities" || p.investment === "youthAcademy" ? 0.05 : 0;
+  return 0;
 }
 
 /** Las inversiones aprobadas mejoran las instalaciones poco a poco (cada mes). */

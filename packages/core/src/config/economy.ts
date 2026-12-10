@@ -109,6 +109,8 @@ export const BOARD_ULTIMATUM = -0.6;
 /** Ultimátum: puntos por partido exigidos y días de plazo. */
 export const ULTIMATUM_PPG = 1.5;
 export const ULTIMATUM_DAYS = 35;
+/** Partidos de liga por delante que hacen falta para dar un ultimátum (si no, se decide al final). */
+export const ULTIMATUM_MIN_MATCHES = 4;
 /** Periodo de gracia de la directiva con un técnico nuevo (días sin juicio de resultados). */
 export const BOARD_GRACE_DAYS = 60;
 /** Proyecto: temporadas de confianza y presupuesto extra (fracción de ingresos) según el respaldo. */
@@ -124,8 +126,64 @@ export const AI_SACK_P = 0.25;
 export const VACANCY_DAYS = 14;
 /** La reputación de un técnico en paro baja cada mes. */
 export const UNEMPLOYED_REP_DECAY = 0.01;
-/** Reputación que gana o pierde el técnico al cerrar la temporada según el objetivo. */
-export const REP_OBJECTIVE = { met: 0.04, missed: -0.03, title: 0.06, sacked: -0.06 };
+/** Reputación que gana o pierde el técnico: objetivo, título, despido, dimisión y fichaje por otro club. */
+export const REP_OBJECTIVE = { met: 0.04, missed: -0.03, title: 0.06, sacked: -0.06, resigned: -0.02, poached: 0.02 };
+/** Reputación con la que empieza un técnico que arranca en paro (sin historial). */
+export const START_REP = 0.3;
+/** Salario anual del técnico: fracción de los ingresos del club × (0.6 + reputación). */
+export const COACH_WAGE_SHARE = 0.012;
+/** Años del primer contrato y de cada renovación. */
+export const COACH_YEARS = 2;
+/** Indemnización por despido: fracción de lo que le queda por cobrar. */
+export const COMPENSATION_SHARE = 0.5;
+/** La directiva renueva al técnico al acabar el contrato si su confianza supera esto. */
+export const RENEW_CONFIDENCE = -0.1;
+/** Días para responder a una oferta de trabajo. */
+export const JOB_OFFER_DAYS = 7;
+/** Una directiva no contrata a quien está muy por debajo de su reputación (margen tolerado). */
+export const HIRE_REP_GAP = 0.15;
+/** Tantear a un técnico con club: probabilidad por vacante si encaja (y es mejor que lo disponible). */
+export const POACH_P = 0.35;
+/** Si su directiva se entera de que busca otro club, la confianza baja esto. */
+export const APPLY_CONFIDENCE_HIT = 0.12;
+/** Probabilidad de que la directiva se entere de una candidatura. */
+export const APPLY_LEAK_P = 0.5;
+/** Técnicos de la IA: días mínimos en el cargo antes de poder ser despedidos. */
+export const AI_SACK_MIN_DAYS = 120;
+/** Técnicos de la IA: probabilidad de despido tras un descenso. */
+export const AI_SACK_RELEGATED = 0.5;
+/** Bolsa de técnicos en paro: si baja de esto, aparecen técnicos nuevos. */
+export const COACH_POOL_MIN = 12;
+
+// ── Identidad de la directiva ───────────────────────────────────────────────
+
+/**
+ * Cómo pesa cada identidad los factores de la confianza (multiplicador de BOARD_WEIGHTS), cuánto
+ * desplaza el objetivo (puestos; negativo = exige más), su paciencia extra y si mira a los jóvenes.
+ */
+export const BOARD_IDENTITY = {
+  business: { weights: { position: 0.8, form: 0.8, finances: 2, fans: 0.8, discipline: 1 }, target: 0, patience: 0, youth: 0 },
+  sporting: { weights: { position: 1.4, form: 1.2, finances: 0.6, fans: 1, discipline: 0.8 }, target: 0, patience: -0.05, youth: 0 },
+  youth: { weights: { position: 0.8, form: 0.8, finances: 1, fans: 1, discipline: 1 }, target: 1, patience: 0.1, youth: 0.05 },
+  ambitious: { weights: { position: 1.3, form: 1.3, finances: 0.7, fans: 1, discipline: 0.8 }, target: -1, patience: -0.1, youth: 0 },
+  conservative: { weights: { position: 0.8, form: 0.7, finances: 1.6, fans: 0.8, discipline: 1.2 }, target: 1, patience: 0.15, youth: 0 },
+  institutional: { weights: { position: 0.9, form: 0.9, finances: 1, fans: 1.6, discipline: 2.2 }, target: 0, patience: 0.05, youth: 0 },
+} as const;
+/** Minutos de los menores de 21 que una directiva de cantera considera "apostar por los jóvenes". */
+export const YOUTH_MINUTES_SHARE = 0.15;
+/** Contexto: confianza extra si el técnico cumplió el año pasado o ganó un título; menos en crisis. */
+export const BOARD_CONTEXT = { metLastSeason: 0.1, title: 0.2, crisis: -0.1 };
+
+// ── Reputaciones del club ───────────────────────────────────────────────────
+
+/** Cuánto se acerca la reputación general a la mezcla deportiva/institucional cada temporada. */
+export const CLUB_REP_DRIFT = 0.15;
+/** Peso de la reputación deportiva en la general (el resto, la institucional). */
+export const CLUB_REP_SPORTING = 0.7;
+/** Reputación deportiva: por puesto por encima/debajo del esperado, por título y por ascenso/descenso. */
+export const SPORTING_REP = { perPlace: 0.008, title: 0.03, promoted: 0.03, relegated: -0.05 };
+/** Reputación institucional: por crisis, impagos, sanciones y técnicos despedidos en la temporada. */
+export const INSTITUTIONAL_REP = { crisis: -0.04, arrears: -0.03, sanction: -0.01, sackings: -0.015, stable: 0.01 };
 
 // ── Negocio ─────────────────────────────────────────────────────────────────
 

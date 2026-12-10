@@ -62,6 +62,7 @@ export { teamMeeting, styleSuit, clubStanding, type MeetingArgs } from "./social
 export { fitOf, type FitBreakdown } from "./social/fit";
 export { remember, salience, halfLife, valence, pairKey, trustOf, managerOf, notify } from "./social/store";
 export * from "./views/social";
+export * from "./views/career";
 export { marketValue } from "./player/value";
 export * from "./config/market";
 // ── Medios, redes y disciplina (Fase 5) ──

@@ -82,7 +82,7 @@ const MIGRATIONS: Record<number, Migration> = {
   // v6 → v7 (Fase 6): economía, mercado, directiva, negocio y mercado de entrenadores. Todo
   // empieza vacío; la directiva y el negocio de un club se crean con su primer humano.
   6: (w) => {
-    w.economy ??= emptyEconomy();
+    w.economy = { ...emptyEconomy(), ...(w.economy as object | undefined) };
     for (const m of Object.values(w.managers as Record<string, { clubId: string | null }>)) {
       if (m.clubId) ensureClubOffice(w as unknown as World, m.clubId as never);
     }

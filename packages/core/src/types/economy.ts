@@ -158,8 +158,17 @@ export interface Project {
   budgetBoost: number;
 }
 
+/**
+ * Identidad de la directiva: qué mira de verdad al juzgar al técnico. Negocio (cuentas), deportiva
+ * (resultados), cantera (minutos de los jóvenes), ambiciosa (pide más), conservadora (paciente,
+ * pero no tolera deudas) e institucional (imagen, afición y comportamiento).
+ */
+export const BOARD_IDENTITIES = ["business", "sporting", "youth", "ambitious", "conservative", "institutional"] as const;
+export type BoardIdentity = (typeof BOARD_IDENTITIES)[number];
+
 export interface Board {
   club: ClubId;
+  identity: BoardIdentity;
   /** Paciencia y ambición de la directiva (0..1): un rasgo, nunca se enseña como número. */
   patience: number;
   ambition: number;
@@ -180,7 +189,7 @@ export interface Board {
 /** Movimiento de caja de un club dirigido por un humano (para la UI). */
 export interface LedgerEntry {
   day: GameDay;
-  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital";
+  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital" | "compensation";
   amount: number;
 }
 
@@ -238,9 +247,42 @@ export interface CareerStint {
   club: ClubId;
   from: GameDay;
   to?: GameDay;
-  reason?: "sacked" | "resigned" | "hired";
+  /** Cómo llegó (hired) y, al terminar, cómo se fue. */
+  reason?: "sacked" | "resigned" | "hired" | "expired" | "poached";
   objectivesMet: number;
   titles: number;
+  /** Indemnización cobrada al ser despedido (€). */
+  compensation?: number;
+}
+
+/** Contrato del técnico humano con su club. */
+export interface CoachContract {
+  club: ClubId;
+  /** Salario anual (€). */
+  wage: number;
+  signed: GameDay;
+  expires: GameDay;
+}
+
+/** Oferta de trabajo a un técnico humano (en paro o con club). */
+export interface JobOffer {
+  id: string;
+  manager: ManagerId;
+  club: ClubId;
+  vacancy: string;
+  wage: number;
+  years: number;
+  day: GameDay;
+  deadline: GameDay;
+  /** Con club: el nuevo paga la indemnización al actual. */
+  poach: boolean;
+  status: "open" | "accepted" | "declined" | "expired";
+}
+
+/** Reputaciones del club por separado (0..1): la deportiva y la institucional mueven la general. */
+export interface ClubReputation {
+  sporting: number;
+  institutional: number;
 }
 
 export interface Vacancy {
@@ -251,6 +293,10 @@ export interface Vacancy {
   decides: GameDay;
   /** Mánagers humanos que han postulado. */
   applicants: ManagerId[];
+  /** Técnico que se acaba de ir (no se le vuelve a contratar). */
+  previous?: string;
+  /** Técnicos humanos a los que se les ofreció y dijeron que no. */
+  declined?: ManagerId[];
   filled?: { by: "manager" | "staff"; id: string; day: GameDay };
 }
 
@@ -307,4 +353,11 @@ export interface EconomyState {
   vacancies: Record<string, Vacancy>;
   /** Trayectoria de cada mánager humano. */
   careers: Record<string, CareerStint[]>;
+  /** Contrato vigente de cada mánager humano con club. */
+  coachContracts: Record<string, CoachContract>;
+  jobOffers: Record<string, JobOffer>;
+  /** Desde cuándo dirige el técnico de la IA de cada club (para su directiva). */
+  coachSince: Record<string, GameDay>;
+  /** Reputación deportiva e institucional de cada club de liga. */
+  reputation: Record<string, ClubReputation>;
 }
