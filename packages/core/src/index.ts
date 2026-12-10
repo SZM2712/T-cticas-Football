@@ -31,7 +31,7 @@ export * from "./types/development";
 export * from "./config/development";
 export { monthlyDevelopment, dailyDevelopment, devDayOf, curve, volatilityFor } from "./development/tick";
 export { monthlyScouting, observe, scoutReportsView, starsOf, scoutBias, type ScoutReportView } from "./development/scouting";
-export { seasonTurnover, type TurnoverSummary } from "./development/season";
+export { fillSquadGaps, seasonTurnover, type TurnoverSummary } from "./development/season";
 export { planEffects, rollAdherence, staffQuality, activeParts, type PlanEffects, type StaffQuality } from "./development/plan";
 export { simulateMatch, simulateWithInterventions, startMatch, type LiveMatch, type SimulateOptions } from "./match/engine";
 export {

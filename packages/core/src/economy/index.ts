@@ -13,7 +13,8 @@ import { dailyAnalytics } from "./analytics";
 import { refreshSponsorOffers } from "./commercial";
 import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, warnExpiries } from "./contracts";
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
-import { dailyMarket } from "./market";
+import { dailyMarket, windowEnd, windowOf } from "./market";
+import { fillSquadGaps } from "../development/season";
 import { processNegotiations } from "./negotiation";
 import { dailyAssistants } from "./delegation";
 import { seasonReputations } from "./reputation";
@@ -32,6 +33,12 @@ export function dailyEconomy(world: World, day: GameDay): void {
   }
   warnExpiries(world, day);
   dailyMarket(world, day);
+  // Cierre de la ventana de verano: los huecos que quedan se tapan con libres y, solo entonces,
+  // los libres que nadie ha querido dejan el fútbol profesional (cuentan como bajas del relevo).
+  if (windowOf(day) === 0 && windowEnd(day) === day) {
+    fillSquadGaps(world, day);
+    retireFreeAgents(world, day);
+  }
   dailyAssistants(world, day);
   processNegotiations(world, day);
   if (day % 7 === 3) weeklyClimate(world, day);
@@ -70,7 +77,6 @@ export function economyAfterClose(world: World, season: number, record: SeasonRe
   seasonReview(world, positions, champions, day);
   seasonReputations(world, positions, champions, promoted, relegated, day);
   careerSeasonEnd(world, relegated, day);
-  retireFreeAgents(world, day);
 }
 
 /** Temporada nueva: puestos esperados, objetivos de las directivas y presupuestos. */

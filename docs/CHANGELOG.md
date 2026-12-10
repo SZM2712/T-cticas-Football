@@ -19,7 +19,8 @@
 - **Crisis económicas con causa**: salarios, caída de ingresos, fichajes, deuda, afición o margen estrecho. Cada club tiene un perfil de gasto (prudente, normal o temerario), y los temerarios arriesgan mucho más.
 - **Crisis del club que no son de dinero**: los malos resultados, la afición enfadada (que protesta) y las estrellas descontentas también hunden al club. En crisis, el vestuario y la directiva lo notan, y en los clubes del juego las estrellas piden salir.
 - **Directivas con identidad** (de negocio, deportiva, de cantera, ambiciosa, prudente o institucional), con objetivos, avisos y un **ultimátum de 8 jornadas** (nunca menos de 7). El despido lleva al paro, y desde ahí a candidaturas y ofertas; también puedes empezar la carrera en el paro.
-- **Población limitada (estilo regen)**: el mundo mantiene su número de jugadores; los nuevos reponen a los que se retiran y la bolsa de libres tiene tope. No se acumulan superestrellas.
+- **Población limitada (estilo regen), uno sale y uno entra**: cada baja, a cualquier edad, trae un solo canterano. Los huecos que no cubre la cantera los llena el mercado de verano con traspasos y libres. La bolsa de libres se recorta al cerrar la ventana, no el día que acaban los contratos. Antes, los menores de 21 se duplicaban en 3 temporadas; ahora el mundo mantiene su número de jugadores. No se acumulan superestrellas.
+- **Aplazamientos**: si un club de segunda juega en Europa y su partido no cabe, la liga aplaza el partido que estorba.
 - **Prensa de fichajes**: los fichajes caros y la venta de una estrella de tu club abren su narrativa, con sus preguntas y artículos.
 - **Análisis según el tamaño del club**:
   - tableros de equipo, jugadores, partido, economía, ventas y administración;

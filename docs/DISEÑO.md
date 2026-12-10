@@ -1159,8 +1159,11 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 
 **Población limitada (estilo regen), que obliga a fichar y evita la saturación de superestrellas.**
 - El mundo mantiene la población de jugadores en activo con la que empieza (`economy.population`, fijada el primer día).
-- Los canteranos siempre cubren los huecos. Los canteranos de más solo llegan si faltan jugadores: los nuevos (regens) reponen a los que se retiran.
-- La bolsa de agentes libres tiene un tope de 1,5 por club de liga. Lo que sobra (primero los mayores y peores) deja el fútbol profesional. Lo mismo le pasa a quien pasa una temporada entera sin club con 24 años o más.
+- **Uno sale, uno entra.** Cada baja, a cualquier edad (retirada por edad, por lesión o por motivos personales, o un libre que deja el fútbol profesional), trae exactamente un canterano nuevo (regen) en el relevo de verano. Se cuenta como la diferencia entre `economy.population` y los jugadores en activo, así que no hace falta llevar la cuenta de cada salida.
+- Los canteranos van a los huecos de las plantillas, en orden aleatorio reproducible (el club del humano siempre sube a los suyos). Si sobran relevos, van a los clubes con mejor cantera. Los prodigios cuentan dentro del relevo.
+- Los huecos que no cubre la cantera los llena el **mercado de verano**: traspasos y agentes libres. Al cerrar la ventana (31 de agosto), los que quedan se tapan con el libre del puesto que mejor encaja con el nivel del club (`FREE_FILL_LEVEL`). Solo una plantilla por debajo del mínimo para competir (`SQUAD_EMERGENCY_MIN`) sube un canterano sin baja que lo compense, y el relevo del año siguiente lo descuenta.
+- La bolsa de agentes libres tiene un tope de 1,5 por club de liga y se recorta **al cerrar la ventana**, cuando el mercado ya ha podido fichar a los que quedaron libres el 30 de junio. Lo que sobra (primero los mayores y peores) deja el fútbol profesional. Lo mismo le pasa a quien pasa una temporada entera sin club con 24 años o más. Antes se recortaba al cerrar la temporada y los libres de 24–29 años dejaban el fútbol el mismo día que acababan contrato; cada uno traía un canterano, y los menores de 21 se duplicaban en 3 temporadas.
+- Si un partido nuevo de fecha fija (Europa) no cabe en el calendario de un club de segunda con jornadas entre semana, la liga aplaza el partido que estorba al día libre más cercano para los dos equipos (hasta `POSTPONE_MAX_DAYS`).
 - Con el cupo de élite por promoción, el número de cracks se mantiene estable.
 
 **Crisis del club que no son de dinero: resultados, afición y estrellas.**

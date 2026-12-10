@@ -236,7 +236,18 @@ export const WONDERKIDS_AT_START = 5;
 export const WONDERKID_AGE: readonly [number, number] = [16, 17];
 export const WONDERKID_CA: readonly [number, number] = [12.5, 14.5];
 export const WONDERKID_CEILING: readonly [number, number] = [15.5, 19.5];
-/** Canteranos extra por club jugable al año (además de cubrir bajas). */
+/**
+ * Relevo: los huecos de plantilla que ni la cantera (cada baja trae un solo canterano) ni el
+ * mercado de verano cubren se llenan al cerrar la ventana con agentes libres del puesto cuyo nivel esté entre calidad − below y calidad + above;
+ * se prefiere el más cercano a calidad + offset y se penaliza la edad desde los 28 años.
+ */
+export const FREE_FILL_LEVEL = { offset: -0.5, below: 3, above: 1.5, agePenalty: 0.15 } as const;
+/**
+ * Plantilla mínima para competir: por debajo, al cerrar la ventana sube un canterano de urgencia
+ * aunque no haya baja que lo compense (el relevo del año siguiente lo descuenta).
+ */
+export const SQUAD_EMERGENCY_MIN = { playable: 20, shadow: 15 } as const;
+/** Tope de canteranos extra por club jugable al año cuando el relevo no se agota en los huecos. */
 export const INTAKE_EXTRA = 1;
 /** Tamaño máximo de plantilla: los más flojos sin minutos salen del club (agentes libres). */
 export const SQUAD_MAX = 34;

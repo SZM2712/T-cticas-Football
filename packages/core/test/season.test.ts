@@ -118,6 +118,18 @@ describe("competiciones", () => {
   });
 });
 
+describe("relevo generacional", () => {
+  it("uno sale, uno entra: tras 4 temporadas la población en activo es la inicial", () => {
+    // Toda baja (retirada a cualquier edad, libre que deja el fútbol profesional) trae un solo
+    // canterano en el relevo siguiente; los huecos de plantilla los cubre el mercado.
+    const target = world.economy.population;
+    const active = Object.values(world.players).filter((p) => !p.retired).length;
+    expect(target).toBeGreaterThan(0);
+    expect(active / target).toBeGreaterThan(0.98);
+    expect(active / target).toBeLessThan(1.01);
+  });
+});
+
 describe("determinismo de la simulación", () => {
   it("misma semilla y mismos días → mismo mundo (motor completo)", () => {
     const a = newGame({ seed: 777 });

@@ -160,7 +160,8 @@ export function applyRaises(world: World, promoted: ReadonlySet<string>, relegat
 }
 
 /**
- * Agentes libres al cerrar la temporada: los mayores se retiran y quien lleva una temporada entera
+ * Agentes libres al cerrar la ventana de verano (cuando el mercado ya ha tenido ocasión de
+ * ficharlos): los mayores se retiran y quien lleva una temporada entera
  * sin club (desde FREE_AGENT_FADE_AGE) se va al fútbol de categorías que el juego no simula.
  */
 export function retireFreeAgents(world: World, day: GameDay): void {
