@@ -5,8 +5,9 @@
 
 import {
   AI_MARKET_EVERY, AI_MAX_AGE, AI_MAX_PRICE, AI_MIN_UPGRADE, AI_RELEASE_MULT, AI_SELL_ON, AI_SIGNINGS_MAX, ASKING, LOAN_MAX_AGE, LOAN_WAGE_SHARE,
-  FORCED_SALE, SQUAD_TARGET, WAGE_DEMAND, WINDOWS,
+  AGENT_WAGE, FORCED_SALE, INTEREST_DAYS, SQUAD_TARGET, WAGE_DEMAND, WAIT_FOR_BIGGER, WINDOWS,
 } from "../config/economy";
+import { agentOf, agentSway } from "./agents";
 import { SQUAD_TEMPLATE, type Position } from "../config/attributes";
 import { SHADOW_SQUAD_SIZE } from "../config/generation";
 import { abilityAt, familiarity } from "../match/lineup";
@@ -77,7 +78,7 @@ export function wageDemand(world: World, p: Player, buyer: ClubId, project = fal
   const club = world.clubs[buyer]!;
   const scale = wageScale(currentAbility(p), club) * WAGE_DEMAND.overScale;
   const current = (p.contract?.wage ?? 0) * WAGE_DEMAND.overCurrent;
-  let w = Math.max(scale, current);
+  let w = Math.max(scale, current) * (1 + AGENT_WAGE * (agentOf(world, p).greed - 0.5));
   const from = p.contract ? world.clubs[p.contract.clubId] : undefined;
   // Ir a un club más grande o con un proyecto que le convence: cobra algo menos.
   if (from && club.reputation > from.reputation + 0.1) w *= 1 - WAGE_DEMAND.ambitionDiscount * p.psych.ambition;
@@ -92,7 +93,11 @@ export function willingToJoin(world: World, p: Player, buyer: ClubId, rng: Rng, 
   if (!from) return true;
   const gap = to.reputation - from.reputation;
   const unhappy = p.transferRequest !== undefined || world.economy.listed[p.id] !== undefined;
-  let need = -0.08 - (unhappy ? 0.2 : 0) + 0.15 * p.psych.loyalty * (gap < 0 ? 1 : 0) - (project ? 0.08 * p.psych.ambition : 0);
+  let need = -0.08 - (unhappy ? 0.2 : 0) + 0.15 * p.psych.loyalty * (gap < 0 ? 1 : 0) - (project ? 0.08 * p.psych.ambition : 0) - agentSway(world, p, buyer);
+  // Al principio del verano, el bueno y ambicioso espera a ver si llama alguien más grande.
+  const day = world.meta.today;
+  const { m, d } = dateOf(day);
+  if (m === 7 && d <= WAIT_FOR_BIGGER.days && p.psych.ambition > 0.6 && rankInSquad(world, p, from.id) < 11) need += WAIT_FOR_BIGGER.gap;
   need += rng.normal(0, 0.05);
   return gap >= need;
 }
@@ -185,6 +190,35 @@ function listSurplus(world: World, club: Club, day: GameDay): void {
   for (const p of squad.slice(0, club.squad.length - SQUAD_TARGET)) if (ageOn(p.birthDay, day) >= 22) world.economy.listed[p.id] ??= day;
 }
 
+/** Atractivo de un club para el jugador: prestigio, papel, salario y lo que aconseja su representante. */
+function appeal(world: World, p: Player, i: { club: ClubId; wage: number; role: PersonalTerms["role"] }): number {
+  const roleScore = { keyPlayer: 0.3, firstTeam: 0.2, rotation: 0.05, backup: -0.1, prospect: 0 }[i.role];
+  const wage = Math.log(Math.max(1, i.wage)) * 0.05;
+  return (world.clubs[i.club]?.reputation ?? 0) * (0.6 + 0.6 * p.psych.ambition) + roleScore + wage + agentSway(world, p, i.club);
+}
+
+/** Registra el interés de un club; devuelve los rivales vivos y si el jugador prefiere a otro. */
+function registerInterest(world: World, p: Player, club: ClubId, fee: number, wage: number, role: PersonalTerms["role"], day: GameDay): { rivals: number; prefersOther: boolean } {
+  const list = (world.economy.interest[p.id] ??= []).filter((i) => day - i.day <= INTEREST_DAYS && i.club !== club);
+  const mine = { club, day, fee, wage, role };
+  world.economy.interest[p.id] = [...list, mine];
+  if (!list.length) return { rivals: 0, prefersOther: false };
+  const best = [...list, mine].sort((a, b) => appeal(world, p, b) - appeal(world, p, a) || a.club.localeCompare(b.club))[0]!;
+  return { rivals: list.length, prefersOther: best.club !== club };
+}
+
+/** El jugador de un club humano se entera (por su representante) de que un club más grande lo quiere. */
+function rumourToPlayer(world: World, p: Player, buyer: ClubId, day: GameDay): void {
+  const own = world.clubs[p.clubId ?? ""];
+  const big = world.clubs[buyer];
+  world.events.push({ day, type: "market.interest", data: { player: p.id, club: buyer } });
+  if (!own || !big || big.reputation <= own.reputation + 0.05) return;
+  if (p.psych.ambition > 0.6) {
+    p.state.tensions.statusGap = round(Math.min(1, (p.state.tensions.statusGap ?? 0) + 0.1 * p.psych.ambition), 4);
+    p.state.morale = round(clamp(p.state.morale - 0.03, -1, 1), 3);
+  }
+}
+
 /** Oferta de la IA a un club dirigido por un humano: la decide él (negociación recibida). */
 function offerToHuman(world: World, p: Player, buyer: ClubId, terms: TransferTerms, day: GameDay): void {
   const seller = p.contract!.clubId;
@@ -196,6 +230,7 @@ function offerToHuman(world: World, p: Player, buyer: ClubId, terms: TransferTer
   };
   world.economy.negotiations[n.id] = n;
   notify(world, day, seller, "offerReceived", { player: p.id, ref: n.id });
+  rumourToPlayer(world, p, buyer, day);
 }
 
 /** Embudo del mercado de los clubes del juego (para la simulación de balance). */
@@ -245,6 +280,10 @@ function aiClubMarket(world: World, club: Club, day: GameDay, win: number, rng: 
   const wage = wageDemand(world, p, club.id);
   const myShare = loan ? wage * LOAN_WAGE_SHARE : wage;
   if (myShare > room) return funnel("noWageRoom");
+  // Pujas: si otros clubes lo quieren, el precio sube y el jugador elige.
+  const bid = registerInterest(world, p, club.id, pick.price, wage, roleAt(world, p, club.id), day);
+  if (bid.prefersOther) return funnel("lostBid");
+  if (bid.rivals && pick.price > 0) pick.price = askingPrice(world, p, club.id, day, bid.rivals);
   // Cláusula de rescisión o de salida por descenso: si el vendedor pide más, se paga la cláusula.
   const clause = p.contract?.clauses?.releaseClause?.amount;
   let fee = pick.price;
@@ -335,6 +374,7 @@ export function dailyMarket(world: World, day: GameDay): void {
     const first = WINDOWS[win]!.from;
     if (m === first[0] && d === first[1]) {
       world.economy.windowSignings = {};
+      world.economy.interest = {};
       if (win === 0) aiBuyBacks(world, day);
     }
   }

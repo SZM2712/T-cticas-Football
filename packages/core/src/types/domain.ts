@@ -48,6 +48,8 @@ export interface EmotionalState {
   /** Acumuladores de tensión por dinámica de ego (Fase 4). */
   tensions: Record<string, Unit>;
   lastUpdated: GameDay;
+  /** Llegó a su club actual (Fase 6A): tarda en adaptarse (idioma, país, carácter). */
+  arrived?: GameDay;
 }
 
 export type MaturationProfile = "early" | "standard" | "late";

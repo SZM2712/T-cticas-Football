@@ -12,6 +12,8 @@ import type { ClubId, GameDay } from "../types/ids";
 import { clamp, round } from "../util/math";
 import { nextId } from "../world/ids";
 import { worldRng } from "../world/rng";
+import { AGENT_MEMORY } from "../config/economy";
+import { commissionFor, rememberAgent } from "./agents";
 import { book } from "./state";
 
 /** Último día de la temporada que contiene `day` (30 de junio). */
@@ -111,8 +113,15 @@ export function executeTransfer(world: World, d: Deal): TransferRecord {
     p.contract = contractFrom(to, d.personal!, day);
   }
   if (leavingManaged) voidCommitments(world, p);
+  // El representante cobra su comisión (la paga el comprador) y recuerda la operación.
+  if (d.kind !== "loanReturn") {
+    const commission = terms.loan ? 0 : terms.fee > 0 ? commissionFor(world, p, terms.fee) : Math.round((d.personal?.wage ?? 0) * 8);
+    if (commission > 0) book(world, to, day, "transferOut", -commission);
+    rememberAgent(world, p, to, AGENT_MEMORY.deal);
+  }
   leaveSquad(world, p);
   joinSquad(world, p, to, day);
+  if (d.kind !== "loanReturn") p.state.arrived = day;
   if (d.personal) p.state.expectedStatus = d.personal.role;
   delete p.transferRequest;
   p.reputation = round(clamp(0.85 * p.reputation + 0.15 * (world.clubs[to]?.reputation ?? p.reputation), 0, 1), 3);

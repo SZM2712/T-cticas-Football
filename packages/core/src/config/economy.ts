@@ -79,6 +79,21 @@ export const LOAN_WAGE_SHARE = 0.6;
 /** Cláusulas que pone la IA en los contratos nuevos. */
 export const AI_RELEASE_MULT = [2.5, 4] as const;
 export const AI_SELL_ON = 0.15;
+/** Representantes: cuántos hay, su comisión (fracción del traspaso, según su avaricia) y lo que suben el salario. */
+export const AGENTS_POOL = 160;
+export const AGENT_COMMISSION = [0.03, 0.1] as const;
+export const AGENT_WAGE = 0.15;
+/** Memoria del representante: cómo cambia su relación con un club y cuánto pesa en lo que aconseja. */
+export const AGENT_MEMORY = { deal: 0.08, lowball: -0.06, brokenPromise: -0.2, rejected: -0.03 };
+export const AGENT_SWAY = 0.12;
+/** Pujas: días que cuenta un interés y cuánto sube el precio por cada club rival. */
+export const INTEREST_DAYS = 12;
+/** Principio de ventana: los buenos jugadores ambiciosos esperan a un club más grande. */
+export const WAIT_FOR_BIGGER = { days: 21, gap: 0.08 };
+/** Adaptación: días hasta adaptarse (base, × falta de adaptabilidad, + si no habla el idioma, + si es de otro país). */
+export const SETTLE_DAYS = { base: 45, adaptability: 120, language: 90, country: 45 };
+/** Rendimiento de un recién llegado: encaje −SETTLE_FIT × (1 − adaptación). */
+export const SETTLE_FIT = 0.6;
 /** Tope de plantilla con el que la IA vende o libera (además de SQUAD_MAX del desarrollo). */
 export const SQUAD_TARGET = 30;
 

@@ -892,4 +892,8 @@ export const UI_ENTRIES: Record<string, Row> = {
   "inbox.boardReview": ["La directiva ha revisado tu situación.", "The board has reviewed your position.", "La direction a réexaminé votre situation.", "Der Vorstand hat deine Lage überprüft.", "董事会重新评估了你的处境。"],
   "inbox.sponsorOffer": ["Hay nuevas ofertas de patrocinio.", "There are new sponsorship offers.", "Il y a de nouvelles offres de sponsoring.", "Es gibt neue Sponsorenangebote.", "有新的赞助报价。"],
   "inbox.projectDecision": ["La directiva ha decidido sobre tu proyecto.", "The board has decided on your project.", "La direction a statué sur votre projet.", "Der Vorstand hat über dein Projekt entschieden.", "董事会已就你的计划作出决定。"],
+  "narr.transferRumour": ["Rumores de fichaje: {name}", "Transfer rumours: {name}", "Rumeurs de transfert : {name}", "Wechselgerüchte: {name}", "转会传闻：{name}"],
+  "post.article.transferRumour": ["Un club grande pregunta por {name}.", "A big club is asking about {name}.", "Un grand club s'intéresse à {name}.", "Ein großer Verein fragt nach {name}.", "一家豪门在询问{name}的情况。"],
+  "press.q.transferRumour.a": ["Se habla de interés por {name}. ¿Está en venta?", "There's talk of interest in {name}. Is he for sale?", "On parle d'un intérêt pour {name}. Est-il à vendre ?", "Es gibt Interesse an {name}. Steht er zum Verkauf?", "有消息称有球队对{name}感兴趣，他会被出售吗？"],
+  "press.q.transferRumour.b": ["¿Podrá retener a {name} si llega una oferta grande?", "Can you keep {name} if a big offer comes in?", "Pourrez-vous retenir {name} si une grosse offre arrive ?", "Können Sie {name} halten, wenn ein großes Angebot kommt?", "如果有大额报价，你能留住{name}吗？"],
 };

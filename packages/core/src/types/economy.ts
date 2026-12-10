@@ -254,6 +254,29 @@ export interface Vacancy {
   filled?: { by: "manager" | "staff"; id: string; day: GameDay };
 }
 
+// ── Representantes y competencia por jugadores (Fase 6A, §11.8) ────────────
+
+/** Representante ficticio: personalidad, comisión y memoria de su trato con cada club. */
+export interface Agent {
+  id: string;
+  firstName: string;
+  lastName: string;
+  nation: string;
+  /** Avaricia 0..1: comisión y salario que pide para sus clientes. Rasgo: nunca se enseña como número. */
+  greed: number;
+  /** Agresivo (mueve a sus clientes, filtra), cooperativo o oportunista. */
+  style: "aggressive" | "cooperative" | "opportunist";
+}
+
+/** Interés de un club por un jugador en la ventana (para las pujas). */
+export interface Interest {
+  club: ClubId;
+  day: GameDay;
+  fee: number;
+  wage: number;
+  role: PersonalTerms["role"];
+}
+
 export interface EconomyState {
   transfers: TransferRecord[];
   negotiations: Record<string, Negotiation>;
@@ -272,6 +295,11 @@ export interface EconomyState {
   accounts: Record<string, ClubAccounts>;
   /** Ventas forzadas por falta de caja (se venden más baratos). */
   forced: Record<string, GameDay>;
+  agents: Record<string, Agent>;
+  /** Relación representante–club (−1..1), clave "agente|club": su memoria del trato recibido. */
+  agentRelations: Record<string, number>;
+  /** Clubes interesados en cada jugador en la ventana en curso. */
+  interest: Record<string, Interest[]>;
   /** Inversiones aprobadas pendientes (instalaciones o cantera) por club. */
   investments: Record<string, { kind: "facilities" | "youthAcademy"; from: GameDay }>;
   /** Negocio de cada club dirigido por un humano. */

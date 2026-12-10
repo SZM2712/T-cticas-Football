@@ -8,7 +8,7 @@ import type { AnswerIntent, NarrativeKind } from "../types/media";
 export const NARRATIVE_FEED: Record<NarrativeKind, number> = {
   newManager: 0.7, winningStreak: 0.45, losingStreak: 0.55, goalDrought: 0.4, brokenPromise: 0.7, egoPublic: 0.6,
   transferRequest: 0.9, injuryBlow: 0.5, prodigy: 0.5, breakthrough: 0.4, retirementRumour: 0.5, refereeRow: 0.65,
-  dividedSquad: 0.6, hypocrisy: 0.8, disciplinary: 0.6, topScorer: 0.4, captaincy: 0.4,
+  dividedSquad: 0.6, hypocrisy: 0.8, disciplinary: 0.6, topScorer: 0.4, captaincy: 0.4, transferRumour: 0.55,
 };
 /** Narrativas que, contadas, son buenas noticias para su protagonista. */
 export const POSITIVE_NARRATIVES: readonly NarrativeKind[] = ["newManager", "winningStreak", "prodigy", "breakthrough", "topScorer", "captaincy"];
