@@ -19,6 +19,8 @@ import {
   CORNER_CROWD, CORNER_ROUTINES, FREE_KICK_DIRECT, INSTRUCTION_EFFECTS, LONG_THROW_BONUS,
 } from "../config/match";
 import { FIT_MATCH_EFFECT } from "../config/social";
+import type { PlayerDetail } from "../types/domain";
+import { addPhysical, emptyDetail } from "./stats";
 import type { Rng } from "../rng/rng";
 import { clamp } from "../util/math";
 import { ATTACKING_ROLES as ATTACKERS, DEFENDING_ROLES as DEFENDERS } from "./roles";
@@ -74,6 +76,8 @@ interface Live {
   impact: number;
   goals: number;
   assists: number;
+  /** Detalle de juego (solo se cuenta: no tira dados). */
+  d: PlayerDetail;
 }
 
 interface Team {
@@ -202,7 +206,7 @@ export class Sim {
       }
       return {
         sp, mods: Sim.modsOf(follows), follows, side, slot, role, fam: slot >= 0 ? sp.familiarity : 1, cond: sp.fitness, form: clamp(form, 0.82, 1.16), mult: 1,
-        started: slot >= 0, played: slot >= 0, minutes: 0, yellow: 0, red: false, injuryDays: 0, impact: 0, goals: 0, assists: 0,
+        started: slot >= 0, played: slot >= 0, minutes: 0, yellow: 0, red: false, injuryDays: 0, impact: 0, goals: 0, assists: 0, d: emptyDetail(),
       };
     };
     const field = sheet.xi.map((sp, i) => live(sp, i));
@@ -554,6 +558,8 @@ export class Sim {
   private foul(def: Team, fouler: Live, victim: Live, tactical: boolean): void {
     const att = this.teams[victim.side];
     def.stats.fouls++;
+    fouler.d.fouls++;
+    victim.d.fouled++;
     fouler.impact -= 0.04;
     this.ev("foul", def.side, fouler, victim);
     const strict = this.input.refStrictness;
@@ -662,6 +668,7 @@ export class Sim {
         this.setBallRel(att.side, 0.9, top ? 0.12 : 0.88);
         att.stats.passes++;
         att.stats.passesCompleted++;
+        if (taker) { taker.d.passes++; taker.d.passesOk++; }
         return;
       }
     }
@@ -872,9 +879,11 @@ export class Sim {
     const finalThird = kind === "through" ? 0 : Math.max(0, tx - 0.7) * 10 * FINAL_THIRD_PENALTY;
     const l = PASS_BASE[kind] + SKILL_K * (passQ * c.mult * 0.65 + recvQ * receiver.mult * 0.35 - defQ) + this.edge(att, def) - 0.22 * pressure - press - finalThird - (d ? d.mods.press : 0);
     att.stats.passes++;
+    c.d.passes++;
     this.advance(this.actionTime(kind, att));
     if (this.rng.float() < sigmoid(l)) {
       att.stats.passesCompleted++;
+      c.d.passesOk++;
       c.impact += kind === "recycle" ? 0.004 : kind === "progress" ? 0.012 : 0.03;
       this.lastPasser = c;
       this.sinceReceive = 0;
@@ -889,7 +898,10 @@ export class Sim {
       // Fuera de banda: saque para el rival.
       this.throwIn(def);
     } else {
-      if (d) d.impact += 0.03;
+      if (d) {
+        d.impact += 0.03;
+        d.d.interceptions++;
+      }
       this.turnover(def, d);
     }
   }
@@ -907,6 +919,7 @@ export class Sim {
     this.advance(this.actionTime("dribble", att));
     if (this.rng.float() < sigmoid(l)) {
       c.impact += 0.04;
+      c.d.dribbles++;
       this.sinceReceive++;
       const nx = x + this.rng.range(0.06, 0.13);
       this.setBallRel(att.side, nx, y + this.rng.range(-0.08, 0.08) + (0.5 - y) * 0.15);
@@ -925,6 +938,7 @@ export class Sim {
       return;
     }
     def.stats.tackles++;
+    d.d.tackles++;
     d.impact += 0.05;
     c.impact -= 0.03;
     this.turnover(def, d);
@@ -932,6 +946,8 @@ export class Sim {
 
   private cross(att: Team, def: Team, c: Live, bonus: number, quality?: number): void {
     att.stats.passes++;
+    c.d.passes++;
+    c.d.crosses++;
     const target = this.weightedField(att, (p) => {
       if (p === c || p.slot === 0) return 0;
       const w = p.role === "ST" ? 2 : ATTACKERS.has(p.role) ? 1.2 : p.role === "CB" ? 0.45 : 0.7;
@@ -947,12 +963,21 @@ export class Sim {
     const l = CROSS_BASE + bonus + SKILL_K * q + this.edge(att, def);
     if (this.rng.float() < sigmoid(l)) {
       att.stats.passesCompleted++;
+      c.d.passesOk++;
+      c.d.crossesOk++;
+      target.d.aerialsWon++;
+      if (d) d.d.aerialsLost++;
       this.carrier = target;
       this.setBallRel(att.side, 0.9, 0.5 + this.rng.range(-0.1, 0.1));
       this.shot(att, target, "header", c);
       return;
     }
-    if (d) d.impact += 0.03;
+    if (d) {
+      d.impact += 0.03;
+      d.d.aerialsWon++;
+      d.d.clearances++;
+      target.d.aerialsLost++;
+    }
     if (d && this.rng.float() < 0.008) {
       this.score[att.side]++;
       d.impact -= 0.8;
@@ -1004,19 +1029,28 @@ export class Sim {
     const xg = sigmoid(logit(XG_BASE[kind] * xgMult) + SHOOTER_K * (q * shooter.mult - 11) - KEEPER_K * (gkQ - 11) + home + mod);
     att.stats.shots++;
     att.stats.xg += xg;
+    shooter.d.shots++;
+    shooter.d.xg += xg;
+    if (assist && assist !== shooter) assist.d.keyPasses++;
     this.advance(this.actionTime("shot", att));
     const blockP = kind === "box" || kind === "boxClose" || kind === "boxWide" ? BLOCK_CHANCE.box : kind === "long" ? BLOCK_CHANCE.long : kind === "penalty" ? 0 : BLOCK_CHANCE.other;
     if (this.rng.float() < blockP) {
       shooter.impact -= 0.01;
       this.ev("shotBlocked", att.side, shooter, null, kind);
       if (this.rng.float() < BLOCK_CORNER) this.corner(att);
-      else this.turnover(def, this.pickNear(def, 1 - this.relX(att.side), 0.5, 0.02, null, false));
+      else {
+        const blocker = this.pickNear(def, 1 - this.relX(att.side), 0.5, 0.02, null, false);
+        if (blocker) blocker.d.blocks++;
+        this.turnover(def, blocker);
+      }
       return;
     }
     const pGoal = Math.min(0.97, xg / (1 - blockP));
     if (this.rng.float() < pGoal) {
       this.score[att.side]++;
       att.stats.onTarget++;
+      shooter.d.onTarget++;
+      if (gk) gk.d.conceded++;
       shooter.goals++;
       shooter.impact += kind === "penalty" ? 0.6 : 1.0;
       if (assist && assist !== shooter) {
@@ -1036,8 +1070,12 @@ export class Sim {
     const onTarget = clamp(ON_TARGET_SHARE + 0.02 * (q * shooter.mult - 11), 0.2, 0.6) * (kind === "penalty" ? 0.6 : 1);
     if (this.rng.float() < onTarget) {
       att.stats.onTarget++;
+      shooter.d.onTarget++;
       shooter.impact += 0.06;
-      if (gk) gk.impact += 0.18;
+      if (gk) {
+        gk.impact += 0.18;
+        gk.d.saves++;
+      }
       const e = this.ev("shotSaved", att.side, shooter, gk, kind);
       this.setBallRel(att.side, 0.98, 0.5 + this.rng.range(-0.05, 0.05));
       this.snap(e);
@@ -1373,6 +1411,8 @@ export class Sim {
 
   private buildReport(lineups: [string[], string[]]): MatchReport {
     const players: PlayerLine[] = [];
+    // Stream propio para el físico: no cambia nada de lo que ya decidió el partido.
+    const phys = this.rng.fork("physical");
     let motm: { line: PlayerLine; v: number } | undefined;
     for (const team of this.teams) {
       const diff = this.score[team.side] - this.score[(1 - team.side) as Side];
@@ -1388,6 +1428,9 @@ export class Sim {
           goals: p.goals, assists: p.assists, yellow: p.yellow, red: p.red, condition: Math.round(p.cond * 1000) / 1000,
         };
         if (p.injuryDays > 0) line.injuryDays = p.injuryDays;
+        line.detail = { ...p.d, xg: Math.round(p.d.xg * 100) };
+        const s = p.sp.skills;
+        addPhysical(phys, line.detail, p.role, s, line.minutes, (team.t.pressing + team.t.tempo) / 2);
         players.push(line);
         const v = rating + (p.minutes >= 45 ? 0 : -1);
         if (!motm || v > motm.v) motm = { line, v };

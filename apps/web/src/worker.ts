@@ -2,7 +2,7 @@
 
 import {
   advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, displayName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
-  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, type Game, type GenerateOptions, type Match, type MatchReport,
+  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, type Game, type GenerateOptions, type Match, type MatchReport,
   type MatchInput, type TeamId,
 } from "@tf/core";
 import type { Api, Request, Response, Summary, WatchedMatch } from "./protocol";
@@ -183,6 +183,12 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   career: () => careerView(need().world, me()) ?? null,
   decisions: () => decisionsView(need().world, me()),
   analytics: ({ team }) => analyticsView(need().world, team as never) ?? null,
+  compare: ({ team, ids, season, scope }) => {
+    const w = need().world;
+    if (!w.clubs[team]) return null;
+    return compareView(w, team as never, ids as never[], { ...(season !== undefined ? { season } : {}), ...(scope ? { scope } : {}) });
+  },
+  playerSearch: ({ team, query }) => (need().world.clubs[team] ? playerSearch(need().world, team as never, query) : []),
   command: ({ cmd }) => applyCommand(need().world, cmd),
   hash: () => hashValue(need().world),
 };

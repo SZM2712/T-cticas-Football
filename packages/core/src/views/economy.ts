@@ -2,6 +2,7 @@
 // del técnico (búsqueda, lista corta y negociaciones). Solo lectura (regla 3). La directiva y la
 // afición se describen con palabras; los rasgos ocultos nunca salen como número (regla 6).
 
+import { playerKnowledge, type PlayerKnowledge } from "./compare";
 import type { Position } from "../config/attributes";
 import { askingPrice, wageDemand, windowEnd, windowOf } from "../economy/market";
 import { fanMood, pendingDebt, wageBill, wageRoom } from "../economy/finance";
@@ -125,6 +126,8 @@ export interface MarketPlayerRow {
   listed: boolean;
   transferRequest: boolean;
   shortlisted: boolean;
+  /** Qué sabe el club de él por sus ojeadores (null: sin informes; no se puede comparar). */
+  scouted: PlayerKnowledge["level"] | null;
 }
 
 export interface MarketFilter {
@@ -187,6 +190,7 @@ function row(world: World, p: Player, buyer: ClubId | null, shortlist: ReadonlyS
     listed: world.economy.listed[p.id] !== undefined,
     transferRequest: p.transferRequest !== undefined,
     shortlisted: shortlist.has(p.id),
+    scouted: buyer ? playerKnowledge(world, buyer, p.id)?.level ?? null : null,
   };
 }
 

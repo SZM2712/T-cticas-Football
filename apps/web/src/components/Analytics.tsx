@@ -1,14 +1,41 @@
 import type { AnalyticsTier, AnalyticsView } from "@tf/core";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { call } from "../client";
 import { dateOfDay, money } from "../format";
 import { act, useView } from "../hooks";
 import { useT } from "../i18n";
 import { useUi } from "../store";
-import { HBars, LineChart, Locked, MirrorBars, Scatter, Stat } from "./charts";
+import { HBars, LineChart, MirrorBars, Scatter, Stat } from "./charts";
+import { Compare } from "./Compare";
 
-const BOARDS = ["team", "players", "match", "economy", "sales", "admin"] as const;
+const BOARDS = ["team", "players", "compare", "match", "economy", "sales", "admin"] as const;
 type Board = (typeof BOARDS)[number];
+
+/** Tableros que estrenan contenido en cada nivel (para marcar las novedades al subir). */
+const NEW_AT: Record<AnalyticsTier, readonly Board[]> = {
+  basic: [],
+  standard: ["team", "players", "compare", "match", "economy", "sales", "admin"],
+  advanced: ["team", "players", "compare", "match", "economy", "sales", "admin"],
+  elite: ["team", "players", "compare", "economy", "sales", "admin"],
+};
+const SEEN_KEY = "tf.analyticsSeen";
+
+/** Último nivel que el usuario ya vio (por navegador; si no se puede leer, no hay novedades). */
+function readSeen(): number | null {
+  try {
+    const x = localStorage.getItem(SEEN_KEY);
+    return x === null ? null : Number(x);
+  } catch {
+    return null;
+  }
+}
+function writeSeen(rank: number): void {
+  try {
+    localStorage.setItem(SEEN_KEY, String(rank));
+  } catch {
+    // Sin almacenamiento: simplemente no se recuerdan las novedades vistas.
+  }
+}
 const LEVELS: AnalyticsTier[] = ["basic", "standard", "advanced", "elite"];
 const at = (t: AnalyticsTier, min: AnalyticsTier) => LEVELS.indexOf(t) >= LEVELS.indexOf(min);
 
@@ -19,10 +46,24 @@ export function Analytics() {
   const { t, locale } = useT();
   const team = useUi((s) => s.team);
   const v = useView("analytics", team ? { team } : null);
-  const [board, setBoard] = useState<Board>("team");
+  const board = useUi((s) => s.board) as Board;
+  const setBoard = (b: Board) => useUi.getState().set({ board: b });
   const [error, setError] = useState<string | null>(null);
+  const [opened, setOpened] = useState<Board[]>([]);
+  const rank = v ? LEVELS.indexOf(v.department.tier) : -1;
+  const [seen] = useState(readSeen);
+  // Novedades: si el nivel subió desde la última visita (mejora o club más grande).
+  const fresh = seen !== null && rank > seen ? LEVELS.slice(seen + 1, rank + 1).flatMap((x) => NEW_AT[x]) : [];
+  useEffect(() => {
+    if (rank >= 0) writeSeen(rank);
+  }, [rank]);
   if (!team) return <p>{t("match.noWatch")}</p>;
   if (!v) return null;
+  const isNew = (b: Board) => fresh.includes(b) && !opened.includes(b) && board !== b;
+  const open = (b: Board) => {
+    setBoard(b);
+    setOpened((o) => (o.includes(b) ? o : [...o, b]));
+  };
   const d = v.department;
   const upgrade = () => act(async () => {
     const r = await call("command", { cmd: { type: "upgradeAnalytics" } });
@@ -43,9 +84,15 @@ export function Analytics() {
         )}
         {error && <span className="error">{error}</span>}
       </div>
+      {fresh.length > 0 && <p className="news">{t("an.newTier", { tier: t(`anTier.${v.department.tier}`) })}</p>}
       <div className="subtabs">
-        {BOARDS.map((b) => <button key={b} className={board === b ? "active" : ""} onClick={() => setBoard(b)}>{t(`anBoard.${b}`)}</button>)}
+        {BOARDS.map((b) => (
+          <button key={b} className={board === b ? "active" : ""} onClick={() => open(b)}>
+            {t(`anBoard.${b}`)}{isNew(b) && <span className="new-dot" aria-label={t("an.new")} />}
+          </button>
+        ))}
       </div>
+      {board === "compare" && <Compare team={team} />}
       {board === "team" && <TeamBoard v={v} t={t} />}
       {board === "players" && <PlayersBoard v={v} t={t} locale={locale} />}
       {board === "match" && <MatchBoard v={v} t={t} locale={locale} />}
@@ -63,8 +110,6 @@ function positionTicks(teams: number): number[] {
   if (teams > 1) out.push(teams);
   return out;
 }
-
-const lock = (t: T, tier: AnalyticsTier, title: string) => <Locked title={t(title)} text={t("an.locked", { tier: t(`anTier.${tier}`) })} />;
 
 function TeamBoard({ v, t }: { v: AnalyticsView; t: T }) {
   const tier = v.department.tier;
@@ -89,19 +134,19 @@ function TeamBoard({ v, t }: { v: AnalyticsView; t: T }) {
         <MirrorBars title={t("an.goalsPerMatch")} labels={labels} up={ms.map((m) => m.gf)} down={ms.map((m) => m.ga)} upName={t("an.for")} downName={t("an.against")} tipLabel={tipLabel} />
         {at(tier, "standard")
           ? <LineChart title={t("an.positionByRound")} subtitle={t("an.topIsFirst")} labels={labels} invert min={1} max={Math.max(2, v.team.teams)} tickValues={positionTicks(v.team.teams)} series={[{ name: t("an.position"), color: "1", values: ms.map((m) => m.position) }]} tipLabel={tipLabel} format={(x) => `${Math.round(x)}º`} />
-          : lock(t, "standard", "an.positionByRound")}
+          : null}
         {at(tier, "standard")
           ? <LineChart title={t("an.pointsRace")} labels={labels} step series={[{ name: t("an.points"), color: "1", values: ms.map((m) => m.total) }]} tipLabel={tipLabel} />
-          : lock(t, "standard", "an.pointsRace")}
+          : null}
         {at(tier, "advanced")
           ? <LineChart title={t("an.xgPerMatch")} subtitle={t("an.xgHelp")} labels={labels} series={[{ name: t("an.xgFor"), color: "1", values: ms.map((m) => m.xgFor ?? null) }, { name: t("an.xgAgainst"), color: "2", values: ms.map((m) => m.xgAgainst ?? null) }]} tipLabel={tipLabel} format={(x) => x.toFixed(2)} />
-          : lock(t, "advanced", "an.xgPerMatch")}
+          : null}
         {v.team.comparison
           ? <HBars title={t("an.vsLeague")} subtitle={t("an.perMatch")} seriesName={v.club.name} refName={t("an.leagueAvg")} rows={v.team.comparison.filter((c) => c.metric !== "possession").map((c) => ({ label: t(`an.metric.${c.metric}`), value: c.club, ref: c.league }))} format={(x) => x.toFixed(2)} />
-          : lock(t, "standard", "an.vsLeague")}
+          : null}
         {at(tier, "advanced")
           ? <LineChart title={t("an.shotsPerMatch")} labels={labels} series={[{ name: t("an.for"), color: "1", values: ms.map((m) => m.shotsFor ?? null) }, { name: t("an.against"), color: "2", values: ms.map((m) => m.shotsAgainst ?? null) }]} tipLabel={tipLabel} />
-          : lock(t, "advanced", "an.shotsPerMatch")}
+          : null}
         {v.team.opponent ? (
           <div className="chart-card">
             <strong>{t("an.nextOpponent", { name: v.team.opponent.name })}</strong>
@@ -113,7 +158,7 @@ function TeamBoard({ v, t }: { v: AnalyticsView; t: T }) {
               {v.team.opponent.xgAgainst !== undefined && <Stat label={t("an.metric.xgAgainst")} value={v.team.opponent.xgAgainst.toFixed(2)} />}
             </div>
           </div>
-        ) : lock(t, "elite", "an.scoutReport")}
+        ) : null}
       </div>
     </>
   );
@@ -130,19 +175,19 @@ function PlayersBoard({ v, t, locale }: { v: AnalyticsView; t: T; locale: string
       <HBars title={t("an.goalsAssists")} rows={contributors.map((p) => ({ label: p.name, value: p.goals + p.assists }))} />
       {at(tier, "standard")
         ? <HBars title={t("an.per90")} subtitle={t("an.min270")} rows={per90} format={(x) => x.toFixed(2)} />
-        : lock(t, "standard", "an.per90")}
+        : null}
       {at(tier, "standard")
         ? <Scatter title={t("an.ratingVsMinutes")} xName={t("an.minutes")} yName={t("an.rating")} points={ps.filter((p) => p.rating !== null && p.rating !== undefined).map((p) => ({ x: p.minutes ?? 0, y: p.rating!, label: p.name }))} formatY={(y) => y.toFixed(1)} />
-        : lock(t, "standard", "an.ratingVsMinutes")}
+        : null}
       {at(tier, "standard")
         ? <Scatter title={t("an.ageVsLevel")} xName={t("squad.age")} yName={t("squad.level")} points={ps.map((p) => ({ x: p.age, y: p.level ?? 0, label: p.name }))} />
-        : lock(t, "standard", "an.ageVsLevel")}
+        : null}
       {at(tier, "advanced")
         ? <Scatter title={t("an.wageVsLevel")} subtitle={t("an.wageVsLevelHelp")} xName={t("squad.wage")} yName={t("squad.level")} points={ps.filter((p) => p.wage).map((p) => ({ x: p.wage!, y: p.level ?? 0, label: p.name }))} formatX={(x) => money(x, locale)} />
-        : lock(t, "advanced", "an.wageVsLevel")}
+        : null}
       {at(tier, "elite")
         ? <HBars title={t("an.squadValue")} rows={[...ps].filter((p) => p.value).sort((a, b) => b.value! - a.value!).slice(0, 12).map((p) => ({ label: p.name, value: p.value! }))} format={(x) => money(x, locale)} />
-        : lock(t, "elite", "an.squadValue")}
+        : null}
     </div>
   );
 }
@@ -182,7 +227,7 @@ function MatchBoard({ v, t, locale }: { v: AnalyticsView; t: T; locale: string }
             {row(t("an.onTarget"), m.onTarget)}
             {row("xG", m.xg, (x) => x.toFixed(2))}
           </div>
-        ) : lock(t, "standard", "an.matchStats")}
+        ) : null}
         {m.motm && <p>{t("an.motm", { name: m.motm })}</p>}
         {!m.xg && at(tier, "standard") && !at(tier, "advanced") && <p className="hint">{t("an.locked", { tier: t("anTier.advanced") })}</p>}
       </div>
@@ -215,16 +260,16 @@ function EconomyBoard({ v, t, locale }: { v: AnalyticsView; t: T; locale: string
         {e.projection && <Stat label={t("an.projection")} value={m(e.projection.balance)} note={dateOfDay(e.projection.day, locale)} tone={e.projection.balance < 0 ? "bad" : "ok"} />}
       </div>
       <div className="dash">
-        {e.wages ? <HBars title={t("an.topWages")} subtitle={t("an.perWeek")} rows={e.wages.map((w) => ({ label: w.name, value: w.wage }))} format={m} /> : lock(t, "standard", "an.topWages")}
+        {e.wages ? <HBars title={t("an.topWages")} subtitle={t("an.perWeek")} rows={e.wages.map((w) => ({ label: w.name, value: w.wage }))} format={m} /> : null}
         {at(tier, "advanced")
           ? (months.length
             ? <MirrorBars title={t("an.monthlyMoney")} labels={months.map((_, i) => mLabel(i))} up={months.map((x) => Math.max(0, x.income))} down={months.map((x) => Math.max(0, -(x.wages + x.operations)))} upName={t("an.incomeLabel")} downName={t("an.spendLabel")} />
             : <p className="hint">{t("an.noMonths")}</p>)
-          : lock(t, "advanced", "an.monthlyMoney")}
+          : null}
         {at(tier, "advanced") && months.length > 0 && (
           <LineChart title={t("an.netByMonth")} labels={months.map((_, i) => mLabel(i))} series={[{ name: t("an.net"), color: "1", values: months.map((x) => x.income + x.wages + x.operations + x.transfers + x.other) }]} format={(x) => money(x, locale)} refLine={{ value: 0, name: "0" }} />
         )}
-        {!e.projection && lock(t, "elite", "an.projection")}
+        {!e.projection && null}
       </div>
     </>
   );
@@ -244,9 +289,9 @@ function SalesBoard({ v, t, locale }: { v: AnalyticsView; t: T; locale: string }
         {s.kit && <Stat label={t("an.kit")} value={t(`an.kit.${s.kit}`)} />}
       </div>
       <div className="dash">
-        {s.byProduct ? (s.byProduct.length ? <HBars title={t("an.salesByProduct")} rows={s.byProduct.map((p) => ({ label: t(`product.${p.product}`), value: p.sales }))} format={m} /> : <p className="hint">{t("ui.none")}</p>) : lock(t, "standard", "an.salesByProduct")}
-        {s.sponsors ? (s.sponsors.length ? <HBars title={t("an.sponsors")} subtitle={t("an.perSeason")} rows={s.sponsors.map((x) => ({ label: `${t(`sponsorSlot.${x.slot}`)} (${x.untilSeason})`, value: x.perSeason }))} format={m} /> : <p className="hint">{t("ui.none")}</p>) : lock(t, "advanced", "an.sponsors")}
-        {!s.kit && at(tier, "advanced") && lock(t, "elite", "an.kit")}
+        {s.byProduct ? (s.byProduct.length ? <HBars title={t("an.salesByProduct")} rows={s.byProduct.map((p) => ({ label: t(`product.${p.product}`), value: p.sales }))} format={m} /> : <p className="hint">{t("ui.none")}</p>) : null}
+        {s.sponsors ? (s.sponsors.length ? <HBars title={t("an.sponsors")} subtitle={t("an.perSeason")} rows={s.sponsors.map((x) => ({ label: `${t(`sponsorSlot.${x.slot}`)} (${x.untilSeason})`, value: x.perSeason }))} format={m} /> : <p className="hint">{t("ui.none")}</p>) : null}
+        {!s.kit && at(tier, "advanced") && null}
       </div>
     </>
   );
@@ -268,9 +313,9 @@ function AdminBoard({ v, t, locale }: { v: AnalyticsView; t: T; locale: string }
               <table className="grid"><tbody>{a.expiring.map((x, i) => <tr key={i}><td className="left">{x.name}</td><td>{dateOfDay(x.expires, locale)}</td><td>{m(x.wage)}</td></tr>)}</tbody></table>
             ) : <p className="hint">{t("ui.none")}</p>}
           </div>
-        ) : lock(t, "standard", "an.expiring12")}
-        {a.commitments ? <HBars title={t("an.commitments")} subtitle={t("an.perYear")} rows={a.commitments.map((c) => ({ label: `${c.season}/${String(c.season + 1).slice(2)}`, value: c.amount }))} format={m} /> : lock(t, "advanced", "an.commitments")}
-        {a.ages ? <HBars title={t("an.ageProfile")} rows={a.ages.map((x) => ({ label: t(`an.age.${x.band}`), value: x.count }))} /> : lock(t, "elite", "an.ageProfile")}
+        ) : null}
+        {a.commitments ? <HBars title={t("an.commitments")} subtitle={t("an.perYear")} rows={a.commitments.map((c) => ({ label: `${c.season}/${String(c.season + 1).slice(2)}`, value: c.amount }))} format={m} /> : null}
+        {a.ages ? <HBars title={t("an.ageProfile")} rows={a.ages.map((x) => ({ label: t(`an.age.${x.band}`), value: x.count }))} /> : null}
       </div>
     </>
   );

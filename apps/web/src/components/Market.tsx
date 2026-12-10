@@ -5,6 +5,7 @@ import { dateOfDay, money } from "../format";
 import { act, useView } from "../hooks";
 import { useT } from "../i18n";
 import { useUi } from "../store";
+import { addToCompare } from "./Compare";
 
 type Cmd = Parameters<typeof call<"command">>[1]["cmd"];
 const ROLES = ["keyPlayer", "firstTeam", "rotation", "backup", "prospect"] as const;
@@ -149,6 +150,7 @@ function PlayerTable({ rows }: { rows: MarketPlayerRow[] }) {
                 <td>
                   <button title={t(p.shortlisted ? "market.unfollow" : "market.follow")} onClick={() => run({ type: "shortlist", player: p.id, add: !p.shortlisted })}>{p.shortlisted ? "★" : "☆"}</button>
                   <button onClick={() => setOffer(offer === p.id ? null : p.id)}>{t("market.makeOffer")}</button>
+                  <button title={t(p.scouted ? "cmp.compareThis" : "cmp.notScouted")} disabled={!p.scouted} onClick={() => { addToCompare(p.id); useUi.getState().set({ tab: "analytics", board: "compare" }); }}>⇄</button>
                 </td>
               </tr>
               {offer === p.id && <tr><td colSpan={10} className="left"><OfferForm p={p} onDone={() => setOffer(null)} /></td></tr>}

@@ -9,13 +9,14 @@ const W = 640;
 
 export interface Series {
   name: string;
-  color: "1" | "2" | "ref";
+  color: "1" | "2" | "3" | "4" | "ref";
   values: (number | null)[];
 }
 
 interface Tip {
   x: number;
-  y: number;
+  /** Píxeles, o un porcentaje de la altura ("40%") en gráficos que escalan. */
+  y: number | string;
   lines: string[];
 }
 
@@ -308,6 +309,155 @@ export function Stat({ label, value, note, tone }: { label: string; value: strin
 }
 
 /** Bloque bloqueado: lo que verías con un departamento mejor. */
-export function Locked({ title, text }: { title: string; text: string }) {
-  return <div className="chart-card locked"><span aria-hidden="true">🔒</span><div><strong>{title}</strong><br />{text}</div></div>;
+
+/** Eje del radar: valor en el centro (lo) y en el borde (hi); si lo > hi, menos es mejor. */
+export interface RadarAxis {
+  label: string;
+  lo: number;
+  hi: number;
+  format: (x: number) => string;
+}
+
+/** Parte un rótulo largo en líneas de ~16 caracteres. */
+function wrap(text: string, max = 16): string[] {
+  const out: string[] = [];
+  let line = "";
+  for (const w of text.split(" ")) {
+    if (line && (line + " " + w).length > max) {
+      out.push(line);
+      line = w;
+    } else line = line ? `${line} ${w}` : w;
+  }
+  if (line) out.push(line);
+  return out;
+}
+
+/**
+ * Radar de comparación (estilo informe de scouting): cada eje tiene su propia escala, del centro
+ * (percentil bajo de la referencia) al borde (percentil alto). Hasta 4 jugadores superpuestos.
+ */
+export function Radar({ title, subtitle, axes, series, extra }: {
+  title: string;
+  subtitle?: string;
+  axes: RadarAxis[];
+  series: { name: string; color: Series["color"]; values: (number | null)[]; note?: (number | undefined)[] }[];
+  /** Texto bajo cada valor en el tooltip (p. ej. percentil). */
+  extra?: (series: number, axis: number) => string | undefined;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const RW = 720;
+  const RH = 520;
+  const cx = RW / 2;
+  const cy = RH / 2 + 4;
+  const R = 160;
+  const n = axes.length;
+  const ang = (i: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const pos = (i: number, t: number) => [cx + Math.cos(ang(i)) * R * t, cy + Math.sin(ang(i)) * R * t] as const;
+  const frac = (a: RadarAxis, v: number) => Math.max(0, Math.min(1, (v - a.lo) / (a.hi - a.lo || 1)));
+  const radius = (a: RadarAxis, v: number | null) => (v === null ? 0.04 : 0.08 + 0.92 * frac(a, v));
+  const rings = [0.25, 0.5, 0.75, 1];
+  const tip: Tip | null = hover === null ? null : (() => {
+    const a = axes[hover]!;
+    const [x, y] = pos(hover, 1.05);
+    return {
+      x: (x / RW) * W,
+      y: `${Math.max(0, Math.min(85, (y / RH) * 100))}%`,
+      lines: [a.label, ...series.map((s, si) => {
+        const v = s.values[hover];
+        const e = extra?.(si, hover);
+        return `${s.name}: ${v === null || v === undefined ? "—" : a.format(v)}${e ? ` · ${e}` : ""}`;
+      })],
+    };
+  })();
+  return (
+    <ChartCard
+      wide
+      title={title}
+      {...(subtitle ? { subtitle } : {})}
+      legend={series.map((s) => ({ name: s.name, color: s.color }))}
+      table={{ head: ["", ...series.map((s) => s.name)], rows: axes.map((a, i) => [a.label, ...series.map((s) => (s.values[i] === null || s.values[i] === undefined ? "—" : a.format(s.values[i]!)))]) }}
+      tip={tip}
+    >
+      <svg className="chart radar" viewBox={`0 0 ${RW} ${RH}`} role="img" aria-label={title} onMouseLeave={() => setHover(null)}>
+        {rings.map((t) => (
+          <polygon key={t} className={`radar-ring${t === 1 ? " outer" : ""}`} points={axes.map((_, i) => pos(i, 0.08 + 0.92 * t).join(",")).join(" ")} />
+        ))}
+        {axes.map((a, i) => {
+          const [x, y] = pos(i, 1);
+          return (
+            <g key={i}>
+              <line className="grid-line" x1={cx} y1={cy} x2={x} y2={y} />
+              {[0.5, 1].map((t) => {
+                const [tx, ty] = pos(i, 0.08 + 0.92 * t);
+                return <text key={t} className="radar-tick" x={tx} y={ty - 3} textAnchor="middle">{a.format(a.lo + (a.hi - a.lo) * t)}</text>;
+              })}
+            </g>
+          );
+        })}
+        {series.map((s) => (
+          <g key={s.name} className={`radar-series s-${s.color}`}>
+            <polygon className="radar-area" points={axes.map((a, i) => pos(i, radius(a, s.values[i] ?? null)).join(",")).join(" ")} />
+            {axes.map((a, i) => {
+              const [x, y] = pos(i, radius(a, s.values[i] ?? null));
+              return <circle key={i} className={`dot s-${s.color}${hover === i ? " active" : ""}`} cx={x} cy={y} r={4} />;
+            })}
+          </g>
+        ))}
+        {axes.map((a, i) => {
+          const c = Math.cos(ang(i));
+          const [x, y] = pos(i, 1.13);
+          const anchor = c > 0.25 ? "start" : c < -0.25 ? "end" : "middle";
+          const lines = wrap(a.label);
+          const top = Math.sin(ang(i)) < -0.5 ? -(lines.length * 13 + 14) + 6 : Math.sin(ang(i)) > 0.5 ? 6 : -((lines.length * 13 + 14) / 2) + 6;
+          return (
+            <g key={i} className={hover === i ? "hovered" : ""}>
+              <text className="label" x={x} y={y + top} textAnchor={anchor}>
+                {lines.map((l, k) => <tspan key={k} x={x} dy={k ? 13 : 0}>{l}</tspan>)}
+              </text>
+              <text className="value" x={x} y={y + top + lines.length * 13 + 2} textAnchor={anchor}>
+                {series.map((s, si) => {
+                  const v = s.values[i];
+                  return (
+                    <tspan key={si}>
+                      {si > 0 ? "  " : ""}
+                      <tspan className={`radar-bullet s-${s.color}`}>●</tspan>
+                      {` ${v === null || v === undefined ? "—" : a.format(v)}`}
+                    </tspan>
+                  );
+                })}
+              </text>
+            </g>
+          );
+        })}
+        {axes.map((_, i) => {
+          const a0 = ang(i) - Math.PI / n;
+          const a1 = ang(i) + Math.PI / n;
+          const rr = R * 1.3;
+          return (
+            <path key={i} className="hit" d={`M${cx},${cy} L${cx + Math.cos(a0) * rr},${cy + Math.sin(a0) * rr} A${rr},${rr} 0 0 1 ${cx + Math.cos(a1) * rr},${cy + Math.sin(a1) * rr} Z`}
+              onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} />
+          );
+        })}
+      </svg>
+      {/* En pantallas estrechas: una fila por eje con barras en la misma escala. */}
+      <div className="radar-bars">
+        {axes.map((a, i) => (
+          <div key={i} className="radar-bar-row">
+            <div className="radar-bar-label">{a.label}</div>
+            {series.map((s, si) => {
+              const v = s.values[i];
+              const w = v === null || v === undefined ? 0 : Math.max(2, frac(a, v) * 100);
+              const e = extra?.(si, i);
+              return (
+                <div key={si} className="radar-bar">
+                  <span className="track"><span className={`fill s-${s.color}`} style={{ width: `${w}%` }} /></span>
+                  <span className="val">{v === null || v === undefined ? "—" : a.format(v)}{e ? <span className="hint"> · {e}</span> : null}</span>
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </ChartCard>
+  );
 }

@@ -412,6 +412,48 @@ export interface MatchResult {
   motm?: PlayerId;
 }
 
+/**
+ * Detalle de juego de un jugador (sumas). En el motor completo se cuenta jugada a jugada; en el
+ * rápido se estima a partir de sus atributos y del partido. `xg` va ×100 (entero).
+ */
+export interface PlayerDetail {
+  passes: number;
+  passesOk: number;
+  /** Pases que acaban en tiro (ocasiones creadas). */
+  keyPasses: number;
+  dribbles: number;
+  tackles: number;
+  interceptions: number;
+  shots: number;
+  onTarget: number;
+  xg: number;
+  /** Portero: paradas y goles encajados mientras jugaba. */
+  saves: number;
+  conceded: number;
+  crosses: number;
+  crossesOk: number;
+  aerialsWon: number;
+  aerialsLost: number;
+  fouls: number;
+  fouled: number;
+  clearances: number;
+  blocks: number;
+  // Físico (metros). HSR: carrera a más de 19,8 km/h; sprint: a más de 25,2 km/h.
+  distance: number;
+  hsrDistance: number;
+  hsrRuns: number;
+  sprints: number;
+  sprintDistance: number;
+  /** Velocidad máxima de cada partido (km/h ×10), sumada; `timed` partidos la aportan. */
+  topSpeed: number;
+  timed: number;
+  /** Sprints y su distancia por parte, solo en partidos completos (para medir el bajón). */
+  fullSprints1: number;
+  fullSprints2: number;
+  fullSprintDist1: number;
+  fullSprintDist2: number;
+}
+
 /** Estadísticas de un jugador en una competición. */
 export interface PlayerCompStats {
   team: TeamId;
@@ -424,6 +466,10 @@ export interface PlayerCompStats {
   red: number;
   /** Suma de valoraciones (media = ratingSum / apps). */
   ratingSum: number;
+  /** Detalle de juego acumulado (se añade con el primer partido que lo trae). */
+  detail?: PlayerDetail;
+  /** Porterías a cero (portero titular que juega al menos 60 minutos). */
+  cleanSheets?: number;
 }
 
 export interface Match {

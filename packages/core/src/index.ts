@@ -67,6 +67,7 @@ export * from "./views/career";
 export * from "./views/decisions";
 export * from "./views/economy";
 export * from "./views/analytics";
+export * from "./views/compare";
 export { marketValue } from "./player/value";
 export * from "./config/market";
 export * from "./config/economy";

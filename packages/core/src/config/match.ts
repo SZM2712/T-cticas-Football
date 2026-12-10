@@ -1,6 +1,8 @@
 // Diales del motor de partido (Fase 2). Cada constante documenta qué controla; son los
 // valores que ajusta la simulación de balance (`npm run sim`, docs/balance/fase2.md).
 
+import type { Position } from "./attributes";
+
 // ── Tiempo ──────────────────────────────────────────────────────────────────
 
 /** Segundos que consume cada tipo de acción [mín, máx]. */
@@ -211,3 +213,83 @@ export const CORNER_CROWD = {
 export const FREE_KICK_DIRECT = { shoot: 0.6, cross: 0.2, short: 0 } as const;
 /** Ventaja (logits) de un saque de banda largo al área frente a un centro normal. */
 export const LONG_THROW_BONUS = 0.05;
+
+// ── Detalle de juego estimado en el motor rápido ────────────────────────────
+
+/**
+ * Ritmos por 90 minutos de un jugador de nivel medio (12) en cada línea, para estimar el detalle
+ * de juego de los partidos del motor rápido. Calibrados contra el motor completo (mismo mundo,
+ * liga con motor completo frente a liga con motor rápido) para que comparar jugadores de ligas
+ * distintas sea justo.
+ */
+export const QUICK_DETAIL = {
+  GK: { passes: 24, keyPasses: 0.02, dribbles: 0, tackles: 0.01, interceptions: 0.35, shots: 0, crosses: 0, aerials: 0.6, fouls: 0.05, fouled: 0.1, clearances: 0.8, blocks: 0 },
+  DEF: { passes: 38, keyPasses: 0.35, dribbles: 0.5, tackles: 1.4, interceptions: 1.6, shots: 0.4, crosses: 0.6, aerials: 2.6, fouls: 1.1, fouled: 0.6, clearances: 2.4, blocks: 0.5 },
+  MID: { passes: 42, keyPasses: 1.0, dribbles: 1.0, tackles: 1.3, interceptions: 1.25, shots: 1.0, crosses: 1.0, aerials: 1.4, fouls: 1.2, fouled: 1.2, clearances: 0.6, blocks: 0.25 },
+  FWD: { passes: 22, keyPasses: 1.0, dribbles: 1.5, tackles: 0.6, interceptions: 1.7, shots: 2.4, crosses: 1.1, aerials: 2.2, fouls: 0.9, fouled: 1.4, clearances: 0.3, blocks: 0.1 },
+} as const;
+/** Multiplicador de centros de los puestos de banda (laterales, carrileros y extremos). */
+export const QUICK_WIDE_CROSSES = 2.2;
+/** Acierto en el pase de un jugador de nivel 12 y cuánto cambia por punto de pase. */
+export const QUICK_PASS_OK = { base: 0.8, perPoint: 0.015, min: 0.55, max: 0.95 } as const;
+/** Centros que llegan a un compañero (base y por punto de centro). */
+export const QUICK_CROSS_OK = { base: 0.27, perPoint: 0.012 } as const;
+/** Duelos aéreos ganados: base y por punto de juego aéreo (cabeza + salto). */
+export const QUICK_AERIAL_WON = { base: 0.5, perPoint: 0.025 } as const;
+/** Tiros a puerta: proporción base y cuánto cambia por punto de definición. */
+export const QUICK_ON_TARGET = { base: 0.34, perPoint: 0.015 } as const;
+/** xG medio por tiro de un delantero de nivel 12. */
+export const QUICK_XG_PER_SHOT = 0.11;
+/** Paradas que hace un portero por cada gol esperado del rival (calibrado con el motor completo). */
+export const QUICK_SAVES_PER_XG = 2.1;
+
+// ── Rendimiento físico (los dos motores) ────────────────────────────────────
+
+/**
+ * Metros por 90 minutos de un jugador medio (12) en cada puesto: distancia total, a alta
+ * intensidad (HSR, >19,8 km/h) y en sprint (>25,2 km/h). Referencia: datos de seguimiento de
+ * las grandes ligas (un centrocampista recorre unos 11,5 km; un central, unos 10). Algo por encima porque el jugador
+ * medio del mundo generado está por debajo de 12.
+ */
+export const PHYSICAL_BASE: Record<Position, { distance: number; hsr: number; sprint: number }> = {
+  GK: { distance: 5700, hsr: 60, sprint: 5 },
+  CB: { distance: 10500, hsr: 480, sprint: 160 },
+  LB: { distance: 11250, hsr: 900, sprint: 340 },
+  RB: { distance: 11250, hsr: 900, sprint: 340 },
+  DM: { distance: 11750, hsr: 620, sprint: 160 },
+  CM: { distance: 12100, hsr: 720, sprint: 200 },
+  LM: { distance: 11650, hsr: 950, sprint: 380 },
+  RM: { distance: 11650, hsr: 950, sprint: 380 },
+  AM: { distance: 11650, hsr: 780, sprint: 260 },
+  LW: { distance: 11250, hsr: 1000, sprint: 420 },
+  RW: { distance: 11250, hsr: 1000, sprint: 420 },
+  ST: { distance: 10700, hsr: 850, sprint: 330 },
+};
+/** Cuánto cambia cada medida por punto de atributo respecto a 12 (proporción). */
+export const PHYSICAL_K = {
+  distance: { workRate: 0.012, stamina: 0.01, naturalFitness: 0.004 },
+  hsr: { pace: 0.03, workRate: 0.015 },
+  sprint: { pace: 0.05, workRate: 0.01 },
+} as const;
+/** Efecto de la táctica (presión y ritmo, 0..1, centrados en 0,5) sobre distancia y alta intensidad. */
+export const PHYSICAL_TACTIC = { distance: 0.06, hsr: 0.12 } as const;
+/** Metros medios de cada carrera a alta intensidad y de cada sprint. */
+export const HSR_RUN_M = 17;
+export const SPRINT_RUN_M = 24;
+/** Velocidad máxima (km/h) = base + k × velocidad + k × agilidad, con ruido ± noise. */
+export const TOP_SPEED = { base: 24, pace: 0.35, agility: 0.15, noise: 0.6, gk: -3 } as const;
+/** Bajón de sprints de la 1.ª a la 2.ª parte: base, por punto de resistencia y de forma natural, y ruido. */
+export const SECOND_HALF_DROP = { base: 0.12, stamina: 0.012, naturalFitness: 0.006, noise: 0.08 } as const;
+/**
+ * Duelos aéreos por 90 minutos que no salen de centros (balones largos, saques de puerta y de
+ * banda) en cada puesto; el motor solo juega los centros, así que estos se añaden en los dos
+ * motores. Referencia: un central disputa unos 5 por partido, un delantero centro unos 6.
+ */
+export const AERIAL_DUELS: Record<Position, number> = {
+  GK: 0.3, CB: 3.4, LB: 1.6, RB: 1.6, DM: 2.2, CM: 1.6, LM: 1.2, RM: 1.2, AM: 1.2, LW: 1.0, RW: 1.0, ST: 4.2,
+};
+/** Duelos aéreos ganados: base y por punto de juego aéreo sobre 12 (y entre qué límites). */
+export const AERIAL_WIN = { base: 0.5, perPoint: 0.03, min: 0.15, max: 0.85 } as const;
+
+/** Minutos para contar un partido como completo al medir el bajón entre partes. */
+export const FULL_MATCH_MINUTES = 85;

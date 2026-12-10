@@ -3,7 +3,7 @@
 // observaciones ruidosas y sesgadas. Dos ojeadores discrepan de forma natural y explicable.
 
 import {
-  SCOUT_EXTRA_PER_MONTH, SCOUT_MAX_BELIEFS, SCOUT_MIN_SD, SCOUT_OBS_SD, SCOUT_PRIOR_VAR, SCOUT_SKILL_K,
+  SCOUT_EXTRA_PER_MONTH, SCOUT_MAX_BELIEFS, SCOUT_MIN_SD, SCOUT_OBS_SD, SCOUT_PRIOR_VAR, SCOUT_SHORTLIST_PER_MONTH, SCOUT_SKILL_K,
 } from "../config/development";
 import { PHYSICAL, TECHNICAL } from "../config/attributes";
 import { currentAbility } from "../player/ability";
@@ -56,6 +56,16 @@ export function observe(world: World, s: Staff, p: Player, day: GameDay, rng: Rn
   return b;
 }
 
+/** Jugadores que siguen los técnicos de un club (sus listas, en orden). */
+function followedBy(world: World, club: string): string[] {
+  const out: string[] = [];
+  for (const mid of Object.keys(world.managers).sort()) {
+    if (world.managers[mid]!.clubId !== club) continue;
+    for (const id of world.economy.shortlists[mid as never] ?? []) if (!out.includes(id)) out.push(id);
+  }
+  return out;
+}
+
 /** Trabajo mensual de los ojeadores de los clubes: su plantilla y algunos jugadores de su liga. */
 export function monthlyScouting(world: World, day: GameDay): void {
   const { y, m } = dateOf(day);
@@ -68,6 +78,16 @@ export function monthlyScouting(world: World, day: GameDay): void {
     for (const id of club.squad) {
       const p = world.players[id];
       if (p && !p.retired) observe(world, s, p, day, rng, true);
+    }
+    // Lista de seguimiento de los técnicos del club: sus ojeadores van a verlos (stream propio,
+    // así no cambian las demás observaciones del mes).
+    const followed = followedBy(world, club.id);
+    if (followed.length) {
+      const srng = rng.fork("shortlist");
+      for (const id of followed.slice(0, SCOUT_SHORTLIST_PER_MONTH)) {
+        const p = world.players[id];
+        if (p && !p.retired && p.clubId !== club.id) observe(world, s, p, day, srng, false);
+      }
     }
     const league = club.leagueId ? world.leagues[club.leagueId] : undefined;
     if (league) {

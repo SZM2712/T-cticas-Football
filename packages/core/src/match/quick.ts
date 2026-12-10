@@ -9,6 +9,7 @@ import type { Rng } from "../rng/rng";
 import type { Match, World } from "../types/domain";
 import { isNationalTeamId, type TeamId } from "../types/ids";
 import { abilityAt, isInjured, pickLineup, type Lineup } from "./lineup";
+import { quickDetail } from "./stats";
 import { aiTactics, teamStyle } from "./tactics";
 import type { MatchEvent, MatchReport, PlayerLine, Side, TeamStats } from "./types";
 
@@ -114,6 +115,13 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
   }
   events.sort((a, b) => a.t - b.t || a.side - b.side);
   const players: PlayerLine[] = [];
+  // Stream propio: estimar el detalle no cambia el marcador ni los goleadores.
+  const drng = rng.fork("detail");
+  const lambdas = [lh, la];
+  const tactics: MatchReport["tactics"] = [
+    aiTactics(m.home, lineups[0].formation, lineups[0].level, lineups[1].level, !m.neutral),
+    aiTactics(m.away, lineups[1].formation, lineups[1].level, lineups[0].level, false),
+  ];
   lineups.forEach((l: Lineup, side) => {
     for (const p of l.xi) {
       const gl = goals[side]!.get(p.id) ?? 0;
@@ -123,6 +131,7 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
         id: p.id, side: side as Side, started: true, minutes: extraTime ? 120 : 90,
         rating: Math.round(Math.min(10, 6.5 + gl + 0.5 * as + (diff > 0 ? 0.3 : diff < 0 ? -0.3 : 0)) * 10) / 10,
         goals: gl, assists: as, yellow: 0, red: false, condition: 0.75,
+        detail: quickDetail(drng, p, extraTime ? 120 : 90, gl, as, score[1 - side]!, lambdas[1 - side]!, (tactics[side]!.pressing + tactics[side]!.tempo) / 2),
       });
     }
   });
@@ -134,10 +143,7 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
     stats: [emptyStats(), emptyStats()],
     players,
     lineups: [lineups[0].xi.map((p) => p.id), lineups[1].xi.map((p) => p.id)],
-    tactics: [
-      aiTactics(m.home, lineups[0].formation, lineups[0].level, lineups[1].level, !m.neutral),
-      aiTactics(m.away, lineups[1].formation, lineups[1].level, lineups[0].level, false),
-    ],
+    tactics,
     instructions: [],
   };
   if (pens) report.pens = pens;

@@ -252,6 +252,15 @@ export const SCOUT_MIN_SD = 0.6;
 /** Jugadores ajenos que observa cada ojeador al mes y máximo de fichas guardadas. */
 export const SCOUT_EXTRA_PER_MONTH = 6;
 export const SCOUT_MAX_BELIEFS = 160;
+/** Jugadores de la lista de seguimiento del técnico que cada ojeador de su club observa al mes. */
+export const SCOUT_SHORTLIST_PER_MONTH = 10;
+/**
+ * Error relativo de las estadísticas que da un ojeador (desviación típica con un solo informe):
+ * baja con su capacidad de juzgar el nivel (por punto sobre 10) y con la raíz de sus informes.
+ */
+export const SCOUT_STAT_ERROR = { base: 0.25, perPoint: 0.015, min: 0.06, max: 0.4 } as const;
+/** Umbrales del error relativo para describir la información como alta o media (si no, baja). */
+export const SCOUT_INFO_LEVELS = { high: 0.06, medium: 0.13 } as const;
 
 // ── Retirada anticipada (lesión, motivos personales, edad) ──────────────────
 

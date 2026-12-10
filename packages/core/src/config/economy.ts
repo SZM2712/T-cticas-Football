@@ -284,3 +284,11 @@ export const ANALYTICS_UPGRADE = {
   advanced: { cost: 2.5, days: 42 },
   elite: { cost: 8, days: 70 },
 } as const;
+/** Jugadores que se pueden comparar a la vez según el nivel del departamento de análisis. */
+export const COMPARE_MAX = { basic: 2, standard: 3, advanced: 4, elite: 4 } as const;
+/** Minutos mínimos en la temporada para entrar en la referencia de las escalas del comparador. */
+export const COMPARE_MIN_MINUTES = 450;
+/** Percentiles que marcan el centro y el borde de cada eje del radar (estilo informe de scouting). */
+export const COMPARE_RANGE = { lo: 0.05, hi: 0.95 } as const;
+/** Resultados del buscador de jugadores del comparador. */
+export const COMPARE_SEARCH_LIMIT = 12;
