@@ -1264,6 +1264,10 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - **Peso de los propietarios**: presentes, con consecuencias. Un cambio de dueño cambia directiva, presupuesto y objetivos, y los dueños hablan en la prensa. Si compran tu club, fijan objetivos nuevos y te dan margen; si no cumples, pueden traer a su técnico, siempre con aviso antes.
 - **Afición con memoria**: quiere al dueño que invierte y gana. Protesta contra el que carga deuda, sube entradas o vende estrellas, lo recuerda durante años y eso pesa en el clima del club.
 - **Leyendas**: un exjugador histórico (`formerPlayers`) puede volver ya en la 6B como presidente (elecciones en clubes de socios) y como técnico de otros clubes. Su carácter de jugador marca cómo dirige.
+  - **Ventaja por su nombre**: en los clubes donde fue ídolo (y, menos, en los de su país) entra antes en las listas de candidatos y la afición lo recibe bien.
+  - **Pero se le juzga como jugador**: la directiva lo contrata por lo que fue, no por lo que sabe entrenar. Su capacidad real como técnico es un rasgo oculto que no tiene que ver con su nivel de jugador. Si no da la talla, la paciencia inicial se acaba y sale pronto. Si sí, se queda años.
+- **Precio de entradas y abonos**: lo decide el dueño o el presidente, nunca el técnico. Subirlo da dinero y enfada a la afición, sobre todo a los ultras y a los socios; la afición lo recuerda.
+- **Estadio fuera de su sitio**: un estadio nuevo puede estar en otro barrio o en otra ciudad. La reacción de la afición depende de lo lejos y de adónde: un estadio mejor y bien comunicado en la misma ciudad puede alegrarla; irse lejos o a otra ciudad la enfada y pesa durante años. Puede ganar aficionados en la zona nueva y perder los del barrio de siempre.
 
 **1. Instalaciones (estado v9)**
 - `world.infra[clubId]`: una ficha por instalación, con:
@@ -1295,7 +1299,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - El técnico humano solo fija prioridades; el club decide qué construye y cuándo. La IA decide igual: según la identidad de su directiva, sus finanzas y sus huecos.
 - Solo se aprueba una obra cuya proyección recupera el coste: en dinero (aforo, tienda, palcos) o en rendimiento deportivo (lesiones evitadas, valor de los canteranos, desarrollo), que la directiva valora como un fichaje.
 - La ejecución puede fallar, con azar de su propio stream: retrasos, sobrecostes y una demanda real distinta de la proyectada. Cada desvío queda registrado con su causa.
-- Estadio: ampliación por fases, estadio nuevo (con estadio compartido o alquilado mientras dura la obra) o estadio municipal, con la ciudad como socia.
+- Estadio: ampliación por fases, estadio nuevo (en el mismo sitio, en otro barrio o en otra ciudad, con estadio compartido o alquilado mientras dura la obra) o estadio municipal, con la ciudad como socia. Mudarse mueve aficionados: se ganan en la zona nueva y se pierden en la de siempre.
 
 **4. Retornos: se pagan salvo que todo vaya mal**
 - Horizontes:
@@ -1325,6 +1329,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
   - en un club de socios, **elecciones** periódicas.
 - **Si compran tu club**: objetivos nuevos con margen para demostrar. Si no cumples, el dueño puede traer a su técnico, siempre avisando antes. Los dueños hablan en la prensa.
 - **Afición**: quiere al dueño que invierte y gana, y protesta contra el que endeuda, sube entradas o vende estrellas. Lo recuerda años y pesa en el clima del club.
+- **Precio de entradas y abonos**: lo fija el dueño o el presidente; con un humano en ese cargo (Fase 9) lo decide él.
 - **Leyendas**: un exjugador histórico (`formerPlayers`, 6A) puede presentarse a presidente en un club de socios y volver como técnico de otro club. Su carácter de jugador marca cómo dirige.
 
 **7. Memoria y consecuencias (regla 5)**
@@ -1345,6 +1350,7 @@ El negocio del club (§11.7: productos, tiendas, equipación y patrocinio) ya ll
 - Sin saturación: como mucho el 25 % de los clubes con una instalación al nivel máximo al cabo de 20 temporadas.
 - Entre 1 y 6 compras de clubes por temporada en el mundo. Ningún club recibe del propietario más del doble de sus ingresos en 5 años.
 - Ninguna competición europea con dos clubes del mismo dueño. Las reglas de propiedad de cada país se cumplen siempre.
+- Leyendas en el banquillo: su paso por el banquillo varía; las que no dan la talla salen antes que la media de técnicos. El rendimiento de una leyenda como técnico no depende de su nivel como jugador (correlación ≈ 0).
 - Siguen en verde los 17 criterios de la 6A (`sim:economy`) y los de desarrollo (`sim --dev`).
 - Determinismo: el hash del mundo de referencia cambia (instalaciones y propietarios generados) y se explica en `world.test.ts`.
 
