@@ -1224,7 +1224,11 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
   - el ganador gana reputación, moral y el recuerdo `awardWon`;
   - se emite el evento `award.won` y llega correo de nominación, premio o premio al técnico;
   - un finalista del podio con ego alto que no gana se siente desairado: recuerdo `awardSnub` y aviso.
-- **Motor rápido**: el reparto de goles se corrigió para que el máximo goleador marque alrededor de un tercio de los goles de su equipo (antes acaparaba hasta 50–67 por temporada). Además, cada gol tiene un tipo según los atributos del goleador.
+- **Motor rápido calibrado con datos reales** (`QUICK_SCORE_WEIGHT`, `QUICK_SCORE_FINISHING`, `QUICK_PENALTY_GOAL_SHARE`).
+  - Referencia: en las 5 grandes ligas, de 2010-11 a 2025-26, el máximo goleador marcó una mediana de 28 goles (P10 21, P90 36), y solo 6 de 80 llegaron a 40. La Bota de Oro se ganó con una mediana de 36 en 2010-26 y de 31 en 2000-09.
+  - Resultado del motor en 8 mundos: mediana 27,5 (P10 24, P90 34), y Bota de Oro con mediana 34 (de 29 a 40).
+  - El 10 % de los goles son de penalti (real: 7,9 % en la Premier 2023-24 y 13,5 % en LaLiga 2019-21) y los marca el lanzador designado o el mejor del once.
+  - Cada gol de jugada tiene un tipo según los atributos del goleador.
 
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.

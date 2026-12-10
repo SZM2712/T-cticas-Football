@@ -4,7 +4,7 @@
 
 import { matchSeedPath } from "../world/rng";
 import { POSITION_LINE, type Position } from "../config/attributes";
-import { QUICK } from "../config/match";
+import { QUICK, QUICK_PENALTY_GOAL_SHARE, QUICK_SCORE_FINISHING, QUICK_SCORE_WEIGHT } from "../config/match";
 import type { Rng } from "../rng/rng";
 import type { Match, Player, World } from "../types/domain";
 import { isNationalTeamId, type TeamId } from "../types/ids";
@@ -59,7 +59,6 @@ function strengthDiff(world: World, home: TeamId, away: TeamId, ratings: Map<str
  * estrella de un equipo marque en torno a un tercio de sus goles, como en las grandes ligas
  * (antes, con definición^1,5 y 5 para el delantero, se llevaba la mitad y salían Botas de Oro de 50).
  */
-const SCORE_WEIGHT: Record<string, number> = { ST: 4, LW: 3.2, RW: 3.2, AM: 2.6, LM: 1.5, RM: 1.5, CM: 1.1, DM: 0.5, CB: 0.55, LB: 0.4, RB: 0.4, GK: 0 };
 /** Tipo de gol en el motor rápido (peso base × atributo/12); el resto, jugada. */
 const QUICK_GOAL_KIND = { header: 0.18, longShot: 0.1, freeKick: 0.035 } as const;
 
@@ -111,15 +110,26 @@ export function quickMatch(world: World, m: Match, rng: Rng, ratings: Map<string
   const lineups = [lineupOf(m.home), lineupOf(m.away)] as const;
   const events: MatchEvent[] = [];
   const krng = rng.fork("goalKind");
+  // Penaltis: una parte de los goles son de penalti y los marca el lanzador designado (o el mejor del once).
+  const prng = rng.fork("penalty");
+  const takerOf = (team: TeamId, xi: Player[]): Player | undefined => {
+    for (const id of world.tactics[team]?.setPieces?.penaltyTakers ?? []) {
+      const p = xi.find((x) => x.id === id);
+      if (p) return p;
+    }
+    return xi.filter((p) => p.position !== "GK").sort((a, b) => b.technical.penalties - a.technical.penalties || a.id.localeCompare(b.id))[0];
+  };
   const goals: Map<string, number>[] = [new Map(), new Map()];
   const assists: Map<string, number>[] = [new Map(), new Map()];
   for (const side of [0, 1] as Side[]) {
     const xi = lineups[side].xi;
     if (!xi.length) continue;
+    const taker = takerOf(side === 0 ? m.home : m.away, xi);
     for (let g = 0; g < score[side]; g++) {
       const minute = rng.int(1, extraTime ? 120 : 90);
-      const scorer = rng.weighted(xi, (p) => (SCORE_WEIGHT[p.position] ?? 1) * (p.technical.finishing / 10));
-      const ev: MatchEvent = { t: (minute - 1) * 60 + 30, minute, added: 0, side, type: "goal", player: scorer.id, detail: goalKind(krng, scorer) };
+      const penalty = taker !== undefined && prng.chance(QUICK_PENALTY_GOAL_SHARE);
+      const scorer = penalty ? taker : rng.weighted(xi, (p) => QUICK_SCORE_WEIGHT[p.position] * (QUICK_SCORE_FINISHING.base + p.technical.finishing * QUICK_SCORE_FINISHING.perPoint));
+      const ev: MatchEvent = { t: (minute - 1) * 60 + 30, minute, added: 0, side, type: "goal", player: scorer.id, detail: penalty ? "penalty" : goalKind(krng, scorer) };
       goals[side]!.set(scorer.id, (goals[side]!.get(scorer.id) ?? 0) + 1);
       if (rng.chance(0.72)) {
         const assist = rng.weighted(xi, (p) => (p === scorer || p.position === "GK" ? 0 : (p.technical.shortPassing + p.mental.vision + p.technical.crossing) / 30));

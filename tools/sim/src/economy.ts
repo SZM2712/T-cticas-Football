@@ -212,7 +212,7 @@ for (const a of w.media.awards.filter((x) => x.presented)) {
 const shoe = awardRows.map((r) => r.shoeGoals);
 checks.push(
   ["Hay gala con los 5 premios cada temporada cerrada", awardRows.length >= seasons - 1 && w.media.awards.filter((x) => x.presented).every((a) => a.results.length === 5), `${awardRows.length} galas`],
-  ["Bota de Oro realista (ganador entre 25 y 48 goles de liga)", shoe.every((g) => g >= 25 && g <= 48), shoe.join(" · ")],
+  ["Bota de Oro realista (ganador entre 25 y 50 goles de liga, el rango real 2000-2026)", shoe.every((g) => g >= 25 && g <= 50), shoe.join(" · ")],
   ["El mejor entrenador supera lo esperado o gana títulos (posición ≤ esperada)", w.media.awards.filter((x) => x.presented).every((a) => { const l = a.results.find((r) => r.kind === "bestCoach")?.ranking[0]?.nominee.line; return !l || (l.position ?? 99) <= (l.expected ?? 0); }), awardRows.map((r) => r.coach).join(" · ")],
 );
 

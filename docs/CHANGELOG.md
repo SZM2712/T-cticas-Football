@@ -41,7 +41,7 @@
 - `world.economy` con SAVE_VERSION 7 y migración v6 → v7.
 - El hash del mundo de referencia cambia solo por los bloques vacíos de la economía (`population`, `climate`, `analytics`) y por `media.awards`; cada cambio está explicado en `world.test.ts`.
 - Detalle de juego por jugador (`PlayerDetail`) en el motor completo (contado) y en el rápido (estimado y calibrado), con streams de RNG propios (`physical`, `detail`, `goalKind`).
-- Motor rápido: el máximo goleador marca alrededor de un tercio de los goles de su equipo (antes, hasta 50–67 goles por temporada).
+- Motor rápido calibrado con datos reales de goleadores. Fuentes: las 5 grandes ligas de 2010-11 a 2025-26 y la Bota de Oro desde 2000. El máximo goleador de cada liga marca una mediana de 27,5 goles (real: 28). La Bota de Oro se gana con unos 34 (real: 31–36). Los 40 goles son raros, como en la realidad (antes, varios por temporada y hasta 51). El 10 % de los goles son penaltis y los marca el lanzador designado.
 - Vistas `analyticsView`, `compareView`, `playerSearch` y `awardsView`.
 - Vistas de solo lectura `clubEconomyView`, `marketView`, `careerView` y `decisionsView`, con un test que comprueba que no cambian el mundo.
 - Reproducción de escenarios (`runScenario`) y simulación de balance `npm run sim:economy` (con `--scenario=archivo.json`). Informe en `docs/balance/fase6.md`.

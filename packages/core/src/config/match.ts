@@ -293,3 +293,20 @@ export const AERIAL_WIN = { base: 0.5, perPoint: 0.03, min: 0.15, max: 0.85 } as
 
 /** Minutos para contar un partido como completo al medir el bajón entre partes. */
 export const FULL_MATCH_MINUTES = 85;
+
+/**
+ * Motor rápido: peso de cada posición natural para marcar los goles del equipo (los de jugada; los
+ * penaltis van al lanzador, QUICK_PENALTY_GOAL_SHARE). Calibrado con datos reales de las 5 grandes
+ * ligas 2010-11 a 2025-26 (80 temporadas): el máximo goleador de cada liga marca una mediana de 28
+ * goles (P10 21, P90 36) y solo 6 de 80 llegaron a 40 (Messi, Cristiano, Suárez, Lewandowski). La Bota
+ * de Oro se ganó con una mediana de 36 goles en 2010-26 y de 31 en 2000-09. Con estos pesos, en 8
+ * mundos: mediana 27,5 (P10 24, P90 34) y Bota de Oro con mediana 34 (de 29 a 40).
+ */
+export const QUICK_SCORE_WEIGHT: Record<Position, number> = { ST: 3.6, LW: 2.6, RW: 2.6, AM: 2.2, LM: 1.6, RM: 1.6, CM: 1.1, DM: 0.5, CB: 0.6, LB: 0.4, RB: 0.4, GK: 0 };
+/** Cuánto pesa el remate en la elección del goleador: base + remate × perPoint (remate 10 → 0,9; 18 → 1,46). */
+export const QUICK_SCORE_FINISHING = { base: 0.2, perPoint: 0.07 } as const;
+/**
+ * Motor rápido: parte de los goles que son de penalti y marca el lanzador designado. Real: 7,9 % en la
+ * Premier League 2023-24 (The Analyst/Opta) y más del 13,5 % en LaLiga 2019-21 (Driblab).
+ */
+export const QUICK_PENALTY_GOAL_SHARE = 0.1;
