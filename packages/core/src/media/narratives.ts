@@ -142,6 +142,12 @@ export function readEvents(world: World, day: GameDay): void {
         if (world.dressing[club]) feedNarrative(world, day, "hypocrisy", club, { kind: "manager", id: d.manager as ManagerId }, fact);
         break;
       }
+      case "club.climateCrisis":
+        if (world.dressing[d.club as ClubId]) feedNarrative(world, day, "clubCrisis", d.club as ClubId, { kind: "club", id: d.club as ClubId }, fact);
+        break;
+      case "fans.protest":
+        if (world.dressing[d.club as ClubId]) feedNarrative(world, day, "fanProtest", d.club as ClubId, { kind: "club", id: d.club as ClubId }, fact);
+        break;
       case "market.interest":
         if (pclub && pid) feedNarrative(world, day, "transferRumour", pclub, player(pid), fact);
         break;

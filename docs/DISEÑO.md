@@ -1153,7 +1153,7 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 
 **Tiene que haber crisis, y hay que saber por qué.**
 - Una parte de los gastos de funcionamiento es **fija**: depende de la estructura de costes del club, que se ajusta despacio (un 30 % por temporada) hacia sus ingresos. Si los ingresos caen de golpe (descenso, afición descontenta), los costes siguen ahí y el club pierde dinero.
-- Cada club del juego tiene un **perfil de gasto** estable: prudente (25 %), normal (60 %) o temerario (15 %). El temerario tiene más presupuesto de fichajes y tolera más masa salarial.
+- Cada club del juego tiene un **perfil de gasto** estable: prudente (25 %), normal (55 %) o temerario (20 %). El temerario tiene mucho más presupuesto de fichajes (×2,4) y tolera bastante más masa salarial (+30 puntos), así que es el perfil que más crisis provoca (decisión del usuario: «que sea temerario»).
 - Un club está en **crisis** si no puede pagar (atrasos) o si está casi en el tope de deuda. Entonces llegan ventas forzadas, el mercado congelado y, a veces, una inyección de capital.
 - **Diagnóstico**: al entrar en crisis se calcula cuánto del agujero explica cada causa (salarios por encima de lo normal, ingresos caídos con los costes de antes, fichajes netos del último año, intereses, afición o margen estrecho). Se guarda la principal y se emite el evento `club.crisis`, con la causa y el perfil, para la prensa y para `npm run sim:economy`.
 
@@ -1162,6 +1162,20 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 - Los canteranos siempre cubren los huecos. Los canteranos de más solo llegan si faltan jugadores: los nuevos (regens) reponen a los que se retiran.
 - La bolsa de agentes libres tiene un tope de 1,5 por club de liga. Lo que sobra (primero los mayores y peores) deja el fútbol profesional. Lo mismo le pasa a quien pasa una temporada entera sin club con 24 años o más.
 - Con el cupo de élite por promoción, el número de cracks se mantiene estable.
+
+**Crisis del club que no son de dinero: resultados, afición y estrellas.**
+- Cada semana se mide la presión de cuatro frentes, de 0 a 1:
+  - **resultados**: puestos por debajo de lo esperado y derrotas recientes;
+  - **afición**: su ánimo, que cae con los malos resultados y al compararse con lo esperado, y vuelve poco a poco a lo normal;
+  - **estrellas**: cuántas de las 5 mejores están descontentas (pidieron salir, moral muy baja o están a la venta);
+  - **dinero**: tensión de caja o crisis económica.
+- **Niveles**: calma, tensión o crisis. Hay crisis si la presión total es alta, o si un frente es grave y otro serio. Para salir, la presión tiene que bajar con margen, para que no oscile.
+- **Consecuencias**:
+  - La afición muy enfadada **protesta** (como mucho cada 6 semanas): pitadas, pancartas, ultras más calientes, prensa y correo.
+  - En tu club en crisis: baja la moral de la plantilla, a las estrellas ambiciosas les pica quedarse y la directiva pierde confianza cada semana.
+  - En un club del juego en crisis, una estrella ambiciosa puede pedir salir (y queda a la venta), y su directiva despide antes.
+- Todo deja huella: eventos `club.climateCrisis`, `club.climateCalm` y `fans.protest`, narrativas de prensa con preguntas propias, correo y una decisión en el centro de decisiones.
+- **Balance** (`npm run sim:economy`): unas 11 crisis de club por temporada (menos del 15 % de los clubes de liga) y entre 4 y 14 protestas.
 
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.

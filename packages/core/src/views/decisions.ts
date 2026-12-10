@@ -8,7 +8,7 @@ import { displayName } from "./player";
 
 export type DecisionKind =
   | "boardUltimatum" | "boardWarning" | "jobOffer" | "offerReceived" | "clubCountered" | "playerCountered" | "pressConference"
-  | "caseAllegations" | "caseAppeal" | "commitmentAtRisk" | "transferRequest" | "contractExpiring" | "sponsorOffers" | "noClub";
+  | "caseAllegations" | "caseAppeal" | "commitmentAtRisk" | "transferRequest" | "contractExpiring" | "sponsorOffers" | "noClub" | "clubCrisis";
 
 export interface DecisionItem {
   kind: DecisionKind;
@@ -56,6 +56,8 @@ export function decisionsView(world: World, managerId: ManagerId): DecisionItem[
     const b = world.economy.boards[club];
     if (b?.stage === "ultimatum") push({ kind: "boardUltimatum", priority: 1, ...(b.ultimatum ? { deadline: b.ultimatum.deadline } : {}), fallback: "decision.default.sacked" });
     else if (b?.stage === "warning") push({ kind: "boardWarning", priority: 2, fallback: "decision.default.ultimatum" });
+    const climate = world.economy.climate[club];
+    if (climate?.level === "crisis") push({ kind: "clubCrisis", priority: 1, ref: climate.causes.join(","), fallback: "decision.default.crisisDeepens" });
     for (const id of Object.keys(world.economy.negotiations).sort()) {
       const n = world.economy.negotiations[id]!;
       if (n.seller === club && n.humanSeller && n.status === "offered") {

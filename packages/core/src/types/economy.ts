@@ -113,6 +113,22 @@ export interface ClubAccounts {
   crisisCause?: { cause: CrisisCause; amount: number; day: GameDay };
 }
 
+/** Frentes del clima de un club: resultados, afición, estrellas descontentas y dinero. */
+export const CLIMATE_FRONTS = ["results", "fans", "stars", "money"] as const;
+export type ClimateFront = (typeof CLIMATE_FRONTS)[number];
+
+/** Clima de un club (se revisa cada semana): calma, tensión o crisis, y por qué. */
+export interface ClubClimate {
+  level: "calm" | "tense" | "crisis";
+  since: GameDay;
+  /** Presión de cada frente (0..1). Es del club, no un rasgo oculto; la UI la cuenta con palabras. */
+  pressure: Record<ClimateFront, number>;
+  /** Frentes que la explican (de más a menos). */
+  causes: ClimateFront[];
+  /** Última protesta de la afición (para no repetirla cada semana). */
+  lastProtest?: GameDay;
+}
+
 /** Por qué un club entra en crisis. */
 export const CRISIS_CAUSES = ["wages", "revenueDrop", "transfers", "debt", "fans", "thinMargin"] as const;
 export type CrisisCause = (typeof CRISIS_CAUSES)[number];
@@ -377,6 +393,8 @@ export interface EconomyState {
   jobOffers: Record<string, JobOffer>;
   /** Desde cuándo dirige el técnico de la IA de cada club (para su directiva). */
   coachSince: Record<string, GameDay>;
+  /** Clima de cada club de liga. */
+  climate: Record<string, ClubClimate>;
   /** Jugadores en activo que el mundo mantiene (se fija el primer día): los regens solo reponen. */
   population: number;
   /** Desde cuándo está cada agente libre sin club (visto al cerrar la temporada). */

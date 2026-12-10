@@ -3,7 +3,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  FREE_AGENT_CAP_PER_CLUB, advanceDay, ageOn, applyCommand, askingPrice, currentAbility, marketValue, newGame, wageDemand,
+  FREE_AGENT_CAP_PER_CLUB, advanceDay, ageOn, applyCommand, askingPrice, decisionsView, currentAbility, marketValue, newGame, wageDemand,
   type ClubId, type Game, type GameDay, type Negotiation, type Player, type World,
 } from "../src";
 import { agentOf, agentRelation } from "../src/economy/agents";
@@ -219,5 +219,52 @@ describe("crisis y población", () => {
     const pool = Object.values(w.players).filter((p) => !p.retired && !p.clubId && !p.contract);
     expect(pool.length).toBe(cap);
     expect(w.events.filter((e) => e.type === "player.retired" && (e.data as { reason?: string }).reason === "lowerLeague").length).toBeGreaterThanOrEqual(150);
+  });
+});
+
+describe("clima del club", () => {
+  it("estrellas descontentas + afición enfadada = crisis: protesta, vestuario tocado, directiva y prensa", async () => {
+    const { weeklyClimate } = await import("../src/economy/climate");
+    const g = clone(game);
+    const w = g.world;
+    const c = w.clubs[club]!;
+    for (const seg of Object.values(c.fanBase)) seg.mood = -0.9;
+    const stars = [...c.squad].map((id) => w.players[id]!).sort((a, b) => currentAbility(b) - currentAbility(a)).slice(0, 3);
+    for (const p of stars) p.transferRequest = w.meta.today;
+    const morale = stars[0]!.state.morale;
+    const confidence = w.economy.boards[club]!.confidence;
+    weeklyClimate(w, w.meta.today);
+    const climate = w.economy.climate[club]!;
+    expect(climate.level).toBe("crisis");
+    expect(climate.causes.slice(0, 2).sort()).toEqual(["fans", "stars"]);
+    expect(w.events.some((e) => e.type === "club.climateCrisis")).toBe(true);
+    expect(w.events.some((e) => e.type === "fans.protest")).toBe(true);
+    expect(w.inbox.some((i) => i.kind === "clubCrisis")).toBe(true);
+    expect(w.inbox.some((i) => i.kind === "fanProtest")).toBe(true);
+    expect(stars[0]!.state.morale).toBeLessThan(morale);
+    expect(w.economy.boards[club]!.confidence).toBeLessThan(confidence);
+    expect(decisionsView(w, Object.keys(w.managers)[0]! as never)[0]!.kind).toBe("clubCrisis");
+    // Al calmarse todo, la crisis termina y se avisa.
+    for (const seg of Object.values(c.fanBase)) seg.mood = 0.3;
+    for (const p of stars) delete p.transferRequest;
+    for (const p of stars) p.state.morale = 0.3;
+    weeklyClimate(w, (w.meta.today + 7) as never);
+    expect(w.inbox.some((i) => i.kind === "crisisOver")).toBe(true);
+  });
+
+  it("en un club del juego en crisis, alguna estrella ambiciosa pide salir y queda a la venta", async () => {
+    const { weeklyClimate } = await import("../src/economy/climate");
+    const g = clone(game);
+    const w = g.world;
+    const ai = Object.values(w.clubs).filter((x) => x.leagueId && !w.dressing[x.id]).sort((a, b) => a.id.localeCompare(b.id)).slice(0, 15);
+    for (const c of ai) {
+      for (const seg of Object.values(c.fanBase)) seg.mood = -0.95;
+      w.economy.accounts[c.id] = { debt: 0, arrears: 1, cashFlow: 0, profit: 0, amortization: 0, interest: 0, stress: "crisis", crisisMonths: 1 };
+      for (const id of c.squad) w.players[id]!.psych.ambition = 0.95;
+    }
+    for (let i = 0; i < 8; i++) weeklyClimate(w, (w.meta.today + 7 * i) as never);
+    const asked = w.events.filter((e) => e.type === "player.transferRequest" && (e.data as { reason?: string }).reason === "crisis");
+    expect(asked.length).toBeGreaterThan(0);
+    expect(w.economy.listed[(asked[0]!.data as { player: string }).player]).toBeDefined();
   });
 });

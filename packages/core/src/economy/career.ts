@@ -5,7 +5,7 @@
 
 import { nationByCode } from "@tf/data";
 import {
-  AI_SACK_GAP, AI_SACK_MIN_DAYS, AI_SACK_P, AI_SACK_RELEGATED, APPLY_CONFIDENCE_HIT, APPLY_LEAK_P, COACH_POOL_MIN, COACH_WAGE_SHARE,
+  AI_SACK_GAP, AI_SACK_MIN_DAYS, AI_SACK_P, AI_SACK_RELEGATED, APPLY_CONFIDENCE_HIT, APPLY_LEAK_P, COACH_POOL_MIN, COACH_WAGE_SHARE, CRISIS_SACK_MULT,
   COACH_YEARS, COMPENSATION_SHARE, HIRE_REP_GAP, JOB_OFFER_DAYS, POACH_P, RENEW_CONFIDENCE, REP_OBJECTIVE, START_REP,
   UNEMPLOYED_REP_DECAY, VACANCY_DAYS,
 } from "../config/economy";
@@ -295,7 +295,10 @@ function aiBoardsReview(world: World, day: GameDay): void {
       if (since !== undefined && day - since < AI_SACK_MIN_DAYS) return;
       const expected = world.economy.expected[id] ?? i + 1;
       const gap = (i + 1 - expected) / table.length;
-      if (gap <= AI_SACK_GAP || !rng.chance(AI_SACK_P * Math.min(2, gap / AI_SACK_GAP))) return;
+      // En plena crisis (afición, estrellas, dinero) la directiva aguanta menos.
+      const crisis = world.economy.climate[id]?.level === "crisis";
+      const threshold = crisis ? AI_SACK_GAP * 0.6 : AI_SACK_GAP;
+      if (gap <= threshold || !rng.chance(AI_SACK_P * Math.min(2, gap / threshold) * (crisis ? CRISIS_SACK_MULT : 1))) return;
       openVacancy(world, id, day, releaseAiCoach(world, id, day, true));
     });
   }

@@ -20,8 +20,8 @@ export const COST_BASE_ADJUST = 0.3;
  */
 export const SPENDING_PROFILES = {
   prudent: { budget: 0.7, wage: -0.1, weight: 0.25 },
-  normal: { budget: 1, wage: 0, weight: 0.6 },
-  reckless: { budget: 1.8, wage: 0.2, weight: 0.15 },
+  normal: { budget: 1, wage: 0, weight: 0.55 },
+  reckless: { budget: 2.4, wage: 0.3, weight: 0.2 },
 } as const;
 /** También es crisis estar casi en el tope de deuda (fracción del tope). */
 export const CRISIS_DEBT = 0.95;
@@ -183,6 +183,37 @@ export const COACH_POOL_MIN = 12;
 export const ASSISTANT_SELL_MULT = 1.3;
 /** Asistente: renueva a los que están entre los 18 mejores, con hasta esta edad, cuando quedan estos días. */
 export const ASSISTANT_RENEW = { rank: 18, maxAge: 31, days: 120, raise: 1.1, years: [3, 2] as const };
+
+// ── Clima del club (crisis deportiva, social y económica) ───────────────────
+
+/**
+ * Presión de cada frente (0..1): resultados (puestos por debajo de lo esperado, en fracción de la
+ * liga, que dan presión máxima, y derrotas recientes), afición (ánimo que da presión máxima),
+ * estrellas (de las 5 mejores, cuántas descontentas dan presión máxima) y dinero (tensión o crisis).
+ */
+export const CLIMATE_PRESSURE = { resultsGap: 0.35, recentLosses: 4, fansMood: -0.5, starsUnhappy: 2, moneyTight: 0.2 };
+/** Umbrales: tensión y crisis por presión total; o un frente grave (≥ severe) con otro serio (≥ serious). */
+export const CLIMATE_LEVELS = { tense: 0.9, crisis: 1.8, severe: 0.9, serious: 0.65 };
+/** Para salir de una crisis la presión total tiene que bajar de esto (margen para que no oscile). */
+export const CLIMATE_EXIT = 1.1;
+/** Una estrella está descontenta si pidió salir o su moral está por debajo de esto. */
+export const STAR_UNHAPPY_MORALE = -0.3;
+/** Las estrellas: las N mejores de la plantilla. */
+export const STAR_COUNT = 5;
+/** La afición vuelve poco a poco a su ánimo normal (fracción por semana). */
+export const FAN_REVERT = 0.12;
+/** La afición compara con lo esperado: ánimo por semana por cada fracción de liga por debajo (o por encima) de lo esperado. */
+export const FAN_EXPECTATION = 0.06;
+/** Ánimo de la afición por resultado en los clubes del juego (como FAN_MOOD de los humanos, sin redes). */
+export const AI_FAN_RESULT = { win: 0.04, draw: -0.005, loss: -0.05 };
+/** Afición que protesta (pitadas, pancartas): presión de afición desde la que lo hace y cada cuántos días como mucho. */
+export const PROTEST = { pressure: 0.6, everyDays: 42, ultrasMood: -0.03 };
+/** En crisis, cada semana: moral de la plantilla, tensión de las estrellas ambiciosas y confianza de la directiva. */
+export const CRISIS_EFFECTS = { morale: -0.02, starTension: 0.05, board: -0.015 };
+/** Clubes del juego: probabilidad semanal de que una estrella ambiciosa pida salir en plena crisis. */
+export const AI_STAR_REQUEST_P = 0.06;
+/** Clubes del juego en crisis: su directiva despide con este multiplicador. */
+export const CRISIS_SACK_MULT = 1.8;
 
 // ── Identidad de la directiva ───────────────────────────────────────────────
 

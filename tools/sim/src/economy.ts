@@ -69,6 +69,10 @@ interface Row {
   causes: string;
   population: number;
   elite: number;
+  climateCrises: number;
+  climateCauses: string;
+  protests: number;
+  starRequests: number;
 }
 
 /** Cuota de los 100 mejores jugadores que está en el 10 % de clubes con más de ellos. */
@@ -147,6 +151,14 @@ for (let s = 0; s < seasons; s++) {
       m[k] = (m[k] ?? 0) + 1;
       return m;
     }, {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}:${n}`).join(" ") || "—",
+    climateCrises: evs.filter((e) => e.type === "club.climateCrisis").length,
+    climateCauses: Object.entries(evs.filter((e) => e.type === "club.climateCrisis").reduce((m: Record<string, number>, e) => {
+      const k = String((e.data as { causes: string }).causes || "—");
+      m[k] = (m[k] ?? 0) + 1;
+      return m;
+    }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k}:${n}`).join(" ") || "—",
+    protests: evs.filter((e) => e.type === "fans.protest").length,
+    starRequests: evs.filter((e) => e.type === "player.transferRequest" && (e.data as { reason?: string }).reason === "crisis").length,
     population: Object.values(w.players).filter((p) => !p.retired).length,
     elite: Object.values(w.players).filter((p) => !p.retired && currentAbility(p) >= ELITE_CA).length,
     human: mgr.clubId ? `${w.clubs[mgr.clubId]!.name} (${w.economy.boards[mgr.clubId]?.stage ?? "?"})` : "en paro",
@@ -154,7 +166,7 @@ for (let s = 0; s < seasons; s++) {
   const r = rows[rows.length - 1]!;
   console.log(
     `T${season}: ${r.transfers} traspasos, ${r.loans} cesiones, ${r.frees} libres · gasto ${r.spend.toFixed(0)} M · precio/valor P50 ${r.ratioP50.toFixed(2)} máx ${r.ratioMax.toFixed(2)} · ` +
-      `absurdos ${r.absurd} · libres en paro ${r.freeAgents} · población ${r.population} · élite ${r.elite} · crisis ${r.crisis} (nuevas ${r.newCrises}: ${r.causes}) · despidos IA ${r.aiSacked} · técnico: ${r.human} · ${((performance.now() - t0) / 1000).toFixed(0)} s`,
+      `absurdos ${r.absurd} · libres en paro ${r.freeAgents} · población ${r.population} · élite ${r.elite} · crisis económicas ${r.crisis} (nuevas ${r.newCrises}: ${r.causes}) · crisis de club ${r.climateCrises} (${r.climateCauses}) · protestas ${r.protests} · estrellas que piden salir ${r.starRequests} · despidos IA ${r.aiSacked} · técnico: ${r.human} · ${((performance.now() - t0) / 1000).toFixed(0)} s`,
   );
 }
 
@@ -165,6 +177,7 @@ const leagueClubs = Object.values(w.clubs).filter((c) => c.leagueId).length;
 const checks: [string, boolean, string][] = [
   ["0 traspasos absurdos (precio fuera de [0.17, 3.5] × valor)", sum("absurd") === 0, String(sum("absurd"))],
   ["Hay crisis (alguna en el periodo) pero ≤ 5 % de los clubes de liga a la vez", sum("newCrises") > 0 && max("crisis") <= Math.ceil(leagueClubs * 0.05), `${sum("newCrises")} nuevas, máx. ${max("crisis")} a la vez`],
+  ["Hay crisis de club (resultados, afición, estrellas) cada temporada, sin que sea lo normal (≤ 15 % de los clubes)", rows.every((r) => r.climateCrises > 0 && r.climateCrises <= leagueClubs * 0.15), rows.map((r) => r.climateCrises).join(" → ")],
   ["Población estable (±5 % de la inicial)", rows.every((r) => Math.abs(r.population / population0 - 1) <= 0.05), `${population0} → ${rows.map((r) => r.population).join(" → ")}`],
   ["Élite sin inflarse (≤ +25 % de la inicial)", max("elite") <= elite0 * 1.25, `${elite0} → ${rows.map((r) => r.elite).join(" → ")}`],
   ["Clubes por encima del tope de deuda ≤ 5 %", max("overDebtCap") <= Math.ceil(leagueClubs * 0.05), String(max("overDebtCap"))],
@@ -179,9 +192,9 @@ if (opts.out) {
   const lines = [
     `# Balance de la Fase 6A: economía, mercado y carreras`, "",
     `Semilla ${seed}, ${seasons} temporadas, motor rápido. Un técnico humano lo delega todo en su asistente.`, "",
-    `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico | Crisis nuevas (causa/perfil) | Población | Élite |`,
-    `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---:|`,
-    ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} | ${r.causes} | ${r.population} | ${r.elite} |`),
+    `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico | Crisis nuevas (causa/perfil) | Población | Élite | Crisis de club (frentes) | Protestas | Estrellas que piden salir |`,
+    `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---:|---|---:|---:|`,
+    ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} | ${r.causes} | ${r.population} | ${r.elite} | ${r.climateCrises} (${r.climateCauses}) | ${r.protests} | ${r.starRequests} |`),
     "", "## Criterios", "", ...checks.map(([label, ok, v]) => `- ${ok ? "✔" : "✘"} ${label}: ${v}`), "",
   ];
   writeFileSync(opts.out, lines.join("\n"));

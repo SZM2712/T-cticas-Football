@@ -8,6 +8,7 @@ import type { ClubId, GameDay } from "../types/ids";
 import { monthlyAccounts } from "./accounts";
 import { monthlyInvestments, reviewBoards, seasonObjectives, seasonReview, setExpectations } from "./board";
 import { careerSeasonEnd, dailyCareers } from "./career";
+import { weeklyClimate } from "./climate";
 import { refreshSponsorOffers } from "./commercial";
 import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, warnExpiries } from "./contracts";
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
@@ -32,6 +33,7 @@ export function dailyEconomy(world: World, day: GameDay): void {
   dailyMarket(world, day);
   dailyAssistants(world, day);
   processNegotiations(world, day);
+  if (day % 7 === 3) weeklyClimate(world, day);
   reviewBoards(world, day);
   dailyCareers(world, day);
 }
