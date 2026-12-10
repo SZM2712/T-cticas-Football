@@ -27,7 +27,8 @@ import {
 // da 0d3f978a808a079c. Y por delegation y freeSince (también vacíos); sin ellos, 5d30fde2a254cc7a.
 // Y por economy.population (0 al generar: se fija el primer día); sin él, a53d2253dae909b8.
 // Y por economy.climate (vacío al generar: clima del club); sin él, e6f1e3d0d9c2426a.
-const GOLDEN_HASH_123 = "ed7cb6db891bfe7d";
+// Y por economy.analytics (vacío al generar: departamento de análisis); sin él, ed7cb6db891bfe7d.
+const GOLDEN_HASH_123 = "9e80c3a7ef9d96fd";
 
 let world: World;
 beforeAll(() => {

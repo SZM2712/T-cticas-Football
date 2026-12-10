@@ -34,6 +34,7 @@ import { executeTransfer } from "../economy/transfers";
 import type { PersonalTerms, Project, TransferTerms } from "../types/economy";
 import type { MeetingObjective, MeetingStyle } from "../types/social";
 import { answerQuestion, applySaying, delegateConference } from "../media/press";
+import { upgradeAnalytics } from "../economy/analytics";
 import { publish, reachOf } from "../media/state";
 import {
   ALLEGATIONS, ANSWER_TONES, type Allegation, type AnswerIntent, type AnswerTone, type MediaSubject, type PressDirectives,
@@ -95,7 +96,9 @@ export type Command =
   | { type: "resign" }
   | { type: "applyJob"; vacancy: string }
   | { type: "answerJob"; offer: string; accept: boolean }
-  | { type: "setDelegation"; offers?: boolean; renewals?: boolean; press?: boolean };
+  | { type: "setDelegation"; offers?: boolean; renewals?: boolean; press?: boolean }
+  /** Mejorar el departamento de análisis del club (se paga de la caja y tarda unas semanas). */
+  | { type: "upgradeAnalytics" };
 
 export type CommandResult =
   | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
@@ -468,6 +471,12 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       const mgr = actor(world, by);
       if (!mgr) return { ok: false, error: "error.noManager" };
       const error = answerJobOffer(world, mgr, cmd.offer, !!cmd.accept, world.meta.today, (club) => takeCharge(world, club, mgr.name, mgr.id));
+      return error ? { ok: false, error } : { ok: true };
+    }
+    case "upgradeAnalytics": {
+      const mgr = actor(world, by);
+      if (!mgr?.clubId || !world.dressing[mgr.clubId]) return { ok: false, error: "error.noManager" };
+      const error = upgradeAnalytics(world, mgr.clubId, world.meta.today);
       return error ? { ok: false, error } : { ok: true };
     }
     case "setDelegation": {

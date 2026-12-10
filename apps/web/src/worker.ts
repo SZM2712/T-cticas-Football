@@ -2,7 +2,7 @@
 
 import {
   advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, displayName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
-  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, type Game, type GenerateOptions, type Match, type MatchReport,
+  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, type Game, type GenerateOptions, type Match, type MatchReport,
   type MatchInput, type TeamId,
 } from "@tf/core";
 import type { Api, Request, Response, Summary, WatchedMatch } from "./protocol";
@@ -25,6 +25,11 @@ function step(live?: string) {
   const list = advanceDay(need(), live ? { live } : {});
   played += list.length;
   return list;
+}
+
+/** El técnico humano de la partida (uno por ahora). */
+function me() {
+  return Object.keys(need().world.managers).sort()[0] ?? "";
 }
 
 /** Equipo del usuario en el partido en directo. */
@@ -173,6 +178,11 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   feed: ({ team }) => feedView(need().world, team as never),
   discipline: ({ team }) => disciplineView(need().world, team as never),
   fans: ({ team }) => fansView(need().world, team as never),
+  clubEconomy: ({ team }) => clubEconomyView(need().world, team as never) ?? null,
+  market: ({ filter }) => marketView(need().world, me(), filter),
+  career: () => careerView(need().world, me()) ?? null,
+  decisions: () => decisionsView(need().world, me()),
+  analytics: ({ team }) => analyticsView(need().world, team as never) ?? null,
   command: ({ cmd }) => applyCommand(need().world, cmd),
   hash: () => hashValue(need().world),
 };

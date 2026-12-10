@@ -5,6 +5,7 @@ import type {
   ClubOptionView, Command, CommandResult, CommitmentView, GossipView, CompetitionId, DressingRoomView, FixtureView, InboxItemView, Intervention, LeagueOption,
   ManagerView, MatchChange, MatchId, MatchReport, PlayerDevelopmentView, PlayerSocialView, Position, ScorerView, SquadRowView,
   TableRowView, TacticsView, TeamId, PressView, NarrativeView, PostView, DisciplineView, FansView,
+  ClubEconomyView, MarketView, MarketFilter, CareerView, DecisionItem, AnalyticsView,
 } from "@tf/core";
 
 export interface Summary {
@@ -72,6 +73,13 @@ export interface Api {
   feed(args: { team: TeamId }): PostView[];
   discipline(args: { team: TeamId }): DisciplineView;
   fans(args: { team: TeamId }): FansView;
+  /** Economía (Fase 6A): ficha del club, mercado del técnico, carrera y centro de decisiones. */
+  clubEconomy(args: { team: TeamId }): ClubEconomyView | null;
+  market(args: { filter: MarketFilter }): MarketView;
+  career(args: object): CareerView | null;
+  decisions(args: object): DecisionItem[];
+  /** Tableros del departamento de análisis (su profundidad depende del nivel del departamento). */
+  analytics(args: { team: TeamId }): AnalyticsView | null;
   command(args: { cmd: Command }): CommandResult;
   /** Huella del mundo (para comprobar el determinismo navegador = Node). */
   hash(args: object): string;

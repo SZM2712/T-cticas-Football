@@ -10,7 +10,7 @@ import type { ManagerId } from "./social";
 export const NARRATIVE_KINDS = [
   "newManager", "winningStreak", "losingStreak", "goalDrought", "brokenPromise", "egoPublic", "transferRequest",
   "injuryBlow", "prodigy", "breakthrough", "retirementRumour", "refereeRow", "dividedSquad", "hypocrisy",
-  "disciplinary", "topScorer", "captaincy", "transferRumour", "clubCrisis", "fanProtest",
+  "disciplinary", "topScorer", "captaincy", "transferRumour", "clubCrisis", "fanProtest", "bigSigning", "starSold",
 ] as const;
 export type NarrativeKind = (typeof NARRATIVE_KINDS)[number];
 

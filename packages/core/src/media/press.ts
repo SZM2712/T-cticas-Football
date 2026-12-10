@@ -50,6 +50,8 @@ const NARRATIVE_INTENTS: Record<NarrativeKind, AnswerIntent[]> = {
   transferRumour: ["deny", "confirm", "noComment"],
   clubCrisis: ["calm", "takeBlame", "promiseImprovement", "deny"],
   fanProtest: ["calm", "takeBlame", "promiseImprovement"],
+  bigSigning: ["ambitious", "humble", "praisePlayer"],
+  starSold: ["calm", "takeBlame", "promiseImprovement"],
 };
 
 /** Las intenciones que una directriz prohíbe al asistente. */

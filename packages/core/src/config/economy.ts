@@ -267,3 +267,20 @@ export const STORE_BOOST = { domestic: 0.06, abroad: 0.1 };
 export const KIT_RECEPTION = { loved: 1.35, ok: 1, disliked: 0.7 };
 /** Patrocinio: euros por temporada por espacio (fracción de ingresos) según la reputación. */
 export const SPONSOR_SLOT_SHARE = { front: 0.06, sleeve: 0.015, shorts: 0.008, stadium: 0.03 };
+
+// ── Departamento de análisis (según el tamaño del club) ─────────────────────
+
+/**
+ * Ingresos anuales (M€) desde los que el club tiene cada nivel de análisis: básico (sus últimos
+ * resultados), estándar (temporada, puesto, comparación con la liga y plantilla), avanzado
+ * (ocasiones, tiros, posesión y salarios) y élite (dinero por mes y el próximo rival).
+ */
+export const ANALYTICS_TIERS = { basic: 0, standard: 25, advanced: 80, elite: 180 } as const;
+/** Partidos que ve un club con análisis básico. */
+export const ANALYTICS_FORM_MATCHES = 5;
+/** Mejorar el departamento: coste (M€, de la caja) y días hasta tenerlo listo, por nivel al que se sube. */
+export const ANALYTICS_UPGRADE = {
+  standard: { cost: 0.6, days: 21 },
+  advanced: { cost: 2.5, days: 42 },
+  elite: { cost: 8, days: 70 },
+} as const;

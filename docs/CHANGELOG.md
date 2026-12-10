@@ -1,5 +1,34 @@
 # Cambios por fase
 
+## Fase 6A — Economía, mercado y carrera (rama `claude/fase-6-mundo`)
+
+### Qué hay
+- **Club** (pestaña nueva): caja, ingresos, presupuesto de fichajes, masa salarial y margen, deuda, plazos pendientes y movimientos del mes. Si hay crisis económica, dice **por qué**. La directiva (identidad, ánimo, objetivo y ultimátum), el clima del club, la afición por sectores y el prestigio salen en palabras, nunca como números.
+- **Mercado** (pestaña nueva):
+  - búsqueda por posición, edad, nivel, precio, solo libres o solo en venta, con lo que pide cada club y el salario que pediría el jugador;
+  - lista corta;
+  - **tus negociaciones**: ofertas con traspaso, pagos aplazados, porcentaje de futura venta o cesión; aceptar o mejorar la contraoferta y ofrecer contrato (salario, años y papel prometido);
+  - responder a las ofertas que llegan por tus jugadores: aceptar, rechazar o contraofertar;
+  - delegar en el asistente las ofertas recibidas y las renovaciones;
+  - los últimos traspasos del mundo.
+- **Carrera** (pestaña nueva):
+  - **centro de decisiones** con lo pendiente ordenado por urgencia, el plazo y lo que pasa si no haces nada;
+  - tu contrato, tu prestigio, ofertas de trabajo, banquillos libres y candidaturas (que pueden filtrarse), dimisión, trayectoria y correo personal.
+- **Mercado de los clubes del juego**: representantes con memoria, pujas entre clubes, cláusulas (rescisión, descenso, recompra, futura venta), cesiones con opción u obligación de compra y adaptación del fichaje.
+- **Finanzas reales**: ingresos según resultados y afición, gastos fijos que tardan en ajustarse, deuda con intereses, amortización y pagos atrasados.
+- **Crisis económicas con causa**: salarios, caída de ingresos, fichajes, deuda, afición o margen estrecho. Cada club tiene un perfil de gasto (prudente, normal o temerario), y los temerarios arriesgan mucho más.
+- **Crisis del club que no son de dinero**: los malos resultados, la afición enfadada (que protesta) y las estrellas descontentas también hunden al club. En crisis, el vestuario y la directiva lo notan, y en los clubes del juego las estrellas piden salir.
+- **Directivas con identidad** (de negocio, deportiva, de cantera, ambiciosa, prudente o institucional), con objetivos, avisos y un **ultimátum de 8 jornadas** (nunca menos de 7). El despido lleva al paro, y desde ahí a candidaturas y ofertas; también puedes empezar la carrera en el paro.
+- **Población limitada (estilo regen)**: el mundo mantiene su número de jugadores; los nuevos reponen a los que se retiran y la bolsa de libres tiene tope. No se acumulan superestrellas.
+- **Prensa de fichajes**: los fichajes caros y la venta de una estrella de tu club abren su narrativa, con sus preguntas y artículos.
+- 288 textos nuevos en los 5 idiomas.
+
+### Técnico
+- `world.economy` con SAVE_VERSION 7 y migración v6 → v7.
+- El hash del mundo de referencia cambia solo por los bloques vacíos de la economía y por `population`, y cada cambio está explicado en `world.test.ts`.
+- Vistas de solo lectura `clubEconomyView`, `marketView`, `careerView` y `decisionsView`, con un test que comprueba que no cambian el mundo.
+- Reproducción de escenarios (`runScenario`) y simulación de balance `npm run sim:economy` (con `--scenario=archivo.json`). Informe en `docs/balance/fase6.md`.
+
 ## Fase 5 — Medios, redes y disciplina (rama `claude/fase-5-medios`)
 
 ### Qué hay

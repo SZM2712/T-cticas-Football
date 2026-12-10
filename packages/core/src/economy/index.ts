@@ -9,6 +9,7 @@ import { monthlyAccounts } from "./accounts";
 import { monthlyInvestments, reviewBoards, seasonObjectives, seasonReview, setExpectations } from "./board";
 import { careerSeasonEnd, dailyCareers } from "./career";
 import { weeklyClimate } from "./climate";
+import { dailyAnalytics } from "./analytics";
 import { refreshSponsorOffers } from "./commercial";
 import { applyRaises, endLoans, expireContracts, loanAppsMet, payBonuses, retireFreeAgents, warnExpiries } from "./contracts";
 import { accountedClubs, monthlyFinances, payInstallments, setBudgets, updateRevenues } from "./finance";
@@ -36,6 +37,7 @@ export function dailyEconomy(world: World, day: GameDay): void {
   if (day % 7 === 3) weeklyClimate(world, day);
   reviewBoards(world, day);
   dailyCareers(world, day);
+  dailyAnalytics(world, day);
 }
 
 /** Antes de cerrar la temporada (con las estadísticas aún vivas): bonus, cedidos y vencimientos. */

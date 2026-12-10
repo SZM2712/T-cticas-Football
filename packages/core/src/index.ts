@@ -65,6 +65,8 @@ export { remember, salience, halfLife, valence, pairKey, trustOf, managerOf, not
 export * from "./views/social";
 export * from "./views/career";
 export * from "./views/decisions";
+export * from "./views/economy";
+export * from "./views/analytics";
 export { marketValue } from "./player/value";
 export * from "./config/market";
 export * from "./config/economy";

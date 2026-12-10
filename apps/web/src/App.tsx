@@ -15,11 +15,15 @@ import { ClubPicker } from "./components/ClubPicker";
 import { Settings } from "./components/Settings";
 import { Squad } from "./components/Squad";
 import { TacticsPanel } from "./components/TacticsPanel";
+import { ClubEconomy } from "./components/ClubEconomy";
+import { Market } from "./components/Market";
+import { Career } from "./components/Career";
+import { Analytics } from "./components/Analytics";
 import { act, useView } from "./hooks";
 import { useT } from "./i18n";
 import { useUi, type Tab } from "./store";
 
-const TABS: Tab[] = ["table", "results", "squad", "dressing", "press", "social", "inbox", "discipline", "scorers", "tactics", "match"];
+const TABS: Tab[] = ["career", "table", "results", "squad", "analytics", "club", "market", "dressing", "press", "social", "inbox", "discipline", "scorers", "tactics", "match"];
 
 function formatDay(day: number, locale: Locale): string {
   // GameDay = días desde el 1/1/2000 (UTC). Solo la UI usa Date.
@@ -133,6 +137,10 @@ export function App() {
         {ui.summary && ui.tab === "scorers" && <Scorers />}
         {ui.summary && ui.tab === "tactics" && <TacticsPanel />}
         {ui.summary && ui.tab === "match" && <MatchPanel />}
+        {ui.summary && ui.tab === "club" && <ClubEconomy />}
+        {ui.summary && ui.tab === "market" && <Market />}
+        {ui.summary && ui.tab === "career" && <Career />}
+        {ui.summary && ui.tab === "analytics" && <Analytics />}
       </main>
       {ui.summary && ui.player && <PlayerModal id={ui.player} />}
       {settings && <Settings seed={seed} real={real} onRestart={start} onClose={() => setSettings(false)} />}

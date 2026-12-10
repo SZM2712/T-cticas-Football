@@ -214,7 +214,7 @@ export interface Board {
 /** Movimiento de caja de un club dirigido por un humano (para la UI). */
 export interface LedgerEntry {
   day: GameDay;
-  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital" | "compensation";
+  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital" | "compensation" | "analytics";
   amount: number;
 }
 
@@ -264,6 +264,18 @@ export interface Commercial {
   lastMonth: { sales: number; profit: number; byProduct: Partial<Record<ProductKind, number>> };
   /** Estrategia aprobada por la directiva (si no, solo lo básico). */
   approved: boolean;
+}
+
+/** Niveles del departamento de análisis: de lo básico a la élite. */
+export const ANALYTICS_LEVELS = ["basic", "standard", "advanced", "elite"] as const;
+export type AnalyticsTier = (typeof ANALYTICS_LEVELS)[number];
+
+/** Inversión de un club en su departamento de análisis. */
+export interface AnalyticsDepartment {
+  /** Nivel conseguido invirtiendo (el efectivo es el mayor entre este y el que da el tamaño del club). */
+  invested: AnalyticsTier;
+  /** Mejora en curso: nivel y día en que estará lista. */
+  building?: { tier: AnalyticsTier; ready: GameDay };
 }
 
 // ── Mercado de entrenadores (§11.6) ────────────────────────────────────────
@@ -395,6 +407,8 @@ export interface EconomyState {
   coachSince: Record<string, GameDay>;
   /** Clima de cada club de liga. */
   climate: Record<string, ClubClimate>;
+  /** Departamento de análisis mejorado por cada club (nivel invertido y obra en curso). */
+  analytics: Record<string, AnalyticsDepartment>;
   /** Jugadores en activo que el mundo mantiene (se fija el primer día): los regens solo reponen. */
   population: number;
   /** Desde cuándo está cada agente libre sin club (visto al cerrar la temporada). */
