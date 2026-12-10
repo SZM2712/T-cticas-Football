@@ -1177,6 +1177,55 @@ El usuario aportó un documento de revisión («Tactical Football — Revisión 
 - Todo deja huella: eventos `club.climateCrisis`, `club.climateCalm` y `fans.protest`, narrativas de prensa con preguntas propias, correo y una decisión en el centro de decisiones.
 - **Balance** (`npm run sim:economy`): unas 11 crisis de club por temporada (menos del 15 % de los clubes de liga) y entre 4 y 14 protestas.
 
+### 11.10 Análisis, comparador y premios (peticiones del usuario, Fase 6A)
+
+**Departamento de análisis según el tamaño del club** (`economy/analytics.ts`).
+- Cuatro niveles: básico, estándar, avanzado y élite. El nivel inicial depende del tamaño del club, y se puede **mejorar** pagando de la caja y esperando a que esté listo:
+  - estándar: 0,6 M€ y 21 días;
+  - avanzado: 2,5 M€ y 42 días;
+  - élite: 8 M€ y 70 días.
+  - La mejora deja una entrada en el buzón.
+- Tableros: equipo, jugadores, comparador, partido, economía, ventas y administración. Cada nivel añade profundidad.
+- **No hay candados** (decisión del usuario): lo que el club no tiene simplemente no aparece. Al subir de nivel o al llegar a un club más grande, se marcan las novedades con un aviso y un punto en cada tablero nuevo.
+
+**Detalle de juego y físico por jugador** (`match/stats.ts`).
+- Cada línea de partido guarda:
+  - pases y acertados, pases clave, regates, entradas, intercepciones;
+  - tiros, a puerta y xG;
+  - centros, duelos aéreos, faltas, despejes, bloqueos;
+  - paradas y goles encajados.
+- Los datos físicos son: distancia, carrera a alta intensidad (más de 17 km/h), sprints (más de 24 km/h), velocidad máxima y la caída de la segunda parte.
+- El motor completo cuenta cada acción. El físico sale de un stream propio (`physical`), según el puesto, el físico del jugador y la presión y el ritmo del equipo.
+- El motor rápido estima lo mismo (stream `detail`) con tasas calibradas contra el motor completo, con un margen de alrededor del 10 % por línea y por 90 minutos.
+- Valores de referencia por 90 minutos: unos 10–11,5 km para un jugador de campo y 5,7 km para un portero.
+
+**Comparador** (`views/compare.ts`).
+- Radar estilo informe de scouting, con hasta 2, 3 o 4 jugadores según el nivel de análisis, y de cualquier puesto.
+- Plantillas: general, ataque, pase, defensa, físico y portero.
+- Los ejes van del percentil 5 al 95 de los jugadores con al menos 450 minutos. En las métricas donde menos es mejor, el eje se invierte.
+- **Solo se compara a quien conoces**:
+  - los de tu plantilla, con datos exactos;
+  - los de fuera, solo si alguno de tus ojeadores los ha visto.
+- La **calidad de la información** depende del mejor ojeador del club y de cuántas veces lo ha visto: el error baja con su capacidad de juicio y con la raíz del número de informes. Se muestra como alta, media o poco fiable, nunca como número. Los goles y las asistencias son públicos.
+- El error es determinista (un hash de la creencia guardada), así que la vista no consume RNG ni cambia el mundo.
+- Los jugadores de la **lista corta** reciben informes cada mes (`SCOUT_SHORTLIST_PER_MONTH`), así que seguir a alguien mejora lo que sabes de él.
+
+**Premios anuales** (`media/awards.ts`, `media.awards`).
+- **Calendario**: al cerrar la temporada se anuncian los nominados y la gala es a finales de octubre (`AWARDS_GALA_DELAY_DAYS`). Las competiciones de selecciones y los títulos continentales del verano suman.
+- **Mejor jugador, mejor portero y mejor entrenador**: vota un periodista por nación (6-4-3-2-1 puntos), con ruido y algo de patriotismo. El mérito combina la temporada, los títulos y la valoración.
+- **Mejor entrenador**: solo primera división. Pesa lo que el equipo superó lo esperado (`economy.expected`) más los títulos.
+- **Bota de Oro**: goles de liga × coeficiente:
+  - ×2 en las 5 ligas de primera más fuertes;
+  - ×1,5 de la 6.ª a la 22.ª;
+  - ×1 en el resto, incluidas las segundas divisiones.
+  - Si hay empate, se comparte.
+- **Mejor gol**: diez finalistas, elegidos por el tipo de gol (falta, desde lejos, de cabeza, jugada), la importancia del partido y una tirada de espectacularidad; vota la afición (porcentajes).
+- **Consecuencias**:
+  - el ganador gana reputación, moral y el recuerdo `awardWon`;
+  - se emite el evento `award.won` y llega correo de nominación, premio o premio al técnico;
+  - un finalista del podio con ego alto que no gana se siente desairado: recuerdo `awardSnub` y aviso.
+- **Motor rápido**: el reparto de goles se corrigió para que el máximo goleador marque alrededor de un tercio de los goles de su equipo (antes acaparaba hasta 50–67 por temporada). Además, cada gol tiene un tipo según los atributos del goleador.
+
 ### 11.4 Redes sociales, polémica y disciplina (Fase 5)
 - **Plataformas ficticias** con nombres genéricos (sin marcas): una red de mensajes cortos, una de fotos, periódicos deportivos, tertulias de radio y TV y foros de aficionados. Con un paquete real se pueden renombrar.
 - **Quién publica**, siempre según su perfil y su memoria:

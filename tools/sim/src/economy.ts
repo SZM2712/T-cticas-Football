@@ -185,6 +185,37 @@ const checks: [string, boolean, string][] = [
   [`Concentración de talento estable (top 10 % de clubes con los 100 mejores: inicio ${f2(share0)}, deriva ≤ 0.08)`, Math.abs(max("topShare") - share0) <= 0.08, f2(max("topShare"))],
   ["Ninguna vacante tarda más de 40 días en cubrirse (media)", max("vacancyDays") <= 40, f2(max("vacancyDays"))],
 ];
+// Premios: una fila por gala celebrada (la de la última temporada cae fuera del periodo).
+interface AwardRow { season: number; player: string; playerGoals: number; playerApps: number; shoeGoals: number; shoeShared: number; keeperCs: number; coach: string; goalKind: string }
+const awardRows: AwardRow[] = [];
+const nameOf = (id: string) => {
+  const p = w.players[id as never];
+  return p ? `${p.firstName} ${p.lastName} (${p.position})` : id;
+};
+for (const a of w.media.awards.filter((x) => x.presented)) {
+  const res = (k: string) => a.results.find((r) => r.kind === k);
+  const top = (k: string) => res(k)?.ranking[0]?.nominee;
+  const bp = top("bestPlayer");
+  const coach = top("bestCoach");
+  awardRows.push({
+    season: a.season,
+    player: bp ? nameOf(bp.subject.id) : "—",
+    playerGoals: bp?.line.goals ?? 0,
+    playerApps: bp?.line.apps ?? 0,
+    shoeGoals: top("topScorer")?.line.goals ?? 0,
+    shoeShared: res("topScorer")?.winners.length ?? 0,
+    keeperCs: top("bestKeeper")?.line.cleanSheets ?? 0,
+    coach: coach ? `${coach.line.position}.º (esp. ${coach.line.expected}.º)` : "—",
+    goalKind: top("bestGoal")?.goal?.kind ?? "—",
+  });
+}
+const shoe = awardRows.map((r) => r.shoeGoals);
+checks.push(
+  ["Hay gala con los 5 premios cada temporada cerrada", awardRows.length >= seasons - 1 && w.media.awards.filter((x) => x.presented).every((a) => a.results.length === 5), `${awardRows.length} galas`],
+  ["Bota de Oro realista (ganador entre 25 y 48 goles de liga)", shoe.every((g) => g >= 25 && g <= 48), shoe.join(" · ")],
+  ["El mejor entrenador supera lo esperado o gana títulos (posición ≤ esperada)", w.media.awards.filter((x) => x.presented).every((a) => { const l = a.results.find((r) => r.kind === "bestCoach")?.ranking[0]?.nominee.line; return !l || (l.position ?? 99) <= (l.expected ?? 0); }), awardRows.map((r) => r.coach).join(" · ")],
+);
+
 console.log("\nCriterios:");
 for (const [label, ok, v] of checks) console.log(`  ${ok ? "✔" : "✘"} ${label}: ${v}`);
 
@@ -195,6 +226,10 @@ if (opts.out) {
     `| T | Traspasos | Cesiones | Libres | Cláusulas | Gasto M€ | P/V P50 | P/V P90 | P/V máx | Absurdos | En paro | Deuda>tope | Crisis | Caja/ingr. P10 | P50 | P90 | Despidos IA | Días vacante | Top-10 % | Deriva rep. | Técnico | Crisis nuevas (causa/perfil) | Población | Élite | Crisis de club (frentes) | Protestas | Estrellas que piden salir |`,
     `|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|---:|---:|---|---:|---:|`,
     ...rows.map((r) => `| ${r.season} | ${r.transfers} | ${r.loans} | ${r.frees} | ${r.clauses} | ${r.spend.toFixed(0)} | ${f2(r.ratioP50)} | ${f2(r.ratioP90)} | ${f2(r.ratioMax)} | ${r.absurd} | ${r.freeAgents} | ${r.overDebtCap} | ${r.crisis} | ${f2(r.balanceP10)} | ${f2(r.balanceP50)} | ${f2(r.balanceP90)} | ${r.aiSacked} | ${r.vacancyDays.toFixed(1)} | ${f2(r.topShare)} | ${r.repDrift.toFixed(3)} | ${r.human} | ${r.causes} | ${r.population} | ${r.elite} | ${r.climateCrises} (${r.climateCauses}) | ${r.protests} | ${r.starRequests} |`),
+    "", "## Premios (gala de cada temporada)", "",
+    "| T | Mejor jugador | Goles | Partidos | Bota de Oro (goles de liga) | Compartida | Mejor portero (porterías a cero) | Mejor entrenador | Mejor gol |",
+    "|---|---|---:|---:|---:|---:|---:|---|---|",
+    ...awardRows.map((r) => `| ${r.season} | ${r.player} | ${r.playerGoals} | ${r.playerApps} | ${r.shoeGoals} | ${r.shoeShared} | ${r.keeperCs} | ${r.coach} | ${r.goalKind} |`),
     "", "## Criterios", "", ...checks.map(([label, ok, v]) => `- ${ok ? "✔" : "✘"} ${label}: ${v}`), "",
   ];
   writeFileSync(opts.out, lines.join("\n"));

@@ -21,11 +21,28 @@
 - **Directivas con identidad** (de negocio, deportiva, de cantera, ambiciosa, prudente o institucional), con objetivos, avisos y un **ultimátum de 8 jornadas** (nunca menos de 7). El despido lleva al paro, y desde ahí a candidaturas y ofertas; también puedes empezar la carrera en el paro.
 - **Población limitada (estilo regen)**: el mundo mantiene su número de jugadores; los nuevos reponen a los que se retiran y la bolsa de libres tiene tope. No se acumulan superestrellas.
 - **Prensa de fichajes**: los fichajes caros y la venta de una estrella de tu club abren su narrativa, con sus preguntas y artículos.
-- 288 textos nuevos en los 5 idiomas.
+- **Análisis según el tamaño del club**:
+  - tableros de equipo, jugadores, partido, economía, ventas y administración;
+  - el departamento se mejora con dinero y tiempo;
+  - no hay candados: al subir de nivel o al llegar a un club más grande se marcan las novedades.
+- **Comparador de jugadores**:
+  - radar de hasta 4 jugadores, de cualquier puesto, con plantillas de ataque, pase, defensa, físico y portero;
+  - tabla con percentiles.
+  - Solo se compara a jugadores propios u ojeados. La calidad de los datos depende del ojeador y del tiempo que lleve siguiéndolo (alta, media o poco fiable), y la lista corta recibe informes cada mes.
+- **Estadísticas reales por jugador**: pases y acierto, pases clave, regates, entradas, intercepciones, tiros, xG, centros, duelos aéreos, paradas, porterías a cero… y físico: distancia recorrida, alta intensidad, sprints, velocidad máxima y caída en la segunda parte.
+- **Premios** (pestaña nueva):
+  - mejor jugador del mundo, mejor portero, Bota de Oro con sus coeficientes, mejor gol y mejor entrenador;
+  - nominados al cerrar la temporada y gala a finales de octubre;
+  - votan periodistas de cada país, y el mejor gol, la afición;
+  - el ganador gana reputación, moral y un recuerdo; quien con mucho ego se queda sin premio lo nota.
+- 778 textos nuevos en los 5 idiomas.
 
 ### Técnico
 - `world.economy` con SAVE_VERSION 7 y migración v6 → v7.
-- El hash del mundo de referencia cambia solo por los bloques vacíos de la economía y por `population`, y cada cambio está explicado en `world.test.ts`.
+- El hash del mundo de referencia cambia solo por los bloques vacíos de la economía (`population`, `climate`, `analytics`) y por `media.awards`; cada cambio está explicado en `world.test.ts`.
+- Detalle de juego por jugador (`PlayerDetail`) en el motor completo (contado) y en el rápido (estimado y calibrado), con streams de RNG propios (`physical`, `detail`, `goalKind`).
+- Motor rápido: el máximo goleador marca alrededor de un tercio de los goles de su equipo (antes, hasta 50–67 goles por temporada).
+- Vistas `analyticsView`, `compareView`, `playerSearch` y `awardsView`.
 - Vistas de solo lectura `clubEconomyView`, `marketView`, `careerView` y `decisionsView`, con un test que comprueba que no cambian el mundo.
 - Reproducción de escenarios (`runScenario`) y simulación de balance `npm run sim:economy` (con `--scenario=archivo.json`). Informe en `docs/balance/fase6.md`.
 

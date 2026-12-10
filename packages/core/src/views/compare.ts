@@ -268,8 +268,11 @@ export function compareView(
   const canFilterLine = tierRank(tier) >= tierRank("advanced");
   const scope = canFilterLine && opts.scope === "line" ? "line" : "all";
   const season = opts.season ?? world.meta.season;
-  const seasons = [...new Set(Object.values(world.competitions).filter((c) => c.teamType === "club").map((c) => c.season))]
+  // Solo temporadas con estadísticas guardadas (al cerrar una temporada se resumen y se borran).
+  const seasons = [...new Set(Object.values(world.competitions)
+    .filter((c) => c.teamType === "club" && Object.keys(world.stats[c.id] ?? {}).length > 0).map((c) => c.season))]
     .filter((s) => s <= world.meta.season).sort((a, b) => b - a);
+  if (!seasons.includes(world.meta.season)) seasons.unshift(world.meta.season);
   const totals = seasonTotals(world, season);
   const known = new Map<PlayerId, PlayerKnowledge>();
   const unknown: PlayerId[] = [];
