@@ -87,9 +87,14 @@ export const COLLECTIVE_STATEMENT_TENSION = 0.5;
 
 // ── Comité de disciplina ───────────────────────────────────────────────────
 
-/** Plazo de alegaciones y de recurso (días). */
+/**
+ * Plazo de alegaciones y de recurso (días). Como todo plazo del humano, `deadline` es el último
+ * día abierto en que puede actuar; al simular ese día, lo pendiente se resuelve por defecto.
+ */
 export const ALLEGATION_DAYS = 5;
 export const APPEAL_DAYS = 7;
+/** Plazo para contestar una rueda de prensa: 1 = en las órdenes del día siguiente al partido. */
+export const PRESS_ANSWER_DAYS = 1;
 /** Gravedad de una crítica al árbitro según el tono (+ tensión previa). */
 export const CRITICISM_GRAVITY = { calm: 0, firm: 0.3, combative: 0.6 } as const;
 /** Acta: probabilidad de expediente por conducta violenta tras una roja directa (+ tensión × peso). */

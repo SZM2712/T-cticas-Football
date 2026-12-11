@@ -3,7 +3,7 @@
 // Todo deja huella: el representante recuerda las ofertas ridículas, el jugador al que no dejas
 // salir lo recuerda, el vestuario nota la venta de un líder y la afición la de una estrella.
 
-import { AGENT_MEMORY, AI_MAX_PRICE, LOAN_MAX_AGE, WAGE_ACCEPT } from "../config/economy";
+import { AGENT_MEMORY, AI_MAX_PRICE, HUMAN_MOVE_REPLY_DAYS, LOAN_MAX_AGE, WAGE_ACCEPT } from "../config/economy";
 import { currentAbility } from "../player/ability";
 import { marketValue } from "../player/value";
 import { managerOf, managerRef, notify, remember } from "../social/store";
@@ -45,12 +45,12 @@ export function makeOffer(world: World, buyer: ClubId, p: Player, terms: Transfe
   if (terms.loan && (!seller || ageOn(p.birthDay, day) > LOAN_MAX_AGE + 4)) return "error.range";
   if (seller && !terms.loan && !canAfford(world, buyer, terms.fee, terms.fee / terms.installments)) return "error.noBudget";
   const n: Negotiation = existing ?? {
-    id: nextId<string>(world, "ng", 6), player: p.id, buyer, seller, status: "offered", terms, created: day, deadline: (day + 1) as GameDay,
+    id: nextId<string>(world, "ng", 6), player: p.id, buyer, seller, status: "offered", terms, created: day, deadline: (day + HUMAN_MOVE_REPLY_DAYS) as GameDay,
     humanBuyer: true, humanSeller: !!seller && !!world.dressing[seller],
   };
   n.terms = terms;
   delete n.counter;
-  n.deadline = (day + 1) as GameDay;
+  n.deadline = (day + HUMAN_MOVE_REPLY_DAYS) as GameDay;
   // Agente libre: no hay club con el que negociar.
   n.status = seller ? "offered" : "agreedClub";
   world.economy.negotiations[n.id] = n;
@@ -65,7 +65,7 @@ export function offerContract(world: World, n: Negotiation, personal: PersonalTe
   n.personal = personal;
   delete n.personalCounter;
   n.status = "personalOffered";
-  n.deadline = (day + 1) as GameDay;
+  n.deadline = (day + HUMAN_MOVE_REPLY_DAYS) as GameDay;
   return null;
 }
 
@@ -193,7 +193,7 @@ export function respondOffer(world: World, n: Negotiation, action: "accept" | "r
     if (!counter || !validTerms(counter)) return "error.range";
     n.counter = counter;
     n.status = "countered";
-    n.deadline = (day + 1) as GameDay;
+    n.deadline = (day + HUMAN_MOVE_REPLY_DAYS) as GameDay;
     return null;
   }
   return sellToAi(world, n, n.terms, day);

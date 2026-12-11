@@ -49,7 +49,8 @@ describe("orden del día: las órdenes abren el día", () => {
     expect(order.day).toBe(m.day);
 
     const played = advanceDay(g).find((p) => p.match.id === m.id)!;
-    const sheet = m.home === club ? played.input.home : played.input.away;
+    const input = played.input!;
+    const sheet = m.home === club ? input.home : input.away;
     expect(sheet.xi.map((p) => p.id)).toContain(bench);
     expect(sheet.xi.map((p) => p.id)).not.toContain(out);
     expect(g.world.meta.today).toBe(m.day + 1);

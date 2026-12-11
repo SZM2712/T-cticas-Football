@@ -138,7 +138,8 @@ describe("buscar trabajo", () => {
     const w = g.world;
     const m = mgrOf(w);
     applyCommand(w, { type: "resign" });
-    m.reputation = 0.7;
+    // Por encima de cualquier técnico de la bolsa que encaje (reputación del club + 0,1): la oferta no depende del ruido del sorteo.
+    m.reputation = 0.8;
     const target = Object.values(w.clubs).filter((c) => c.leagueId && c.id !== club && Math.abs(c.reputation - 0.55) < 0.1)
       .sort((a, b) => a.id.localeCompare(b.id))[0]!;
     const v = openVacancy(w, target.id, w.meta.today)!;
