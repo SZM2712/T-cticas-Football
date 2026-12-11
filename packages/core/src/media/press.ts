@@ -5,7 +5,7 @@
 
 import {
   ASSISTANT_PREFERENCE, CRITICISM_GRAVITY, CRITICISM_TENSION, ACCEPT_TENSION, COLLECTIVE_STATEMENT_TENSION, DEFAULT_DIRECTIVES, FAN_MOOD,
-  HYPOCRISY_DAYS, POINTED_AGGRESSION, POINTED_RELATION, QUESTION_MIN_HEAT, QUESTIONS_PER_CONFERENCE, RELATION_EVASIVE, RELATION_TONE,
+  HYPOCRISY_DAYS, POINTED_AGGRESSION, PRESS_ANSWER_DAYS, POINTED_RELATION, QUESTION_MIN_HEAT, QUESTIONS_PER_CONFERENCE, RELATION_EVASIVE, RELATION_TONE,
   STATEMENTS_KEPT,
 } from "../config/media";
 import { PROMISE_DAYS } from "../config/social";
@@ -118,7 +118,7 @@ export function createConference(world: World, day: GameDay, club: ClubId, m: Ma
     world.media.asked[askedKey(world, n.kind, n.subject)] = day;
   }
   const conf: PressConference = {
-    id: nextId<string>(world, "pc", 6), club, manager: mgr.id, kind, match: m.id, day, deadline: day, questions, status: "pending",
+    id: nextId<string>(world, "pc", 6), club, manager: mgr.id, kind, match: m.id, day, deadline: (day + PRESS_ANSWER_DAYS) as GameDay, questions, status: "pending",
   };
   world.media.conferences[conf.id] = conf;
   notify(world, day, club, "pressConference", { ref: conf.id });
@@ -326,7 +326,8 @@ export function delegateConference(world: World, conf: PressConference): void {
 export function dailyPress(world: World, day: GameDay): void {
   for (const id of Object.keys(world.media.conferences).sort()) {
     const c = world.media.conferences[id]!;
-    if (c.status === "pending" && day > c.deadline) delegateConference(world, c);
+    // Último día para contestar: si al simularlo sigue pendiente, contesta el asistente.
+    if (c.status === "pending" && day >= c.deadline) delegateConference(world, c);
   }
   // Se guardan solo las ruedas de prensa recientes.
   for (const id of Object.keys(world.media.conferences).sort()) {

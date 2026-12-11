@@ -285,7 +285,7 @@ describe("partido en directo", () => {
     const m = Object.values(g.world.matches)
       .filter((x) => (x.home === club || x.away === club) && g.world.competitions[x.competitionId]?.kind === "league")
       .sort((a, b) => a.day - b.day)[0]!;
-    while (g.world.meta.today < m.day - 1) advanceDay(g);
+    while (g.world.meta.today < m.day) advanceDay(g);
     advanceDay(g, { live: m.id });
     const side = (m.home === club ? 0 : 1) as 0 | 1;
     return { g, m, club, side };
@@ -294,7 +294,7 @@ describe("partido en directo", () => {
   it("sin intervenciones, el directo da el mismo partido que la simulación normal", () => {
     const a = liveGame(31);
     const b = newGame({ seed: 31 });
-    while (b.world.meta.today < a.m.day) advanceDay(b);
+    while (b.world.meta.today <= a.m.day) advanceDay(b);
     expect(a.g.live?.match.id).toBe(a.m.id);
     expect(a.m.result).toBeUndefined();
     const played = finishLive(a.g);

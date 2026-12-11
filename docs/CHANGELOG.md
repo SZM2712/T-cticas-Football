@@ -1,5 +1,25 @@
 # Cambios por fase
 
+## Corrección — Las órdenes abren el día (rama `claude/comandos-inicio-dia`)
+
+Decisión de Stefan sobre AP-1: las órdenes del jugador se aplican al inicio del día y afectan a ese mismo día.
+
+### Qué cambia
+- `world.meta.today` es siempre el **día abierto**, el que está por jugarse. Antes era el último día ya simulado.
+- **Orden del día**: primero las órdenes del jugador (`applyCommand` entre avances, apuntadas con la fecha de ese día); después `advanceDay` simula el día (partidos incluidos, con la alineación que acabas de fijar) y abre el siguiente.
+- **Partido en directo**: su día sigue abierto hasta que `finishLive` lo cierra; las órdenes que des mientras tanto son de ese día.
+- **Mundo nuevo**: el día de creación queda cerrado y `newGame` abre el primer día jugable. Se simulan exactamente los mismos días que antes.
+- La interfaz muestra como "hoy" el día que está por jugarse: el día de partido aparece como hoy.
+- **Una sola regla de plazos**: el plazo de algo que te toca decidir es el último día en que puedes actuar; al simular ese día, si sigue pendiente, se resuelve solo. Aplicada a:
+  - ruedas de prensa: se contestan en las órdenes del día siguiente al partido (`PRESS_ANSWER_DAYS`); si no, contesta el asistente al simular ese día. Mismo momento que antes;
+  - alegaciones y recursos: 5 y 7 días para actuar (`ALLEGATION_DAYS`, `APPEAL_DAYS`). Antes daban un día de más por la convención vieja;
+  - negociaciones: tu oferta, tu contrato o tu contraoferta se contestan al simular el mismo día (`HUMAN_MOVE_REPLY_DAYS` = 0), es decir, con el siguiente avance, como antes.
+- `SAVE_VERSION` 8 → 9, con migración (`today + 1`: los guardados de antes eran siempre entre días) y su test.
+- Tests nuevos (`packages/core/test/dayOrder.test.ts`): la alineación fijada el día del partido es la que juega y la orden lleva la fecha de ese día; el día de un directo sigue abierto hasta cerrarlo; un mundo nuevo empieza con su primer día abierto.
+- Huella del mundo de referencia (`seed=123`): `20b5103447092b56` → `95dcb6f7ec544ffc`, solo porque el mundo generado lleva `saveVersion` 9. Con la versión 8 da la huella anterior: el mundo es idéntico.
+- Tests de delegación con ofertas preparadas a mano: ahora llegan con la fecha del día ya simulado. El test de candidatura en paro dependía del azar del sorteo (reputación 0,7 contra técnicos de la bolsa de hasta 0,74) y fallaba al cambiar la fecha del sorteo; ahora el técnico tiene 0,8.
+- Bucles de tests y de `tools/sim` ajustados a la nueva convención: "avanzar hasta el día del partido" en vez de "hasta la víspera".
+
 ## Fase 6A — Economía, mercado y carrera (rama `claude/fase-6-mundo`)
 
 ### Qué hay
