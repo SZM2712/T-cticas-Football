@@ -148,11 +148,13 @@ for (let s = 0; s < seasons; s++) {
   const season = w.meta.season;
   const end = seasonStartDay(season + 1);
   let big: BigFive = { champ: [], best: [], top: [], draw: 0 };
-  while (w.meta.today < end) {
+  while (w.meta.today <= end) {
     advanceDay(game);
-    if (w.meta.today % 7 === 0) lookForWork();
+    // Día recién simulado (el abierto es el siguiente).
+    const played = w.meta.today - 1;
+    if (played % 7 === 0) lookForWork();
     // Justo antes del cierre (después se archivan las estadísticas de la temporada).
-    if (w.meta.today === end - 3) big = bigFive(season);
+    if (played === end - 3) big = bigFive(season);
   }
   const ts = w.economy.transfers.slice(seenTransfers);
   seenTransfers = w.economy.transfers.length;

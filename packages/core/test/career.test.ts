@@ -118,7 +118,7 @@ describe("ultimátum", () => {
     const g2 = clone(game);
     const w2 = g2.world;
     const days = league(w2.meta.today);
-    while (w2.meta.today < days[days.length - 4]!) advanceDay(g2);
+    while (w2.meta.today <= days[days.length - 4]!) advanceDay(g2);
     const b2 = w2.economy.boards[club];
     if (!b2) return; // ya le despidieron por el camino
     mgrOf(w2).sinceDay = (w2.meta.today - 200) as never;
