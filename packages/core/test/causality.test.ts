@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- los fixtures negativos rompen el estado a propósito */
 
 import { beforeAll, describe, expect, it } from "vitest";
-import { advanceDays, applyCommand, newGame, type World } from "../src";
+import { advanceDays, applyCommand, newGame, type PlayerId, type World } from "../src";
 import { emit, inStep, nextPos } from "../src/events/log";
 import { validateCausality } from "../src/events/validate";
 
@@ -15,7 +15,7 @@ beforeAll(() => {
   applyCommand(game.world, { type: "takeCharge", club: club.id, name: "Stefan" });
   applyCommand(game.world, { type: "teamMeeting", style: "possession", objective: "topHalf", approach: "meritocracy" });
   // Un rechazo también es una resolución, con su `action.rejected`.
-  applyCommand(game.world, { type: "persuadeRetirement", player: "pl_999999", approach: "support" });
+  applyCommand(game.world, { type: "persuadeRetirement", player: "pl_999999" as PlayerId, approach: "support" });
   advanceDays(game, 30);
   applyCommand(game.world, { type: "talk", player: club.squad[0]!, topic: "praise" } as never);
   advanceDays(game, 30);
@@ -24,7 +24,7 @@ beforeAll(() => {
 
 const copy = (): World => JSON.parse(JSON.stringify(valid)) as World;
 /** Índice del primer hecho que cumple la condición. */
-const find = (w: World, pred: (e: World["events"][number]) => boolean) => {
+const find = (w: World, pred: (e: World["events"][number], k: number) => boolean) => {
   const i = w.events.findIndex(pred);
   expect(i, "el fixture necesita un hecho así").toBeGreaterThanOrEqual(0);
   return i;
