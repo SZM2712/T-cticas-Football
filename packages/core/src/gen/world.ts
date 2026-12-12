@@ -279,7 +279,7 @@ export function generateWorld(opts: GenerateOptions): World {
     tactics: {},
     stats: {},
     events: [],
-    causal: { day: seasonStartDay(startYear), seq: 0 },
+    causal: { day: seasonStartDay(startYear), seq: 0, deferred: [] },
     ledger: emptyLedger(),
     managers: {},
     relationships: {},

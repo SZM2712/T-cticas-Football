@@ -76,7 +76,7 @@ describe("migraciones", () => {
     for (let i = 1; i < migrated.events.length; i++) expect(comparePos(migrated.events[i - 1]!, migrated.events[i]!)).toBeLessThan(0);
     expect(migrated.events.every((e) => e.cause.kind === "rule" && e.cause.rule === "core.migrated")).toBe(true);
     const last = migrated.events.at(-1)!;
-    expect(migrated.causal).toEqual({ day: last.day, seq: last.seq + 1 });
+    expect(migrated.causal).toEqual({ day: last.day, seq: last.seq + 1, deferred: [] });
     expect(migrated.ledger).toEqual({ commands: {}, requests: {}, keys: {}, resolutions: {} });
     // Prensa, comité y recuerdos apuntan a lo mismo que antes.
     expect(migrated.media.narratives).toEqual(original.media.narratives);

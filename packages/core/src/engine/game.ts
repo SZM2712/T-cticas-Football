@@ -32,6 +32,7 @@ import { dailySocial, monthlyMemoryPrune } from "../social";
 import type { Match, World } from "../types/domain";
 import type { GameDay } from "../types/ids";
 import { matchSeedPath, worldRng } from "../world/rng";
+import { drainPhase, drainRemaining } from "../events/waves";
 import { inStep } from "../events/log";
 import type { RuleKey } from "../events/types";
 import { buildSeason, closeSeason } from "./season";
@@ -108,6 +109,8 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
   // El día abierto ya recibió las órdenes del jugador; ahora se simula.
   const day = world.meta.today;
   const rule = (r: RuleKey) => ({ kind: "rule" as const, rule: r });
+  // Se cierra la ventana de órdenes: desde aquí, lo que reaccione en `commands` es del día siguiente.
+  drainPhase(world, "commands");
 
   if (day === seasonStartDay(world.meta.season + 1)) {
     inStep(world, "season", rule("season.rollover"), () => {
@@ -122,6 +125,7 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
   }
   // Gala de premios (si toca hoy).
   inStep(world, "season", rule("media.awards"), () => dailyAwards(world, day));
+  drainPhase(world, "season");
 
   // Desarrollo mensual de los jugadores, repartido por días (cada uno en el suyo).
   inStep(world, "development", rule("development.daily"), () => dailyDevelopment(world, day));
@@ -131,6 +135,7 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
     inStep(world, "development", rule("development.retirementReview"), () => monthlyRetirementCheck(world, day));
     inStep(world, "development", rule("social.memoryPrune"), () => monthlyMemoryPrune(world, day));
   }
+  drainPhase(world, "development");
 
   // Convocatorias y amistosos al abrirse una ventana FIFA; convocatorias antes de un torneo.
   const season = world.meta.season;
@@ -143,6 +148,7 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
     });
   }
   if (day === tournamentStart(season + 1) - 10) inStep(world, "schedule", rule("schedule.tournamentCallUps"), () => callUps(world));
+  drainPhase(world, "schedule");
 
   // Partidos del día: motor completo por zonas o modelo rápido según el LOD.
   const ratings = new Map<string, number>();
@@ -172,10 +178,18 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
 /** Fases del día posteriores a los partidos, y cierre: se abre el día siguiente. */
 function afterMatches(game: Game, day: GameDay): void {
   const { world } = game;
+  // La fase de partidos cierra aquí (y no antes): con un partido en directo, su resultado entra
+  // en `finishLive` y sus suscriptores lo reciben el mismo día.
+  drainPhase(world, "matches");
   // Vestuario de los clubes dirigidos por humanos (dinámicas de ego, grafo semanal, promesas).
   inStep(world, "social", { kind: "rule", rule: "social.daily" }, () => dailySocial(world, day));
+  drainPhase(world, "social");
   inStep(world, "media", { kind: "rule", rule: "media.daily" }, () => dailyMedia(world, day));
+  drainPhase(world, "media");
   inStep(world, "economy", { kind: "rule", rule: "economy.daily" }, () => dailyEconomy(world, day));
+  // Economía y las fases que aún no tienen pasos propios (mercado, información, decisiones,
+  // resolución, cierre): barrera de cada una antes de abrir el día siguiente.
+  drainRemaining(world, "economy");
   world.meta.today = (day + 1) as GameDay;
 }
 

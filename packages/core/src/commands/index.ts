@@ -41,6 +41,7 @@ import {
 } from "../types/media";
 import { emit } from "../events/log";
 import { openRequest, recordCommand, resolveRequest } from "../events/ledger";
+import { drainPhase, ensureDayQueue } from "../events/waves";
 import type { CommandId, ResolutionId, SystemId } from "../events/types";
 
 /** Lo que se puede publicar en redes. */
@@ -139,6 +140,7 @@ function subjectOf(cmd: Command): string {
  * `action.rejected`. La respuesta a la UI sigue siendo inmediata.
  */
 export function applyCommand(world: World, cmd: Command, by?: ManagerId): CommandResult {
+  ensureDayQueue(world);
   const rec = recordCommand(world, cmd.type, COMMAND_V, cmd, by);
   const open = openRequest(world, { kind: "command", id: rec.id }, 0, ACTION_TARGET[cmd.type], cmd.type, COMMAND_V, cmd);
   if (open.kind !== "new") throw new Error(`Comando ${rec.id} con solicitud ya existente`);
@@ -150,6 +152,8 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
     if (world.events.length === from) emit(world, "manager.acted", { action: cmd.type, manager: actor(world, by)?.id ?? by ?? "", subject: subjectOf(cmd) });
     return { status: "accepted", value: r };
   });
+  // Reacciones a lo resuelto dentro de la ventana, sin cerrarla.
+  drainPhase(world, "commands", undefined, false);
   return { ...value, command: rec.id, resolution: resolution.id };
 }
 

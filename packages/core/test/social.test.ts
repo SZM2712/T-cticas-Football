@@ -33,7 +33,7 @@ function scenarioWorld(seed: number): { w: World; squad: Player[] } {
   }
   const w: World = {
     ...base, meta: { ...base.meta, seed: `escenario-${seed}` }, clubs: { [clubId]: club }, players, matches: {}, competitions: {},
-    stats: {}, tactics: {}, plans: {}, scouting: {}, events: [], idCounters: {}, causal: { day: base.meta.today, seq: 0 }, ledger: emptyLedger(), managers: {}, relationships: {}, trust: {},
+    stats: {}, tactics: {}, plans: {}, scouting: {}, events: [], idCounters: {}, causal: { day: base.meta.today, seq: 0, deferred: [] }, ledger: emptyLedger(), managers: {}, relationships: {}, trust: {},
     memories: {}, commitments: {}, inbox: [], dressing: {}, salts: {}, history: [],
   };
   expect(applyCommand(w, { type: "takeCharge", club: clubId, name: "Stefan" })).toMatchObject({ ok: true });

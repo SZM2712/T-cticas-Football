@@ -3,10 +3,11 @@
 // solicitudes y resoluciones). Lo usan la prueba de integridad tras cargar, los tests de 20
 // temporadas (V-CO-1, V-CG-1) y los fixtures negativos (V-CG-2, V-CO-2).
 //
-// Quedan fuera, con su fase: CG7 y CO3 (decisiones, 6C.2), CG10, CO6 y CO8 (oleadas con
-// suscripciones; las comprueba `waves.ts` al confirmar y sus tests), y los estados de
-// almacenamiento de CG5 (`compact`, `tombstone`; compactación de la 6C.3). Hoy todo hecho está
-// `full` en `world.events`.
+// Quedan fuera, con su fase: CG7 y CO3 (decisiones, 6C.2), y lo que solo se ve al confirmar
+// una oleada: CG10 (la causa de un hecho emitido por un manejador) y CO8 (orden independiente
+// de la inserción), que comprueban `waves.ts` y sus tests. De CO6 se validan aquí las entregas
+// pendientes. También quedan fuera los estados de almacenamiento de CG5 (`compact`,
+// `tombstone`; compactación de la 6C.3): hoy todo hecho está `full` en `world.events`.
 //
 // Devuelve la lista de incumplimientos (vacía si todo está bien), con el código de la regla al
 // principio de cada mensaje, para que un test pueda decir exactamente qué falla.
@@ -126,6 +127,19 @@ export function validateCausality(world: World): string[] {
     if (!entry || entry.request !== rq.id) err(`Libro: la clave ${rq.key} no apunta a ${rq.id}`);
     else if (entry.status === "resolved" && entry.resolution !== resolutionOf.get(rq.id)) err(`Libro: la clave ${rq.key} apunta a otra resolución`);
     else if (entry.status === "pending" && resolutionOf.has(rq.id)) err(`Libro: ${rq.id} está resuelta y su clave sigue pendiente`);
+  }
+
+  // --- Entregas diferidas pendientes (CO6) ---------------------------------------------------
+  const pendingKeys = new Set<string>();
+  for (const d of causal.deferred) {
+    const e = readEvent(world, d.event);
+    if (!e) err(`CG5: entrega diferida de un hecho que no existe (${d.event})`);
+    else if (d.emittedDay !== e.day) err(`CO6: la entrega diferida de ${d.event} cambia su día (${d.emittedDay} ≠ ${e.day})`);
+    if (d.deliverDay !== d.emittedDay + 1) err(`CO6: la entrega diferida de ${d.event} no es para el día siguiente`);
+    if (d.deliverDay < world.meta.today) err(`CO6: la entrega diferida de ${d.event} a ${d.subscriber} se quedó sin ejecutar`);
+    const k = `${d.event}|${d.subscriber}`;
+    if (pendingKeys.has(k)) err(`CO6: entrega diferida repetida (${k})`);
+    pendingKeys.add(k);
   }
 
   // --- Contador único por día (CO2) y densidad de seq -------------------------------------------

@@ -42,15 +42,31 @@ export interface DomainEvent<T extends EventType = EventType> {
 /** Hecho de cualquier tipo, con el payload discriminado por `type`. */
 export type AnyEvent = { [T in EventType]: DomainEvent<T> }[EventType];
 
-/** Contador causal del mundo: siguiente `seq` libre del día `day`. Parte del estado. */
 /** Estrecha un hecho de la bitácora a su tipo (para leer `payload` con su forma). */
 export function isEvent<T extends EventType>(e: AnyEvent, type: T): e is Extract<AnyEvent, { type: T }> {
   return e.type === type;
 }
 
+/**
+ * Entrega diferida (§2, "Contrato de diferimiento"): la fase del suscriptor ya había cerrado
+ * cuando se confirmó el hecho. Se ejecuta exactamente una vez, el día `deliverDay`, en su fase.
+ * Vive en el estado: un guardado entre días conserva las entregas pendientes.
+ */
+export interface DeferredDelivery {
+  event: EventId;
+  subscriber: string;
+  /** = día del hecho; nunca cambia. */
+  emittedDay: GameDay;
+  /** = emittedDay + 1. */
+  deliverDay: GameDay;
+  reason: "phase_closed";
+}
+
+/** Estado del planificador causal: siguiente `seq` libre del día `day` y entregas pendientes. */
 export interface CausalClock {
   day: GameDay;
   seq: number;
+  deferred: DeferredDelivery[];
 }
 
 interface StepCtx {

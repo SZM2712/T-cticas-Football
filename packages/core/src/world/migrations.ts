@@ -154,7 +154,7 @@ function migrateEventsV10(w: AnyWorld): void {
   w.events = events;
   (w.idCounters as Record<string, number>).ev = legacy.length;
   // El reloj apunta a la siguiente posición libre (`seq` empieza en 0 cada día y es denso).
-  w.causal = legacy.length ? { day, seq } : { day: w.meta.today, seq: 0 };
+  w.causal = legacy.length ? { day, seq, deferred: [] } : { day: w.meta.today, seq: 0, deferred: [] };
   w.ledger = emptyLedger();
 
   // Referencias a hechos desde la prensa y el comité: "ev:i" → ID nuevo.
