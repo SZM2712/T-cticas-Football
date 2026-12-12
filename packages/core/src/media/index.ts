@@ -71,15 +71,16 @@ function refereeReport(world: World, m: Match, report: MatchReport, club: ClubId
     if (e.type !== "red" || e.side !== side || !e.player || e.detail === "secondYellow") continue;
     if (!rng.chance(VIOLENT_BASE + VIOLENT_TENSION * tension)) continue;
     const p = world.players[e.player];
-    const redIndex = world.events.findLastIndex((x) => x.type === "match.redCard" && x.data.player === e.player && x.data.match === m.id);
-    const acta = pushEvent(world, day, "media.refereeReport", { match: m.id, club, referee: ref, player: e.player, incident: "violentConduct" });
+    // El acta la causa la roja (hecho del mismo partido, ya confirmado).
+    const red = world.events.findLast((x) => x.type === "match.redCard" && x.payload.player === e.player && x.payload.match === m.id);
+    const acta = pushEvent(world, "media.refereeReport", { match: m.id, club, referee: ref, player: e.player, incident: "violentConduct" }, red ? { cause: { kind: "event", id: red.id } } : {});
     openCase(world, day, {
       club, kind: "violentConduct", subject: { kind: "player", id: e.player as PlayerId }, referee: ref, match: m.id, competition: m.competitionId,
-      facts: [acta, ...(redIndex >= 0 ? [`ev:${redIndex}`] : [])], gravity: 0.35 + 0.3 * (p?.psych.temperament ?? 0.5) + 0.2 * tension,
+      facts: [acta, ...(red ? [red.id] : [])], gravity: 0.35 + 0.3 * (p?.psych.temperament ?? 0.5) + 0.2 * tension,
     });
   }
   if (tension >= PROTEST_TENSION_MIN && rng.chance(tension * PROTEST_WEIGHT)) {
-    const acta = pushEvent(world, day, "media.refereeReport", { match: m.id, club, referee: ref, incident: "protests" });
+    const acta = pushEvent(world, "media.refereeReport", { match: m.id, club, referee: ref, incident: "protests" });
     openCase(world, day, {
       club, kind: "protests", subject: { kind: "club", id: club }, referee: ref, match: m.id, competition: m.competitionId,
       facts: [acta], gravity: 0.3 + 0.5 * tension,
@@ -103,7 +104,7 @@ export function afterMatchMedia(world: World, m: Match, report: MatchReport, eng
     if (!world.dressing[harmedClub] || !ref) return;
     if (!c.correct) refereeMemory(world, ref, harmedClub).harmed++;
     if (!c.correct || c.clarity === "marginal") {
-      pushEvent(world, day, "media.controversy", { club: harmedClub, referee: ref, match: m.id, index: i, kind: c.kind });
+      pushEvent(world, "media.controversy", { club: harmedClub, referee: ref, match: m.id, index: i, kind: c.kind });
     }
   });
   for (const club of clubs) {

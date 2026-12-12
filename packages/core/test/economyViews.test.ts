@@ -2,6 +2,7 @@
 // - Las vistas son de solo lectura: no cambian el mundo (regla 3).
 // - Un fichaje o una venta cara de un club humano abre su narrativa (regla 5: deja huella).
 
+import { emit } from "../src/events/log";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   advanceDay, applyCommand, careerView, clubEconomyView, decisionsView, hashValue, marketView, newGame,
@@ -56,7 +57,7 @@ describe("prensa de fichajes", () => {
     const c = w.clubs[club]!;
     const signing = Object.values(w.players).find((p) => p.contract && p.contract.clubId !== club && !p.retired)!;
     // El hecho tal como lo emite un traspaso real (executeTransfer).
-    w.events.push({ day: w.meta.today, type: "market.transfer", data: { player: signing.id, from: signing.contract!.clubId, to: club, fee: Math.round(c.finances.revenue * 1e6 * 0.2), kind: "transfer" } });
+    emit(w, "market.transfer", { player: signing.id, from: signing.contract!.clubId, to: club, fee: Math.round(c.finances.revenue * 1e6 * 0.2), kind: "transfer" });
     advanceDay(game);
     const n = Object.values(w.media.narratives).find((x) => x.kind === "bigSigning" && x.club === club);
     expect(n).toBeDefined();
@@ -66,7 +67,7 @@ describe("prensa de fichajes", () => {
   it("un traspaso barato no da que hablar", () => {
     const w = game.world;
     const cheap = Object.values(w.players).find((p) => p.contract && p.contract.clubId !== club && !p.retired && p.id !== Object.values(w.media.narratives).find((x) => x.kind === "bigSigning")?.subject.id)!;
-    w.events.push({ day: w.meta.today, type: "market.transfer", data: { player: cheap.id, from: club, to: cheap.contract!.clubId, fee: 1000, kind: "transfer" } });
+    emit(w, "market.transfer", { player: cheap.id, from: club, to: cheap.contract!.clubId, fee: 1000, kind: "transfer" });
     advanceDay(game);
     expect(Object.values(w.media.narratives).some((x) => x.kind === "starSold" && x.club === club)).toBe(false);
   });

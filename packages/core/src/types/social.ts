@@ -18,10 +18,19 @@ export interface Manager {
   sinceDay: GameDay;
 }
 
+/**
+ * Actor (Arquitectura v2.1, §6). La identidad es el ID que ya existe y el tipo va aparte: un
+ * `pl_` sigue siendo la misma persona cuando entrena. Antes `player | manager | club` (SAVE 10).
+ */
 export type ActorRef =
-  | { kind: "player"; id: PlayerId }
-  | { kind: "manager"; id: ManagerId }
-  | { kind: "club"; id: ClubId };
+  | { kind: "person"; id: string }
+  | { kind: "institution"; id: string }
+  | { kind: "collective"; id: string };
+
+/** El actor es este mánager humano. */
+export const isManagerRef = (a: ActorRef): boolean => a.kind === "person" && a.id.startsWith("mg_");
+/** El actor es este jugador. */
+export const isPlayerRef = (a: ActorRef): boolean => a.kind === "person" && a.id.startsWith("pl_");
 
 export const MEMORY_KINDS = [
   "privatePraise", "publicPraise", "privateCriticism", "publicCriticism",

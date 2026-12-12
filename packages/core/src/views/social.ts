@@ -14,7 +14,7 @@ import type {
   CommitmentStatus, CommitmentType, HierarchyLevel, InboxItem, MeetingApproach, MeetingObjective, MeetingReason, MeetingStance, MeetingStyle, MemoryKind,
   Publicness, TalkTopic, TeamMeeting,
 } from "../types/social";
-import { TALK_TOPICS } from "../types/social";
+import { TALK_TOPICS, isManagerRef, isPlayerRef } from "../types/social";
 import { currentAbility } from "../player/ability";
 import { displayName, playerName } from "./player";
 
@@ -242,7 +242,7 @@ export function playerSocialView(world: World, playerId: string): PlayerSocialVi
     .slice(0, 6)
     .map((m) => ({
       kind: m.kind, day: m.day, positive: m.valence >= 0,
-      about: m.about.map((a) => (a.kind === "player" && world.players[a.id] ? displayName(world.players[a.id]!) : a.kind === "manager" ? (world.managers[a.id]?.name ?? "") : "")).filter(Boolean),
+      about: m.about.map((a) => (isPlayerRef(a) && world.players[a.id] ? displayName(world.players[a.id]!) : isManagerRef(a) ? (world.managers[a.id]?.name ?? "") : "")).filter(Boolean),
     }));
   const last = dr.talks[p.id];
   const available = last === undefined || day - last >= 7;
@@ -310,33 +310,34 @@ export function gossipView(world: World, clubId: ClubId, limit = 25): GossipView
   const out: GossipView[] = [];
   for (let i = world.events.length - 1; i >= 0 && out.length < limit; i--) {
     const e = world.events[i]!;
-    const pid = (e.data.player ?? e.data.manager) as string | undefined;
+    const loose = e.payload as Record<string, unknown>;
+    const pid = (loose.player ?? loose.manager) as string | undefined;
     if (!pid || !squad.has(pid as PlayerId)) continue;
     const player = ref(pid);
     if (!player) continue;
     const g = (kind: GossipKind, extra: Partial<GossipView> = {}) => out.push({ day: e.day, kind, player, ...extra });
     switch (e.type) {
       case "player.egoStep": {
-        const step = Number(e.data.step);
-        const about = String(e.data.dynamic);
-        const other = ref(e.data.other);
+        const step = Number(e.payload.step);
+        const about = String(e.payload.dynamic);
+        const other = ref(e.payload.other);
         if (about === "roosters" && other) {
           // Un pique es de los dos: se cuenta una vez por pareja y día.
           const kind: GossipKind | null = step >= 4 ? "row" : step >= 2 ? "rivalry" : null;
           const dup = out.some((x) => x.day === e.day && x.kind === kind && x.player.id === other.id && x.other?.id === player.id);
           if (kind && !dup) g(kind, { other });
         } else if (step >= 4) g("publicComplaint", { about });
-        else if (e.data.channel === "social") g("socialDig", { about });
+        else if (e.payload.channel === "social") g("socialDig", { about });
         else if (step >= 2) g("grumbling", { about });
         break;
       }
       case "player.mentorClash": {
-        const other = ref(e.data.mentor);
+        const other = ref(e.payload.mentor);
         if (other) g("mentorClash", { other });
         break;
       }
       case "player.planIgnored": {
-        const parts = (e.data.parts as string[] | undefined) ?? [];
+        const parts = (e.payload.parts as string[] | undefined) ?? [];
         if (parts.includes("sleep")) g("nightLife");
         else if (parts.includes("diet")) g("skipsDiet");
         break;

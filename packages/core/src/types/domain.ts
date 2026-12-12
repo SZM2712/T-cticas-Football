@@ -1,6 +1,8 @@
 // Tipos del dominio (§3 de DISEÑO.md). Datos planos y serializables: nada de clases
 // ni referencias de objeto; las relaciones van por ID.
 
+import type { AnyEvent, CausalClock } from "../events/log";
+import type { Ledger } from "../events/ledgerTypes";
 import type { Climate, ConfederationId } from "@tf/data";
 import type { GoalkeepingAttr, MentalAttr, PhysicalAttr, Position, TechnicalAttr } from "../config/attributes";
 import type { PsychTrait } from "../config/psych";
@@ -517,11 +519,8 @@ export interface Match {
 
 // ── Eventos y mundo ─────────────────────────────────────────────────────────
 
-export interface WorldEvent {
-  day: GameDay;
-  type: string;
-  data: Record<string, string | number | boolean | string[]>;
-}
+/** Hecho de dominio con su posición causal (6C.1). Antes `{ day, type, data }`. */
+export type WorldEvent = AnyEvent;
 
 export interface SeasonRecord {
   season: number;
@@ -566,7 +565,12 @@ export interface World {
   tactics: Record<string, TacticsPlan>;
   /** Estadísticas por competición en curso: competitionId → playerId → línea. */
   stats: Record<string, Record<string, PlayerCompStats>>;
+  /** Registro de hechos de dominio, en orden de posición causal. */
   events: WorldEvent[];
+  /** Contador causal: siguiente posición libre del día abierto (6C.1). */
+  causal: CausalClock;
+  /** Comandos, solicitudes y resoluciones (6C.1). */
+  ledger: Ledger;
   // ── Vestuario (Fase 4) ──
   /** Mánagers humanos (uno por humano; vacío en una simulación sin humanos). */
   managers: Record<string, Manager>;

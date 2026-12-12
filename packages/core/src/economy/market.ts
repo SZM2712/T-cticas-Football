@@ -25,6 +25,7 @@ import { worldRng } from "../world/rng";
 import { canAfford, wageRoom, wageScale } from "./finance";
 import { executeTransfer } from "./transfers";
 import { notify } from "../social/store";
+import { emit } from "../events/log";
 
 const POSITIONS = Object.keys(SQUAD_TEMPLATE) as Position[];
 
@@ -247,10 +248,10 @@ function registerInterest(world: World, p: Player, club: ClubId, fee: number, wa
 }
 
 /** El jugador de un club humano se entera (por su representante) de que un club más grande lo quiere. */
-function rumourToPlayer(world: World, p: Player, buyer: ClubId, day: GameDay): void {
+function rumourToPlayer(world: World, p: Player, buyer: ClubId, _day: GameDay): void {
   const own = world.clubs[p.clubId ?? ""];
   const big = world.clubs[buyer];
-  world.events.push({ day, type: "market.interest", data: { player: p.id, club: buyer } });
+  emit(world, "market.interest", { player: p.id, club: buyer });
   if (!own || !big || big.reputation <= own.reputation + 0.05) return;
   if (p.psych.ambition > 0.6) {
     p.state.tensions.statusGap = round(Math.min(1, (p.state.tensions.statusGap ?? 0) + 0.1 * p.psych.ambition), 4);

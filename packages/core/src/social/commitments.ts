@@ -13,6 +13,7 @@ import { round } from "../util/math";
 import { nextId } from "../world/ids";
 import { squadPlayers } from "./graph";
 import { addTrust, managerRef, notify, playerRef, remember } from "./store";
+import { emit } from "../events/log";
 
 export interface NewCommitment {
   madeBy: ManagerId;
@@ -107,7 +108,7 @@ function resolve(world: World, c: Commitment, kept: boolean, day: GameDay): void
   }
   addTrust(world, c.madeTo, c.madeBy, TRUST_PROMISE_BROKEN, day);
   remember(world, day, { owner: c.madeTo, about: [mgr], kind: "promiseBroken", valence: -0.8, intensity: 0.85, publicness: c.witnesses, source: c.id });
-  world.events.push({ day, type: "manager.promiseBroken", data: { commitment: c.id, player: c.madeTo, type: c.type } });
+  emit(world, "manager.promiseBroken", { commitment: c.id, player: c.madeTo, type: c.type });
   notify(world, day, c.clubId, "commitmentBroken", { player: c.madeTo, commitment: c.id });
   if (c.witnesses === "private") return;
   // Los testigos lo recuerdan y confían menos en tu palabra.

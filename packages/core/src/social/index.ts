@@ -17,6 +17,7 @@ import { countMatchForCommitments, reviewCommitments } from "./commitments";
 import { dailyEgo } from "./ego";
 import { initDressingRoom, recordParticipation, squadPlayers, statusRank, weeklySocial } from "./graph";
 import { managedClubs, managerOf, managerRef, pairKey, pruneMemories, remember } from "./store";
+import { emit } from "../events/log";
 
 /** Un humano toma el mando de un club: crea su mánager (o lo cambia de club) y el vestuario. */
 export function takeCharge(world: World, clubId: ClubId, name: string, by?: ManagerId): Manager {
@@ -40,7 +41,7 @@ export function takeCharge(world: World, clubId: ClubId, name: string, by?: Mana
   if (!Object.keys(world.dressing).length) world.media.cursor = world.events.length;
   ensureJournalistsFor(world, clubId);
   if (!world.dressing[clubId]) initDressingRoom(world, clubId, mgr.id, day, worldRng(world).fork(`social/init/${clubId}/${day}`));
-  world.events.push({ day, type: "manager.tookCharge", data: { manager: mgr.id, club: clubId } });
+  emit(world, "manager.tookCharge", { manager: mgr.id, club: clubId });
   ensureClubOffice(world, clubId);
   return mgr;
 }

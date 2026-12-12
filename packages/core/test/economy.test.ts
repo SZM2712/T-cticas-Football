@@ -166,7 +166,7 @@ describe("finanzas", () => {
     shieldClauses(w, w.meta.season, day);
     expect(ai.contract!.clauses!.releaseClause!.amount).toBeGreaterThanOrEqual(marketValue(ai, day) * 2.4);
     expect(ai.contract!.wage).toBeGreaterThan(wage);
-    expect(w.events.some((e) => e.type === "market.renewal" && e.data.player === ai.id)).toBe(true);
+    expect(w.events.some((e) => e.type === "market.renewal" && e.payload.player === ai.id)).toBe(true);
     if (mine) expect(mine.contract!.clauses!.releaseClause!.amount).toBe(100_000);
   });
 
@@ -190,11 +190,11 @@ describe("proyecto deportivo", () => {
     expect(r.ok).toBe(true);
     const support = r.ok ? r.project : undefined;
     expect(["full", "partial", "none"]).toContain(support);
-    expect(applyCommand(w, { type: "proposeProject", style: "possession", objective: "title", youth: true, investment: "none" })).toEqual({ ok: false, error: "error.projectRecently" });
+    expect(applyCommand(w, { type: "proposeProject", style: "possession", objective: "title", youth: true, investment: "none" })).toMatchObject({ ok: false, error: "error.projectRecently" });
     const p = w.players[w.clubs[club]!.squad[5]!]!;
     p.transferRequest = w.meta.today;
     const pitch = applyCommand(w, { type: "pitchProject", player: p.id, role: "firstTeam" });
-    if (support === "none") expect(pitch).toEqual({ ok: false, error: "error.noProject" });
+    if (support === "none") expect(pitch).toMatchObject({ ok: false, error: "error.noProject" });
     else {
       expect(pitch.ok).toBe(true);
       const kept = pitch.ok && pitch.pitched;
@@ -218,7 +218,7 @@ describe("crisis y población", () => {
     expect(cause).toBe("wages");
     const e = w.events.at(-1)!;
     expect(e.type).toBe("club.crisis");
-    expect((e.data as { profile: string }).profile).toMatch(/prudent|normal|reckless/);
+    expect((e.payload as { profile: string }).profile).toMatch(/prudent|normal|reckless/);
   });
 
   it("perfiles de gasto estables y repartidos; el temerario tiene más presupuesto y más margen salarial", async () => {
@@ -246,7 +246,7 @@ describe("crisis y población", () => {
     retireFreeAgents(w, w.meta.today);
     const pool = Object.values(w.players).filter((p) => !p.retired && !p.clubId && !p.contract);
     expect(pool.length).toBe(cap);
-    expect(w.events.filter((e) => e.type === "player.retired" && (e.data as { reason?: string }).reason === "lowerLeague").length).toBeGreaterThanOrEqual(150);
+    expect(w.events.filter((e) => e.type === "player.retired" && (e.payload as { reason?: string }).reason === "lowerLeague").length).toBeGreaterThanOrEqual(150);
   });
 });
 
@@ -291,8 +291,8 @@ describe("clima del club", () => {
       for (const id of c.squad) w.players[id]!.psych.ambition = 0.95;
     }
     for (let i = 0; i < 8; i++) weeklyClimate(w, (w.meta.today + 7 * i) as never);
-    const asked = w.events.filter((e) => e.type === "player.transferRequest" && (e.data as { reason?: string }).reason === "crisis");
+    const asked = w.events.filter((e) => e.type === "player.transferRequest" && (e.payload as { reason?: string }).reason === "crisis");
     expect(asked.length).toBeGreaterThan(0);
-    expect(w.economy.listed[(asked[0]!.data as { player: string }).player]).toBeDefined();
+    expect(w.economy.listed[(asked[0]!.payload as { player: string }).player]).toBeDefined();
   });
 });

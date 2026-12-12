@@ -36,7 +36,7 @@ export function openCase(world: World, day: GameDay, input: NewCase): Disciplina
   if (input.match) c.match = input.match;
   if (input.competition) c.competition = input.competition;
   world.media.cases[c.id] = c;
-  pushEvent(world, day, "media.caseOpened", { club: c.club, case: c.id, kind: c.kind });
+  pushEvent(world, "media.caseOpened", { club: c.club, case: c.id, kind: c.kind });
   if (world.dressing[c.club]) notify(world, day, c.club, "caseOpened", { ref: c.id, ...(c.subject.kind === "player" ? { player: c.subject.id } : {}) });
   return c;
 }
@@ -126,7 +126,7 @@ function resolveCase(world: World, c: DisciplinaryCase, day: GameDay): void {
     c.status = "sanctioned";
     c.deadline = (day + APPEAL_DAYS) as GameDay;
   }
-  pushEvent(world, day, "media.caseResolved", { club: c.club, case: c.id, status: c.status });
+  pushEvent(world, "media.caseResolved", { club: c.club, case: c.id, status: c.status });
   if (world.dressing[c.club]) notify(world, day, c.club, "caseResolved", { ref: c.id });
 }
 
@@ -143,7 +143,7 @@ export function appeal(world: World, c: DisciplinaryCase): string | null {
   else if (outcome === "reduced") applySanctions(world, c, c.sanctions, -0.5);
   c.appeal = { day, outcome };
   c.status = "closed";
-  pushEvent(world, day, "media.appeal", { club: c.club, case: c.id, outcome });
+  pushEvent(world, "media.appeal", { club: c.club, case: c.id, outcome });
   return null;
 }
 

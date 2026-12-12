@@ -134,7 +134,7 @@ export function addStatement(world: World, day: GameDay, mgr: Manager, club: Clu
   st.push({ day, manager: mgr.id, topic, stance, source });
   if (st.length > STATEMENTS_KEPT) st.splice(0, st.length - STATEMENTS_KEPT);
   if (prev && prev.stance !== stance) {
-    pushEvent(world, day, "media.hypocrisy", { manager: mgr.id, club, topic, before: prev.source, now: source });
+    pushEvent(world, "media.hypocrisy", { manager: mgr.id, club, topic, before: prev.source, now: source });
     for (const j of journalistsOf(world, world.clubs[club]!.nation)) addRelation(world, j.id, mgr.id, -0.03);
   }
 }

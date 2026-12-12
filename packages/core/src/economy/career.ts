@@ -21,6 +21,7 @@ import { clamp, round } from "../util/math";
 import { nextId } from "../world/ids";
 import { worldRng } from "../world/rng";
 import { book } from "./state";
+import { emit } from "../events/log";
 
 // ── Correo personal ─────────────────────────────────────────────────────────
 
@@ -88,7 +89,7 @@ export function leaveClub(world: World, mgr: Manager, reason: "sacked" | "resign
   }
   if (reason === "sacked") notifyManager(world, day, mgr.id, club, "coachSacked");
   if (reason === "expired") notifyManager(world, day, mgr.id, club, "coachContractEnded");
-  world.events.push({ day, type: `manager.${reason}`, data: { club, manager: mgr.id, compensation } });
+  emit(world, `manager.${reason}`, { club, manager: mgr.id, compensation });
   openVacancy(world, club, day, mgr.id);
 }
 
@@ -99,7 +100,7 @@ export function openVacancy(world: World, club: ClubId, day: GameDay, previous?:
   const v: Vacancy = { id, club, opened: day, decides: (day + VACANCY_DAYS) as GameDay, applicants: [] };
   if (previous) v.previous = previous;
   world.economy.vacancies[id] = v;
-  world.events.push({ day, type: "board.vacancy", data: { club } });
+  emit(world, "board.vacancy", { club });
   return v;
 }
 
@@ -110,7 +111,7 @@ export function aiCoachOf(world: World, club: ClubId): Staff | undefined {
 }
 
 /** El técnico de la IA se va (despedido o porque llega un humano): pasa a la bolsa de técnicos en paro. */
-export function releaseAiCoach(world: World, club: ClubId, day: GameDay, sacked: boolean): string | undefined {
+export function releaseAiCoach(world: World, club: ClubId, _day: GameDay, sacked: boolean): string | undefined {
   const c = world.clubs[club];
   const coach = aiCoachOf(world, club);
   if (!c || !coach) return undefined;
@@ -118,7 +119,7 @@ export function releaseAiCoach(world: World, club: ClubId, day: GameDay, sacked:
   coach.clubId = null;
   if (sacked) {
     coach.reputation = round(clamp(coach.reputation - 0.03, 0, 1), 3);
-    world.events.push({ day, type: "board.aiSacked", data: { club, coach: coach.id } });
+    emit(world, "board.aiSacked", { club, coach: coach.id });
   }
   delete world.economy.coachSince[club];
   return coach.id;
@@ -156,7 +157,7 @@ function hireAi(world: World, v: Vacancy, coach: Staff, day: GameDay): void {
   world.economy.coachSince[v.club] = day;
   v.filled = { by: "staff", id: coach.id, day };
   for (const m of v.applicants) notifyManager(world, day, m, v.club, "jobRejected", v.id);
-  world.events.push({ day, type: "board.hired", data: { club: v.club, coach: coach.id } });
+  emit(world, "board.hired", { club: v.club, coach: coach.id });
 }
 
 /** Lo que vale un técnico humano para esa directiva (reputación, y si está muy por debajo, nada). */
@@ -211,7 +212,7 @@ function decideVacancy(world: World, v: Vacancy, day: GameDay): void {
     };
     world.economy.jobOffers[offer.id] = offer;
     notifyManager(world, day, best.mgr.id, v.club, "jobOffer", offer.id);
-    world.events.push({ day, type: "manager.jobOffer", data: { club: v.club, manager: best.mgr.id, poach: best.poach } });
+    emit(world, "manager.jobOffer", { club: v.club, manager: best.mgr.id, poach: best.poach });
     return;
   }
   if (ai) hireAi(world, v, ai, day);
@@ -225,13 +226,13 @@ export function applyForJob(world: World, mgr: Manager, vacancyId: string, day: 
   if (v.applicants.includes(mgr.id)) return "error.alreadyApplied";
   if (v.declined?.includes(mgr.id)) return "error.declinedBefore";
   v.applicants.push(mgr.id);
-  world.events.push({ day, type: "manager.applied", data: { club: v.club, manager: mgr.id } });
+  emit(world, "manager.applied", { club: v.club, manager: mgr.id });
   if (mgr.clubId) {
     const b = world.economy.boards[mgr.clubId];
     if (b && worldRng(world).fork(`career/leak/${mgr.id}/${v.id}`).chance(APPLY_LEAK_P)) {
       b.confidence = round(clamp(b.confidence - APPLY_CONFIDENCE_HIT, -1, 1), 3);
       notifyManager(world, day, mgr.id, mgr.clubId, "applicationLeaked", v.id);
-      world.events.push({ day, type: "board.applicationLeaked", data: { club: mgr.clubId, manager: mgr.id, other: v.club } });
+      emit(world, "board.applicationLeaked", { club: mgr.clubId, manager: mgr.id, other: v.club });
     }
   }
   return undefined;
@@ -256,7 +257,7 @@ export function answerJobOffer(
     // Rechazar a un club más grande se recuerda bien en casa.
     const b = mgr.clubId ? world.economy.boards[mgr.clubId] : undefined;
     if (b) b.confidence = round(clamp(b.confidence + 0.05, -1, 1), 3);
-    world.events.push({ day, type: "manager.declinedJob", data: { club: o.club, manager: mgr.id } });
+    emit(world, "manager.declinedJob", { club: o.club, manager: mgr.id });
     return undefined;
   }
   o.status = "accepted";
@@ -319,7 +320,7 @@ export function careerSeasonEnd(world: World, relegated: ReadonlySet<string>, da
     if (b && b.confidence >= RENEW_CONFIDENCE) {
       signCoach(world, mgr, c.club, day);
       notifyManager(world, day, mgr.id, c.club, "coachRenewed");
-      world.events.push({ day, type: "manager.renewed", data: { club: c.club, manager: mgr.id } });
+      emit(world, "manager.renewed", { club: c.club, manager: mgr.id });
     } else leaveClub(world, mgr, "expired", day);
   }
 }
@@ -362,6 +363,6 @@ export function startUnemployed(world: World, name: string): Manager {
   const mgr: Manager = { id, name, role: "coach", clubId: null, reputation: START_REP, sinceDay: day };
   world.managers[id] = mgr;
   world.economy.careers[id] ??= [];
-  world.events.push({ day, type: "manager.startedUnemployed", data: { manager: id } });
+  emit(world, "manager.startedUnemployed", { manager: id });
   return mgr;
 }

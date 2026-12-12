@@ -24,7 +24,7 @@ export function seasonReputations(
   const sanctions = new Map<string, number>();
   for (const e of world.events) {
     if (e.day < since) continue;
-    const club = (e.data as { club?: string } | undefined)?.club;
+    const club = (e.payload as { club?: string }).club;
     if (!club) continue;
     if (e.type === "board.aiSacked" || e.type === "board.sacked") sackings.set(club, (sackings.get(club) ?? 0) + 1);
   }

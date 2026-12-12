@@ -1,5 +1,4 @@
 // core/hash y math de la 6C.1: SHA-256 puro, JSON canónico, detExp y pesos enteros.
-import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { canonicalJson, hashJson } from "../src/hash/canonical";
 import { sha256, sha256Bytes, utf8 } from "../src/hash/sha256";
@@ -8,7 +7,12 @@ import { detExp } from "../src/math/detExp";
 import { DECISION_N_MAX, DECISION_TAU_MIN, DECISION_U_LIM, DECISION_WEIGHT_SCALE } from "../src/config/decision";
 import { Rng } from "../src/rng/rng";
 
+// El núcleo compila sin tipos de Node (regla 2): el test usa node:crypto con una firma mínima
+// propia para no meter `Buffer` ni `process` en el programa que también ve `src`.
+type NodeHash = { update(b: Uint8Array | string, enc?: "utf8"): NodeHash; digest(enc: "hex"): string };
+const { createHash } = (await import("node:crypto" as string)) as { createHash(alg: "sha256"): NodeHash };
 const node = (b: Uint8Array | string) => createHash("sha256").update(b).digest("hex");
+const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 
 describe("SHA-256 (V-HASH-1, parte de Node)", () => {
   it("vectores del estándar", () => {
@@ -29,7 +33,7 @@ describe("SHA-256 (V-HASH-1, parte de Node)", () => {
 
   it("UTF-8 igual que el de Node, también fuera del plano básico", () => {
     for (const s of ["ñandú", "Zürich", "北京", "🙂⚽", "a\u0000b"]) {
-      expect(Buffer.from(utf8(s)).toString("hex")).toBe(Buffer.from(s, "utf8").toString("hex"));
+      expect(hex(utf8(s))).toBe(hex(new Uint8Array(Array.from(unescape(encodeURIComponent(s)), (c) => c.charCodeAt(0)))));
       expect(sha256(s)).toBe(node(s));
     }
     expect(() => utf8("\ud800")).toThrow();

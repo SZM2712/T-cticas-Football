@@ -1,6 +1,7 @@
 // Vistas de medios, redes y disciplina (Fase 5). Solo claves, nombres y valores cualitativos:
 // nunca un rasgo oculto ni un número interno (calor, tensión, gravedad) en pantalla (regla 6).
 
+import { readEvent } from "../events/log";
 import { canAsk, directivesOf } from "../media/press";
 import type { World } from "../types/domain";
 import type { ClubId } from "../types/ids";
@@ -217,9 +218,10 @@ export function feedView(world: World, club: ClubId, limit = 40): PostView[] {
 /** Un hecho enlazado en un expediente, para enseñarlo. */
 export function factView(world: World, ref: string, club: ClubId): FactView {
   const [kind, a, b] = ref.split(":");
-  if (kind === "ev") {
-    const e = world.events[Number(a)];
-    if (!e) return { key: "fact.unknown", params: {} };
+  if (kind?.startsWith("ev_")) {
+    const found = readEvent(world, ref);
+    if (!found) return { key: "fact.unknown", params: {} };
+    const e = { ...found, data: found.payload as Record<string, unknown> };
     const params: Record<string, string | number> = {};
     if (typeof e.data.player === "string") params.player = playerName(world, e.data.player);
     if (typeof e.data.matches === "number") params.matches = e.data.matches;
