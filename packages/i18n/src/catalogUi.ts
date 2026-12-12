@@ -121,6 +121,8 @@ export const UI_ENTRIES: Record<string, Row> = {
   "error.noWindowsLeft": ["No quedan ventanas de cambios (espera al descanso)", "No substitution windows left (wait for half-time)", "Plus de fenêtres de changement (attendez la mi-temps)", "Keine Wechselfenster mehr (warte auf die Pause)", "换人窗口已用完（请等到中场）"],
   "error.matchOver": ["El partido ya terminó", "The match is over", "Le match est terminé", "Das Spiel ist vorbei", "比赛已结束"],
   "error.noLiveMatch": ["No hay partido en directo", "No live match", "Aucun match en direct", "Kein Live-Spiel", "没有直播中的比赛"],
+  "error.liveMatchPending": ["Hay un partido en directo sin terminar: termínalo antes de dar más órdenes.", "A live match is still in progress: finish it before giving more orders.", "Un match en direct n'est pas terminé : terminez-le avant de donner d'autres ordres.", "Ein Live-Spiel läuft noch: Beende es, bevor du weitere Anweisungen gibst.", "还有一场直播比赛没有结束：请先结束比赛再下达指令。"],
+  "error.tokenConflict": ["Esta orden ya se envió con otros datos. Vuelve a intentarlo desde el formulario.", "This order was already sent with different details. Try again from the form.", "Cet ordre a déjà été envoyé avec d'autres données. Réessayez depuis le formulaire.", "Diese Anweisung wurde schon mit anderen Daten gesendet. Versuch es erneut über das Formular.", "这条指令已用不同的内容发送过。请从表单重新提交。"],
   "error.pastStep": ["No se puede cambiar lo que ya pasó", "You can't change what already happened", "Impossible de changer ce qui s'est déjà passé", "Vergangenes lässt sich nicht ändern", "无法更改已经发生的事"],
   // ── Desarrollo (Fase 3) ──
   "dev.evolution": ["Evolución", "Progress", "Évolution", "Entwicklung", "成长"],

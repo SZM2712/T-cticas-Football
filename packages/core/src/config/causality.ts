@@ -7,3 +7,12 @@
  * producción llega con los primeros suscriptores (6D).
  */
 export const WAVE_CAP_PER_PHASE = 16;
+
+/**
+ * Días de juego que la bandeja de sesión recuerda un token ya resuelto: un reenvío dentro de ese
+ * plazo devuelve la respuesta guardada en vez de aplicar el comando otra vez.
+ * [Pendiente de aprobación: AP-7] 30 es la propuesta del documento.
+ */
+export const INBOX_DEDUP_DAYS = 30;
+/** Guardados posteriores a la resolución que tienen que existir antes de olvidar un token. */
+export const INBOX_MIN_GENERATIONS = 2;

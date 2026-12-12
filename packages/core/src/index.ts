@@ -33,6 +33,7 @@ export { teamRating, squadRating, quickMatch, updateElo } from "./match/quick";
 export * from "./match/types";
 export { INSTRUCTION_KEYS } from "./types/tactics";
 export { applyCommand, validatePlan, validateDevPlan, type Command, type CommandResult } from "./commands";
+export { submitCommand, markSaved, pruneInbox, emptyInbox, type SessionInbox, type CommandEnvelope, type SubmitResult, type InboxEntry } from "./commands/inbox";
 export * from "./types/development";
 export * from "./config/development";
 export { monthlyDevelopment, dailyDevelopment, devDayOf, curve, volatilityFor } from "./development/tick";

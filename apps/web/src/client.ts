@@ -14,7 +14,31 @@ worker.onmessage = (e: MessageEvent<Response>) => {
   else p.reject(new Error(e.data.error));
 };
 
-export function call<M extends Method>(method: M, args: Parameters<Api[M]>[0]): Promise<Awaited<ReturnType<Api[M]>>> {
+/**
+ * Tokens de las órdenes en vuelo, por contenido. Un doble clic manda la misma orden antes de que
+ * llegue la respuesta: lleva el mismo token y el Worker la aplica una sola vez. Cuando llega la
+ * respuesta, la misma orden vuelve a ser una intención nueva (felicitar dos veces es legítimo).
+ */
+const inFlight = new Map<string, { token: string; count: number }>();
+
+type CommandArgs = Omit<Parameters<Api["command"]>[0], "clientToken">;
+export type CallArgs<M extends Method> = M extends "command" ? CommandArgs : Parameters<Api[M]>[0];
+
+export function call<M extends Method>(method: M, args: CallArgs<M>): Promise<Awaited<ReturnType<Api[M]>>> {
+  if (method !== "command") return send(method, args as Parameters<Api[M]>[0]);
+  const key = JSON.stringify((args as CommandArgs).cmd);
+  const slot = inFlight.get(key) ?? { token: crypto.randomUUID(), count: 0 };
+  slot.count++;
+  inFlight.set(key, slot);
+  const release = () => {
+    if (--slot.count === 0) inFlight.delete(key);
+  };
+  const p = send(method, { ...(args as CommandArgs), clientToken: slot.token } as Parameters<Api[M]>[0]);
+  p.then(release, release);
+  return p;
+}
+
+function send<M extends Method>(method: M, args: Parameters<Api[M]>[0]): Promise<Awaited<ReturnType<Api[M]>>> {
   const id = next++;
   const req: Request<M> = { id, method, args };
   return new Promise((resolve, reject) => {

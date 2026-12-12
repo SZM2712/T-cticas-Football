@@ -1,13 +1,18 @@
 // Web Worker que hospeda el juego (GameHost). Todo el estado vive aquí.
 
 import {
-  advanceDay, applyCommand, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
+  advanceDay, submitCommand, emptyInbox, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
   teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, awardsView, type Game, type GenerateOptions, type Match, type MatchReport,
-  type MatchInput, type TeamId,
+  type MatchInput, type TeamId, type SessionInbox,
 } from "@tf/core";
 import type { Api, Request, Response, Summary, WatchedMatch } from "./protocol";
 
 let game: Game | null = null;
+/**
+ * Bandeja de comandos de la sesión (token de la UI → comando y respuesta). Fuera del mundo y de
+ * su hash; cuando haya guardado (Fase 7) va en el bloque de sesión, en la misma transacción.
+ */
+let inbox: SessionInbox = emptyInbox();
 let played = 0;
 let lastWatched: WatchedMatch | null = null;
 
@@ -112,6 +117,7 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
     const opts: GenerateOptions = { seed };
     if (real) Object.assign(opts, { dataPack: "real" as const }, await loadReal());
     game = newGame(opts);
+    inbox = emptyInbox();
     played = 0;
     lastWatched = null;
     return summary();
@@ -191,7 +197,9 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   },
   awards: () => awardsView(need().world),
   playerSearch: ({ team, query }) => (need().world.clubs[team] ? playerSearch(need().world, team as never, query) : []),
-  command: ({ cmd }) => applyCommand(need().world, cmd),
+  // Por la bandeja: un doble envío con el mismo token devuelve la misma respuesta, y con un
+  // partido en directo pendiente no se acepta ninguna orden.
+  command: ({ cmd, clientToken }) => submitCommand(need(), inbox, { clientToken, cmd }).result,
   hash: () => hashValue(need().world),
 };
 

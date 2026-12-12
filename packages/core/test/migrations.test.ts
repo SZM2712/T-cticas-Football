@@ -87,7 +87,7 @@ describe("migraciones", () => {
     expect(validateCausality(migrated)).toEqual([]);
     const g2 = openGame(migrated, "quick");
     advanceDays(g2, 5);
-    applyCommand(migrated, { type: "teamMeeting", style: "direct", objective: "survive", approach: "unity" } as never);
+    applyCommand(migrated, { type: "teamMeeting", style: "direct", objective: "survival", approach: "discipline" });
     expect(migrated.events.at(-1)!.id > last.id).toBe(true);
     expect(validateCausality(migrated)).toEqual([]);
   });
