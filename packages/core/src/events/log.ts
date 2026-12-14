@@ -89,6 +89,11 @@ export function inStep<T>(world: World, phase: PhaseKey, cause: Cause, fn: () =>
 }
 
 /** Fase del paso en curso (o `unscheduled` fuera del planificador). */
+/** Causa del paso en curso, o undefined fuera del planificador. */
+export function currentCause(world: World): Cause | undefined {
+  return steps.get(world)?.at(-1)?.cause;
+}
+
 export function currentPhase(world: World): PhaseKey {
   return steps.get(world)?.at(-1)?.phase ?? "unscheduled";
 }
