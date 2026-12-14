@@ -157,7 +157,9 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
     const m = world.matches[id];
     if (!m || m.result) continue;
     if (opts.live === m.id) {
-      game.live = { match: m, input: buildMatchInput(world, m, aggregateBefore(world, m)), interventions: [] };
+      // Preparar el directo es trabajo del partido: va en su paso del calendario, como el resto.
+      const input = inStep(world, "matches", { kind: "schedule", slot: `fixture:${m.id}` }, () => buildMatchInput(world, m, aggregateBefore(world, m)));
+      game.live = { match: m, input, interventions: [] };
       continue;
     }
     inStep(world, "matches", { kind: "schedule", slot: `fixture:${m.id}` }, () => {

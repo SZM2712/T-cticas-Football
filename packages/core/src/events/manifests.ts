@@ -75,7 +75,8 @@ export const MANIFESTS: { readonly [S in SystemId]: SystemManifest } = {
   match: {
     system: "match",
     owns: ["stats", "tactics"],
-    reads: ["commitments", "managers", "salts"],
+    // staff: técnico y árbitro del partido; trust: autoridad del técnico humano sobre sus jugadores.
+    reads: ["commitments", "managers", "salts", "staff", "trust"],
     legacyWrites: [
       { slice: "clubs", reason: "Elo y forma del club tras el partido" },
       { slice: "competitions", reason: "la competición avanza al terminar el partido (tryAdvance)" },

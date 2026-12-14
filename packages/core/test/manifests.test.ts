@@ -85,14 +85,14 @@ describe("V-MAN: manifiestos", () => {
   it("la sonda detecta un acceso no declarado (prueba de la propia sonda)", () => {
     const probe = probeWorld(generateWorld({ seed: 2 }));
     const w = probe.world;
-    // Un paso de economía que toca los recuerdos (de vestuario) y lee el plan de un jugador.
+    // Un paso de economía que toca la confianza (de vestuario) y lee el plan de un jugador.
     inStep(w, "economy", { kind: "rule", rule: "economy.daily" }, () => {
-      w.memories["mem_x"] = { id: "mem_x" } as never;
+      (w.trust as Record<string, unknown>)["x"] = {};
       void w.plans["pl_000001"];
     });
-    expect(badWrites(probe.log)).toEqual(["economy.daily (economy) escribe memories"]);
-    // Escribir en los recuerdos también es leerlos (se llega a ellos por el mundo).
-    expect(badReads(probe.log)).toEqual(["economy.daily (economy) lee memories", "economy.daily (economy) lee plans"]);
+    expect(badWrites(probe.log)).toEqual(["economy.daily (economy) escribe trust"]);
+    // Escribir en la confianza también es leerla (se llega a ella por el mundo).
+    expect(badReads(probe.log)).toEqual(["economy.daily (economy) lee trust", "economy.daily (economy) lee plans"]);
   });
 
   it("informe de cobertura: declaraciones que la partida de prueba no ejercitó", () => {
