@@ -39,6 +39,10 @@ import { publish, reachOf } from "../media/state";
 import {
   ALLEGATIONS, ANSWER_TONES, type Allegation, type AnswerIntent, type AnswerTone, type MediaSubject, type PressDirectives,
 } from "../types/media";
+import { emit } from "../events/log";
+import { openRequest, recordCommand, resolveRequest } from "../events/ledger";
+import { drainPhase, ensureDayQueue } from "../events/waves";
+import type { CommandId, ResolutionId, SystemId } from "../events/types";
 
 /** Lo que se puede publicar en redes. */
 const POST_INTENTS: readonly AnswerIntent[] = ["praisePlayer", "criticizePlayer", "criticizeReferee", "ambitious", "humble", "calm"];
@@ -100,9 +104,58 @@ export type Command =
   /** Mejorar el departamento de análisis del club (se paga de la caja y tarda unas semanas). */
   | { type: "upgradeAnalytics" };
 
-export type CommandResult =
+/** Resultado de un comando. `command` y `resolution` lo enlazan con el libro de solicitudes. */
+export type CommandResult = (
   | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
-  | { ok: false; error: string };
+  | { ok: false; error: string }
+) & { command?: CommandId; resolution?: ResolutionId };
+
+/** Versión del esquema de parámetros de cada acción (`ActionKey@versión`). */
+export const COMMAND_V = 1;
+
+/** Sistema que resuelve cada acción del jugador (registro `ActionKey`, §11). */
+export const ACTION_TARGET: { readonly [K in Command["type"]]: SystemId } = {
+  setTactics: "match", clearTactics: "match", setRoleTaker: "match",
+  setPlan: "development", clearPlan: "development", persuadeRetirement: "development", shortlist: "development",
+  takeCharge: "social", talk: "social", setCaptain: "social", renegotiateCommitment: "social", teamMeeting: "social", markInboxRead: "social",
+  answerPress: "media", delegatePress: "media", setPressDirectives: "media", post: "media", allegeCase: "media", appealCase: "media",
+  renewContract: "economy", makeOffer: "economy", offerContract: "economy", withdrawOffer: "economy", respondOffer: "economy",
+  executeBuyBack: "economy", proposeProject: "economy", pitchProject: "economy", startUnemployed: "economy", resign: "economy",
+  applyJob: "economy", answerJob: "economy", setDelegation: "economy", upgradeAnalytics: "economy",
+};
+
+/** Entidad principal sobre la que actúa un comando (para el hecho `manager.acted`). */
+function subjectOf(cmd: Command): string {
+  const c = cmd as Record<string, unknown>;
+  for (const k of ["player", "team", "club", "negotiation", "conference", "case", "commitment", "transfer", "vacancy", "offer"]) {
+    if (typeof c[k] === "string") return c[k];
+  }
+  return "";
+}
+
+/**
+ * Aplica un comando del jugador en la ventana `commands` del día abierto (AP-1): se registra el
+ * comando (`cmd_`), se abre su solicitud (`rq_`) y la resuelve el sistema dueño (`rr_`), con
+ * todos sus hechos causados por la solicitud. Un error es una resolución `rejected` con su
+ * `action.rejected`. La respuesta a la UI sigue siendo inmediata.
+ */
+export function applyCommand(world: World, cmd: Command, by?: ManagerId): CommandResult {
+  ensureDayQueue(world);
+  const rec = recordCommand(world, cmd.type, COMMAND_V, cmd, by);
+  const open = openRequest(world, { kind: "command", id: rec.id }, 0, ACTION_TARGET[cmd.type], cmd.type, COMMAND_V, cmd);
+  if (open.kind !== "new") throw new Error(`Comando ${rec.id} con solicitud ya existente`);
+  const requester = actor(world, by)?.id ?? by ?? "";
+  const { resolution, value } = resolveRequest<CommandResult>(world, open.request, requester, () => {
+    const from = world.events.length;
+    const r = resolveCommand(world, cmd, by);
+    if (!r.ok) return { status: "rejected", reason: r.error, value: r };
+    if (world.events.length === from) emit(world, "manager.acted", { action: cmd.type, manager: actor(world, by)?.id ?? by ?? "", subject: subjectOf(cmd) });
+    return { status: "accepted", value: r };
+  });
+  // Reacciones a lo resuelto dentro de la ventana, sin cerrarla.
+  drainPhase(world, "commands", undefined, false);
+  return { ...value, command: rec.id, resolution: resolution.id };
+}
 
 const SET_PIECE_VALUES: Record<string, readonly string[]> = {
   corners: ["nearPost", "farPost", "short", "edgeOfBox"],
@@ -181,7 +234,7 @@ function ownPlayer(world: World, by: ManagerId | undefined, player: string): { m
   return { mgr, clubId: mgr.clubId };
 }
 
-export function applyCommand(world: World, cmd: Command, by?: ManagerId): CommandResult {
+function resolveCommand(world: World, cmd: Command, by?: ManagerId): CommandResult {
   // Con humanos en la partida, la táctica de un club solo la cambia quien lo dirige.
   if ((cmd.type === "setTactics" || cmd.type === "clearTactics") && Object.keys(world.managers).length && world.clubs[cmd.team]) {
     const mgr = actor(world, by);
@@ -217,7 +270,7 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       if (intent.persuasion) return { ok: false, error: "error.alreadyTalked" };
       if (!PERSUASION_APPROACHES.includes(cmd.approach)) return { ok: false, error: "error.plan" };
       intent.persuasion = cmd.approach;
-      world.events.push({ day: world.meta.today, type: "manager.persuadedRetirement", data: { player: cmd.player, approach: cmd.approach } });
+      emit(world, "manager.persuadedRetirement", { player: cmd.player, approach: cmd.approach });
       return { ok: true };
     }
     case "takeCharge": {
@@ -264,7 +317,7 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
         remember(world, day, { owner: dr.captain, about: me, kind: "captaincyRemoved", valence: -0.7, intensity: 0.7, publicness: "public", source: "setCaptain" });
       }
       dr.captain = cmd.player;
-      world.events.push({ day, type: "manager.captain", data: { player: cmd.player } });
+      emit(world, "manager.captain", { player: cmd.player });
       remember(world, day, { owner: cmd.player, about: me, kind: "captaincyGiven", valence: 0.7, intensity: 0.6, publicness: "public", source: "setCaptain" });
       return { ok: true };
     }
@@ -288,7 +341,7 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       const top = Math.max(0, ...world.clubs[own.clubId]!.squad.filter((id) => id !== p.id).map((id) => world.players[id]?.contract?.wage ?? 0));
       if (p.contract.wage >= ENVY_RENEW_SHARE * top) relieve(p, "salaryEnvy", 1);
       else relieve(p, "salaryEnvy", 0.3);
-      world.events.push({ day, type: "manager.renewed", data: { player: p.id, wage: p.contract.wage, years: cmd.years } });
+      emit(world, "manager.playerRenewed", { player: p.id, wage: p.contract.wage, years: cmd.years });
       return { ok: true };
     }
     case "renegotiateCommitment": {
@@ -485,7 +538,7 @@ export function applyCommand(world: World, cmd: Command, by?: ManagerId): Comman
       const d = { ...delegationOf(world, mgr.id) };
       for (const k of ["offers", "renewals", "press"] as const) if (cmd[k] !== undefined) d[k] = !!cmd[k];
       world.economy.delegation[mgr.id] = d;
-      world.events.push({ day: world.meta.today, type: "manager.delegation", data: { manager: mgr.id, ...d } });
+      emit(world, "manager.delegation", { manager: mgr.id, ...d });
       return { ok: true };
     }
     case "markInboxRead": {

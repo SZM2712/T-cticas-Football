@@ -83,7 +83,11 @@ export interface Api {
   compare(args: { team: TeamId; ids: string[]; season?: number; scope?: "all" | "line" }): CompareView | null;
   playerSearch(args: { team: TeamId; query: string }): PlayerSearchRow[];
   awards(args: Record<string, never>): AwardsSeasonView[];
-  command(args: { cmd: Command }): CommandResult;
+  /**
+   * Una orden del jugador. `clientToken` identifica la intención (lo pone `client.ts`): el mismo
+   * token con el mismo contenido devuelve la misma respuesta sin aplicarla dos veces.
+   */
+  command(args: { cmd: Command; clientToken: string }): CommandResult;
   /** Huella del mundo (para comprobar el determinismo navegador = Node). */
   hash(args: object): string;
 }

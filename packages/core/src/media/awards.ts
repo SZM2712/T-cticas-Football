@@ -16,12 +16,13 @@ import {
   AWARD_TITLES, AWARD_VOTE_NOISE, AWARD_VOTE_PATRIOT, AWARD_VOTE_POINTS, AWARDS_GALA_DELAY_DAYS, BEST_GOAL, GOLDEN_SHOE,
 } from "../config/media";
 import type { Rng } from "../rng/rng";
-import { notify, remember } from "../social/store";
+import { notify, playerRef, remember } from "../social/store";
 import type { Competition, Player, World } from "../types/domain";
 import type { ClubId, GameDay, PlayerId } from "../types/ids";
 import type { AwardKind, AwardNominee, AwardResult, AwardsSeason, AwardSubject } from "../types/media";
 import { clamp, round } from "../util/math";
 import { worldRng } from "../world/rng";
+import { emit } from "../events/log";
 
 // ── Fuerza de las ligas ─────────────────────────────────────────────────────
 
@@ -158,7 +159,7 @@ export function seasonAwards(world: World, season: number, day: GameDay): void {
   record.nominees.bestCoach = top(coachCandidates(world, season, coefs), AWARD_NOMINEES.bestCoach);
   record.nominees.bestGoal = goalFinalists(world, season, rng.fork("goal"));
   world.media.awards.push(record);
-  world.events.push({ day, type: "awards.nominees", data: { season } });
+  emit(world, "awards.nominees", { season });
 
   // Correo al club humano cuyo jugador o técnico está nominado.
   for (const kind of ["bestPlayer", "bestKeeper", "bestCoach"] as const) {
@@ -307,7 +308,7 @@ export function dailyAwards(world: World, day: GameDay): void {
     }
     rec.results = results;
     for (const r of results) applyAward(world, day, r);
-    world.events.push({ day, type: "awards.gala", data: { season: rec.season } });
+    emit(world, "awards.gala", { season: rec.season });
   }
 }
 
@@ -316,7 +317,7 @@ function applyAward(world: World, day: GameDay, r: AwardResult): void {
   const rep = AWARD_EFFECTS.reputation[r.kind];
   for (const w of r.winners) {
     const club = r.ranking.find((x) => x.nominee.subject.id === w.id)?.nominee.club as ClubId | undefined;
-    world.events.push({ day, type: "award.won", data: { kind: r.kind, winner: w.id, club: club ?? "" } });
+    emit(world, "award.won", { kind: r.kind, winner: w.id, club: club ?? "" });
     if (w.kind === "player") {
       const p = world.players[w.id];
       if (!p) continue;
@@ -342,7 +343,7 @@ function applyAward(world: World, day: GameDay, r: AwardResult): void {
     p.state.morale = round(clamp(p.state.morale + AWARD_EFFECTS.snubMorale, -1, 1), 4);
     const winner = r.winners[0];
     remember(world, day, {
-      owner: p.id, about: winner?.kind === "player" ? [{ kind: "player", id: winner.id as PlayerId }] : [], kind: "awardSnub",
+      owner: p.id, about: winner?.kind === "player" ? [playerRef(winner.id as PlayerId)] : [], kind: "awardSnub",
       valence: -0.5, intensity: 0.6, publicness: "public", source: `award:${r.kind}`,
     });
     if (p.clubId && world.dressing[p.clubId]) notify(world, day, p.clubId, "awardSnub", { player: p.id, ref: r.kind });

@@ -191,19 +191,19 @@ for (let s = 0; s < seasons; s++) {
     repDrift: league.reduce((x, c) => x + Math.abs(c.reputation - (startRep.get(c.id) ?? c.reputation)), 0) / league.length,
     newCrises: evs.filter((e) => e.type === "club.crisis").length,
     causes: Object.entries(evs.filter((e) => e.type === "club.crisis").reduce((m: Record<string, number>, e) => {
-      const d = e.data as { cause: string; profile: string };
+      const d = e.payload as { cause: string; profile: string };
       const k = `${d.cause}/${d.profile}`;
       m[k] = (m[k] ?? 0) + 1;
       return m;
     }, {})).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k}:${n}`).join(" ") || "—",
     climateCrises: evs.filter((e) => e.type === "club.climateCrisis").length,
     climateCauses: Object.entries(evs.filter((e) => e.type === "club.climateCrisis").reduce((m: Record<string, number>, e) => {
-      const k = String((e.data as { causes: string }).causes || "—");
+      const k = String((e.payload as { causes: string }).causes || "—");
       m[k] = (m[k] ?? 0) + 1;
       return m;
     }, {})).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => `${k}:${n}`).join(" ") || "—",
     protests: evs.filter((e) => e.type === "fans.protest").length,
-    starRequests: evs.filter((e) => e.type === "player.transferRequest" && (e.data as { reason?: string }).reason === "crisis").length,
+    starRequests: evs.filter((e) => e.type === "player.transferRequest" && (e.payload as { reason?: string }).reason === "crisis").length,
     population: Object.values(w.players).filter((p) => !p.retired).length,
     elite: Object.values(w.players).filter((p) => !p.retired && currentAbility(p) >= ELITE_CA).length,
     big,

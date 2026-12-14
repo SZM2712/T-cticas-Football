@@ -19,6 +19,8 @@ import { roleAt, wageDemand } from "../economy/market";
 import { purgeRetired } from "./purge";
 import { retireNow } from "./retirement";
 import { curve } from "./tick";
+import { emit } from "../events/log";
+import { announceRetirement } from "./retirement";
 
 export interface TurnoverSummary {
   retired: number;
@@ -144,7 +146,7 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     if (p.retiring) {
       retireNow(world, p);
       summary.retired++;
-      world.events.push({ day, type: "player.retired", data: { player: p.id, age } });
+      announceRetirement(world, p, age);
       continue;
     }
     // Quien aún está decidiendo no se retira por la curva de edad: decide él.
@@ -159,7 +161,7 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     if (!rng.chance(clamp(chance, 0, 1))) continue;
     retireNow(world, p);
     summary.retired++;
-    if (p.reputation >= 0.5) world.events.push({ day, type: "player.retired", data: { player: p.id, age } });
+    if (p.reputation >= 0.5) announceRetirement(world, p, age);
   }
 
   // 2) Relevo uno a uno (regens): por cada jugador que deja el fútbol entra un canterano, ni
@@ -180,7 +182,7 @@ export function seasonTurnover(world: World, season: number): TurnoverSummary {
     intake.push(kid);
     summary.promoted++;
     budget = Math.max(0, budget - 1);
-    world.events.push({ day, type: "player.prodigy", data: { player: kid.id, club: club.id } });
+    emit(world, "player.prodigy", { player: kid.id, club: club.id });
   }
   // Los canteranos cubren huecos por puesto en orden aleatorio (pero reproducible) para que la
   // cantera no favorezca siempre a los mismos clubes. Lo que no cubren lo llena el mercado de
@@ -279,7 +281,7 @@ export function nudgeEliteBand(world: World, day: GameDay): void {
       .slice(0, elite - hi);
     for (const { p, ca } of vets) {
       shift(p, ELITE_CA - 0.05 - ca);
-      world.events.push({ day, type: "player.agingToll", data: { player: p.id } });
+      emit(world, "player.agingToll", { player: p.id });
     }
   } else if (elite < lo) {
     const kids = club
@@ -290,7 +292,7 @@ export function nudgeEliteBand(world: World, day: GameDay): void {
     for (const { p, ca } of kids) {
       shift(p, ELITE_CA + 0.05 - ca);
       p.development.latentCeiling = Math.max(p.development.latentCeiling, round(ELITE_CA + NEAR_ELITE_MARGIN, 3));
-      world.events.push({ day, type: "player.breakthrough", data: { player: p.id } });
+      emit(world, "player.breakthrough", { player: p.id });
     }
   }
 }

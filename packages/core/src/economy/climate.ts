@@ -16,6 +16,7 @@ import type { ClubId, GameDay } from "../types/ids";
 import { clamp, round } from "../util/math";
 import { worldRng } from "../world/rng";
 import { fanMood } from "./finance";
+import { emit } from "../events/log";
 
 const SEGMENTS = ["ultras", "members", "casual", "international"] as const;
 
@@ -111,10 +112,10 @@ export function weeklyClimate(world: World, day: GameDay): void {
 function transitions(world: World, club: Club, prev: ClubClimate | undefined, c: ClubClimate, day: GameDay): void {
   const was = prev?.level ?? "calm";
   if (c.level === "crisis" && was !== "crisis") {
-    world.events.push({ day, type: "club.climateCrisis", data: { club: club.id, causes: c.causes.join(",") } });
+    emit(world, "club.climateCrisis", { club: club.id, causes: c.causes.join(",") });
     if (world.dressing[club.id]) notify(world, day, club.id, "clubCrisis", { dynamic: c.causes[0] ?? "results" });
   } else if (was === "crisis" && c.level !== "crisis") {
-    world.events.push({ day, type: "club.climateCalm", data: { club: club.id } });
+    emit(world, "club.climateCalm", { club: club.id });
     if (world.dressing[club.id]) notify(world, day, club.id, "crisisOver");
   }
 }
@@ -127,7 +128,7 @@ function consequences(world: World, club: Club, c: ClubClimate, stars: Player[],
     c.lastProtest = day;
     if (world.economy.climate[club.id] !== c) world.economy.climate[club.id] = c;
     club.fanBase.ultras.mood = round(clamp(club.fanBase.ultras.mood + PROTEST.ultrasMood, -1, 1), 3);
-    world.events.push({ day, type: "fans.protest", data: { club: club.id, against: c.pressure.results >= CLIMATE_LEVELS.serious ? "results" : c.pressure.stars >= CLIMATE_LEVELS.serious ? "players" : "board" } });
+    emit(world, "fans.protest", { club: club.id, against: c.pressure.results >= CLIMATE_LEVELS.serious ? "results" : c.pressure.stars >= CLIMATE_LEVELS.serious ? "players" : "board" });
     if (managed) notify(world, day, club.id, "fanProtest");
   }
   if (c.level !== "crisis") return;
@@ -150,7 +151,7 @@ function consequences(world: World, club: Club, c: ClubClimate, stars: Player[],
       if (!rng.chance(AI_STAR_REQUEST_P * (0.5 + p.psych.ambition))) continue;
       p.transferRequest = day;
       world.economy.listed[p.id] ??= day;
-      world.events.push({ day, type: "player.transferRequest", data: { player: p.id, club: club.id, reason: "crisis" } });
+      emit(world, "player.transferRequest", { player: p.id, club: club.id, reason: "crisis" });
     }
   }
 }

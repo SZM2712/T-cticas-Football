@@ -141,5 +141,5 @@ export function notify(
   return item;
 }
 
-export const playerRef = (id: PlayerId): ActorRef => ({ kind: "player", id });
-export const managerRef = (id: ManagerId): ActorRef => ({ kind: "manager", id });
+export const playerRef = (id: PlayerId): ActorRef => ({ kind: "person", id });
+export const managerRef = (id: ManagerId): ActorRef => ({ kind: "person", id });

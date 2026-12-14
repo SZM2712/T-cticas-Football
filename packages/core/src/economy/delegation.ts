@@ -15,6 +15,7 @@ import type { ClubId, GameDay } from "../types/ids";
 import type { ManagerId } from "../types/social";
 import { wageRoom, wageScale } from "./finance";
 import { respondOffer } from "./negotiation";
+import { emit } from "../events/log";
 
 export const NO_DELEGATION: Delegation = { offers: false, renewals: false, press: false };
 
@@ -59,7 +60,7 @@ function assistantOffers(world: World, club: ClubId, day: GameDay): void {
     const err = respondOffer(world, n, good ? "accept" : "reject", undefined, day);
     if (err) continue;
     notify(world, day, club, "assistantActed", { player: p.id, ref: n.id, dynamic: good ? "sold" : "rejected" });
-    world.events.push({ day, type: "assistant.offer", data: { club, player: p.id, accepted: good } });
+    emit(world, "assistant.offer", { club, player: p.id, accepted: good });
   }
 }
 
@@ -78,6 +79,6 @@ function assistantRenewals(world: World, club: ClubId, mgr: ManagerId, day: Game
     remember(world, day, { owner: p.id, about: [managerRef(mgr)], kind: "renewed", valence: 0.5, intensity: 0.4, publicness: "public", source: "assistant" });
     relieve(p, "salaryEnvy", 0.3);
     notify(world, day, club, "assistantActed", { player: p.id, dynamic: "renewed" });
-    world.events.push({ day, type: "assistant.renewed", data: { club, player: p.id, wage, years } });
+    emit(world, "assistant.renewed", { club, player: p.id, wage, years });
   }
 }

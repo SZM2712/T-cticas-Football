@@ -19,6 +19,7 @@
     "sim": "tsx tools/sim/src/cli.ts",
     "sim:media": "tsx tools/sim/src/media.ts",
     "sim:economy": "tsx tools/sim/src/economy.ts",
+    "sim:causality": "tsx tools/sim/src/causality.ts",
     "dev": "npm run dev -w @tf/web",
     "build:web": "npm run build -w @tf/web"
   },

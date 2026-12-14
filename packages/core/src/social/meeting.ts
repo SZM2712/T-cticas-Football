@@ -15,6 +15,7 @@ import type {
 import { clamp, round } from "../util/math";
 import { managerAuthority } from "./talk";
 import { addTrust, managerRef, remember, trustOf } from "./store";
+import { emit } from "../events/log";
 
 type Skills = ReturnType<typeof skillsOf>;
 
@@ -140,10 +141,7 @@ export function teamMeeting(world: World, clubId: ClubId, mgr: Manager, args: Me
   dr.meetings.push(meeting);
   if (dr.meetings.length > MEETING_HISTORY) dr.meetings.splice(0, dr.meetings.length - MEETING_HISTORY);
   const count = (s: MeetingStance) => Object.values(reactions).filter((r) => r.stance === s).length;
-  world.events.push({
-    day, type: first ? "manager.presentation" : "manager.teamMeeting",
-    data: { club: clubId, style: args.style, objective: args.objective, approach: args.approach, agree: count("agree"), doubt: count("doubt"), disagree: count("disagree") },
-  });
+  emit(world, first ? "manager.presentation" : "manager.teamMeeting", { club: clubId, style: args.style, objective: args.objective, approach: args.approach, agree: count("agree"), doubt: count("doubt"), disagree: count("disagree") });
   return meeting;
 }
 

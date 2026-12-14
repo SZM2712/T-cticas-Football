@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
-import { call } from "./client";
+import { call, type CallArgs } from "./client";
 import type { Api, Method } from "./protocol";
 import { useUi } from "./store";
 
 /** Pide una vista al Worker y la recarga cuando cambia el mundo o los argumentos. */
-export function useView<M extends Method>(method: M, args: Parameters<Api[M]>[0] | null): Awaited<ReturnType<Api[M]>> | null {
+export function useView<M extends Method>(method: M, args: CallArgs<M> | null): Awaited<ReturnType<Api[M]>> | null {
   const version = useUi((s) => s.version);
   const [data, setData] = useState<Awaited<ReturnType<Api[M]>> | null>(null);
   const key = JSON.stringify(args);

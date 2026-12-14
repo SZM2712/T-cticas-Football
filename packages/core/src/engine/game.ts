@@ -32,6 +32,9 @@ import { dailySocial, monthlyMemoryPrune } from "../social";
 import type { Match, World } from "../types/domain";
 import type { GameDay } from "../types/ids";
 import { matchSeedPath, worldRng } from "../world/rng";
+import { drainPhase, drainRemaining } from "../events/waves";
+import { inStep } from "../events/log";
+import type { RuleKey } from "../events/types";
 import { buildSeason, closeSeason } from "./season";
 
 export interface Game {
@@ -62,7 +65,7 @@ export function openGame(world: World, engine: EngineMode = "auto"): Game {
 /** Genera un mundo nuevo y crea el calendario de su primera temporada. */
 export function newGame(opts: GenerateOptions, engine: EngineMode = "auto"): Game {
   const game = openGame(generateWorld(opts), engine);
-  buildSeason(game.ctx, game.world.meta.season);
+  inStep(game.world, "season", { kind: "rule", rule: "season.build" }, () => buildSeason(game.ctx, game.world.meta.season));
   // El día de creación queda cerrado: se abre el primer día jugable para las órdenes.
   game.world.meta.today = (game.world.meta.today + 1) as GameDay;
   return game;
@@ -91,44 +94,61 @@ export interface AdvanceOptions {
   live?: string;
 }
 
-/** Avanza un día. Devuelve los partidos jugados (con su informe completo). */
+/**
+ * Avanza un día. Devuelve los partidos jugados (con su informe completo).
+ *
+ * El día corre por fases en un orden fijo (`PHASES`, inventario R2 de la 6C.1) y cada paso lo
+ * hace dentro de su contexto causal: lo que emite lleva la fase y la regla (o la entrada del
+ * calendario) que lo causó. Con un partido en directo el día se suspende al terminar `matches`
+ * y lo reanuda `finishLive` (R4): el resto del día ya ve el resultado del partido.
+ */
 export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[] {
   const { world, ctx } = game;
   // Un partido en directo sin terminar se cierra con las intervenciones que tenga (y su día).
   if (game.live) finishLive(game);
   // El día abierto ya recibió las órdenes del jugador; ahora se simula.
   const day = world.meta.today;
+  const rule = (r: RuleKey) => ({ kind: "rule" as const, rule: r });
+  // Se cierra la ventana de órdenes: desde aquí, lo que reaccione en `commands` es del día siguiente.
+  drainPhase(world, "commands");
 
   if (day === seasonStartDay(world.meta.season + 1)) {
-    // Economía (Fase 6A): bonus, cedidos y vencimientos con las estadísticas aún vivas.
-    const appsMet = economyBeforeClose(world, world.meta.season, (day - 1) as GameDay);
-    const record = closeSeason(ctx, world.meta.season);
-    economyAfterClose(world, world.meta.season, record, day, appsMet);
-    world.meta.season += 1;
-    buildSeason(ctx, world.meta.season);
-    economySeasonStart(world);
+    inStep(world, "season", rule("season.rollover"), () => {
+      // Economía (Fase 6A): bonus, cedidos y vencimientos con las estadísticas aún vivas.
+      const appsMet = economyBeforeClose(world, world.meta.season, (day - 1) as GameDay);
+      const record = closeSeason(ctx, world.meta.season);
+      economyAfterClose(world, world.meta.season, record, day, appsMet);
+      world.meta.season += 1;
+      buildSeason(ctx, world.meta.season);
+      economySeasonStart(world);
+    });
   }
-
   // Gala de premios (si toca hoy).
-  dailyAwards(world, day);
+  inStep(world, "season", rule("media.awards"), () => dailyAwards(world, day));
+  drainPhase(world, "season");
+
   // Desarrollo mensual de los jugadores, repartido por días (cada uno en el suyo).
-  dailyDevelopment(world, day);
+  inStep(world, "development", rule("development.daily"), () => dailyDevelopment(world, day));
   // Trabajo de los ojeadores, retiradas y poda de recuerdos, el primer día de cada mes.
   if (dateOf(day).d === 1) {
-    monthlyScouting(world, day);
-    monthlyRetirementCheck(world, day);
-    monthlyMemoryPrune(world, day);
+    inStep(world, "development", rule("development.scouting"), () => monthlyScouting(world, day));
+    inStep(world, "development", rule("development.retirementReview"), () => monthlyRetirementCheck(world, day));
+    inStep(world, "development", rule("social.memoryPrune"), () => monthlyMemoryPrune(world, day));
   }
+  drainPhase(world, "development");
 
   // Convocatorias y amistosos al abrirse una ventana FIFA; convocatorias antes de un torneo.
   const season = world.meta.season;
   for (const w of windowsOf(season)) {
     if (w.monday !== day) continue;
-    callUps(world);
-    scheduleFriendlies(ctx, season, w.matchdays[0], "intl1");
-    scheduleFriendlies(ctx, season, w.matchdays[1], "intl2");
+    inStep(world, "schedule", rule("schedule.internationalWindow"), () => {
+      callUps(world);
+      scheduleFriendlies(ctx, season, w.matchdays[0], "intl1");
+      scheduleFriendlies(ctx, season, w.matchdays[1], "intl2");
+    });
   }
-  if (day === tournamentStart(season + 1) - 10) callUps(world);
+  if (day === tournamentStart(season + 1) - 10) inStep(world, "schedule", rule("schedule.tournamentCallUps"), () => callUps(world));
+  drainPhase(world, "schedule");
 
   // Partidos del día: motor completo por zonas o modelo rápido según el LOD.
   const ratings = new Map<string, number>();
@@ -137,24 +157,42 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
     const m = world.matches[id];
     if (!m || m.result) continue;
     if (opts.live === m.id) {
-      game.live = { match: m, input: buildMatchInput(world, m, aggregateBefore(world, m)), interventions: [] };
+      // Preparar el directo es trabajo del partido: va en su paso del calendario, como el resto.
+      const input = inStep(world, "matches", { kind: "schedule", slot: `fixture:${m.id}` }, () => buildMatchInput(world, m, aggregateBefore(world, m)));
+      game.live = { match: m, input, interventions: [] };
       continue;
     }
-    const frames = opts.frames === true || (typeof opts.frames === "object" && opts.frames.has(m.id));
-    const aggregate = aggregateBefore(world, m);
-    const playOpts: Parameters<typeof playMatch>[3] = { mode: game.engine, frames, ratings };
-    if (aggregate) playOpts.aggregate = aggregate;
-    played.push(playMatch(world, m, worldRng(world).fork(matchSeedPath(world, m)), playOpts));
-    const comp = world.competitions[m.competitionId];
-    if (comp) tryAdvance(ctx, comp);
+    inStep(world, "matches", { kind: "schedule", slot: `fixture:${m.id}` }, () => {
+      const frames = opts.frames === true || (typeof opts.frames === "object" && opts.frames.has(m.id));
+      const aggregate = aggregateBefore(world, m);
+      const playOpts: Parameters<typeof playMatch>[3] = { mode: game.engine, frames, ratings };
+      if (aggregate) playOpts.aggregate = aggregate;
+      played.push(playMatch(world, m, worldRng(world).fork(matchSeedPath(world, m)), playOpts));
+      const comp = world.competitions[m.competitionId];
+      if (comp) tryAdvance(ctx, comp);
+    });
   }
-  // Vestuario de los clubes dirigidos por humanos (dinámicas de ego, grafo semanal, promesas).
-  dailySocial(world, day);
-  dailyMedia(world, day);
-  dailyEconomy(world, day);
-  // Con un partido en directo pendiente el día sigue abierto hasta `finishLive`.
-  if (!game.live) world.meta.today = (day + 1) as GameDay;
+  // Con un partido en directo el día se suspende aquí: lo reanuda `finishLive`.
+  if (!game.live) afterMatches(game, day);
   return played;
+}
+
+/** Fases del día posteriores a los partidos, y cierre: se abre el día siguiente. */
+function afterMatches(game: Game, day: GameDay): void {
+  const { world } = game;
+  // La fase de partidos cierra aquí (y no antes): con un partido en directo, su resultado entra
+  // en `finishLive` y sus suscriptores lo reciben el mismo día.
+  drainPhase(world, "matches");
+  // Vestuario de los clubes dirigidos por humanos (dinámicas de ego, grafo semanal, promesas).
+  inStep(world, "social", { kind: "rule", rule: "social.daily" }, () => dailySocial(world, day));
+  drainPhase(world, "social");
+  inStep(world, "media", { kind: "rule", rule: "media.daily" }, () => dailyMedia(world, day));
+  drainPhase(world, "media");
+  inStep(world, "economy", { kind: "rule", rule: "economy.daily" }, () => dailyEconomy(world, day));
+  // Economía y las fases que aún no tienen pasos propios (mercado, información, decisiones,
+  // resolución, cierre): barrera de cada una antes de abrir el día siguiente.
+  drainRemaining(world, "economy");
+  world.meta.today = (day + 1) as GameDay;
 }
 
 export function advanceDays(game: Game, days: number): void {
@@ -194,18 +232,22 @@ export function liveIntervene(game: Game, iv: Intervention): { ok: true } | { ok
   return { ok: true };
 }
 
-/** Cierra el partido en directo: el resultado pasa al mundo y la competición avanza. */
+/**
+ * Cierra el partido en directo: el resultado pasa al mundo y la competición avanza, en la fase
+ * `matches` del día suspendido. Después corre el resto del día y se abre el siguiente.
+ */
 export function finishLive(game: Game): PlayedMatch {
   const live = game.live;
   if (!live) throw new Error("No hay partido en directo");
   game.live = null;
   const m = live.match;
   const report = simulateWithInterventions(live.input, worldRng(game.world).fork(live.input.seedPath), {}, live.interventions).report;
-  applyReport(game.world, m, report, "full");
-  updateElo(game.world, m);
-  const comp = game.world.competitions[m.competitionId];
-  if (comp) tryAdvance(game.ctx, comp);
-  // El día del partido se cierra con él: se abre el siguiente para las órdenes.
-  if (game.world.meta.today === m.day) game.world.meta.today = (m.day + 1) as GameDay;
+  inStep(game.world, "matches", { kind: "schedule", slot: `fixture:${m.id}` }, () => {
+    applyReport(game.world, m, report, "full");
+    updateElo(game.world, m);
+    const comp = game.world.competitions[m.competitionId];
+    if (comp) tryAdvance(game.ctx, comp);
+  });
+  if (game.world.meta.today === m.day) afterMatches(game, m.day);
   return { match: m, engine: "full", report, input: live.input };
 }

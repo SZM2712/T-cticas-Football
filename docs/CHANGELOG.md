@@ -1,5 +1,64 @@
 # Cambios por fase
 
+## Fase 6C.1 — Hechos con causalidad (rama `claude/fase-6c1-hechos-causalidad`)
+
+Primera fase de la Arquitectura v2.1: todo lo que pasa en el mundo queda como un hecho con su causa,
+su posición en el día y su dueño. El mundo que se juega no cambia: la huella de 420 días de la
+semilla 123 con órdenes del jugador da el mismo estado que antes, salvo los renombres previstos.
+
+### Qué cambia
+- **Hechos con causalidad** (`events/`): cada hecho lleva ID `ev_`, día, fase, posición `seq`
+  (un contador por día compartido con órdenes, solicitudes y resoluciones), tipo registrado con su
+  versión, sistema que lo emite, actores, causa (regla, calendario, solicitud u otro hecho),
+  antecedentes, alcances y nivel de retención. 67 tipos registrados con un solo dueño cada uno.
+- **Validador de causalidad** (`validateCausality`): causas que existen y van antes, sin ciclos,
+  densidad de `seq`, estados de solicitudes y entregas diferidas pendientes.
+- **Libro de solicitudes** (`world.ledger`, capa 1 de idempotencia): cada orden queda como
+  `cmd_` → `rq_` → `rr_`, y los hechos que provoca la citan como causa.
+- **Planificador por oleadas** (`events/waves.ts`): cada fase del día se drena hasta su barrera,
+  con orden canónico, referencias locales, entregas diferidas guardadas en `world.causal` y un tope
+  de oleadas (`WAVE_CAP_PER_PHASE`). El registro de suscripciones está vacío hasta la migración A5.
+- **Bandeja de la sesión** (`submitCommand`, capas 2 y 3, fuera del hash): una orden repetida con el
+  mismo token devuelve el resultado anterior sin aplicarse otra vez; el mismo token con otra orden
+  se rechaza (`error.tokenConflict`). La web manda un token por orden y lo reutiliza si la misma orden
+  sigue en vuelo.
+- **Partido en directo (R4)**: el día se suspende al acabar la fase de partidos y `finishLive` aplica
+  el resultado ahí mismo, antes del vestuario, la prensa y la economía de ese día. Mientras tanto no se
+  aceptan órdenes (`error.liveMatchPending`); antes se apuntaban a ese día.
+- **Manifiestos de sistemas** (`events/manifests.ts`): cada parte del estado tiene un solo dueño;
+  lecturas y escrituras observadas declaradas, y las escrituras heredadas en estado ajeno (37) quedan
+  como deuda con su motivo para la migración A5. Una sonda de accesos (`events/accessProbe.ts`), solo
+  para tests y simulación, lo comprueba.
+- **`core/hash`**: SHA-256 puro sobre JSON canónico; `detExp` con pesos enteros.
+- Renombres: la renovación de un jugador hecha por el técnico es `manager.playerRenewed`; el desglose
+  de `club.crisis` va en `parts`; los actores de los recuerdos usan el tipo `person`.
+- `SAVE_VERSION` 9 → 10, con migración: IDs `ev_` en orden, días monótonos, `seq` desde 0,
+  referencias de prensa, comité y recuerdos reescritas, reloj causal y libro vacío.
+- Inventario R1, R2, R4 y R6 en `docs/arquitectura/inventario-6c1.md`.
+
+### Tests nuevos
+- `causality.test.ts`, `waves.test.ts`, `idempotency.test.ts`: causas, orden, ciclos, oleadas,
+  entregas diferidas, tokens repetidos y en conflicto, guardar y cargar con la bandeja.
+- `migrations.test.ts`: la v9 → v10 no pierde hechos y sus referencias siguen apuntando a lo mismo.
+- `architecture.test.ts` (V-REG y V-PROV): todo tipo emitido está registrado, toda clave `error.*`
+  tiene texto, las reglas citadas existen y no quedan marcas provisionales de fases cerradas.
+- `manifests.test.ts` (V-MAN): un dueño por parte del estado, sin lecturas ni escrituras sin
+  declarar, y el grafo de reacciones sin ciclos no declarados.
+
+### Simulación
+- `npm run sim:causality -- --seasons=20 --seed=123`: 20 temporadas con un técnico humano que manda
+  órdenes repetidas, juega un directo por temporada, guarda y carga, y busca trabajo si lo echan.
+  Resultado en `docs/balance/fase6c1.md`.
+
+### Huella del mundo de referencia
+`95dcb6f7ec544ffc` → `6dc3f1a105591e1b`, solo por los campos nuevos (`causal`, `ledger`, vacíos al
+generar) y `SAVE_VERSION` 10. El mundo generado no cambia.
+
+### Pendiente de aprobación
+- AP-7: los 30 días que la bandeja recuerda un token (`INBOX_DEDUP_DAYS`).
+- La web todavía no guarda partidas: la regla "no guardar con un directo a medias" se engancha al
+  guardado cuando llegue.
+
 ## Corrección — Las órdenes abren el día (rama `claude/comandos-inicio-dia`)
 
 Decisión de Stefan sobre AP-1: las órdenes del jugador se aplican al inicio del día y afectan a ese mismo día.

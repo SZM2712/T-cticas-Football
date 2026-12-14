@@ -8,6 +8,7 @@ import type { World } from "../types/domain";
 import { ANALYTICS_LEVELS, type AnalyticsTier } from "../types/economy";
 import type { ClubId, GameDay } from "../types/ids";
 import { book } from "./state";
+import { emit } from "../events/log";
 
 export const tierRank = (t: AnalyticsTier): number => ANALYTICS_LEVELS.indexOf(t);
 
@@ -46,7 +47,7 @@ export function upgradeAnalytics(world: World, club: ClubId, day: GameDay): stri
   book(world, club, day, "analytics", -eur);
   const dep = (world.economy.analytics[club] ??= { invested: "basic" });
   dep.building = { tier: next, ready: (day + days) as GameDay };
-  world.events.push({ day, type: "club.analyticsOrdered", data: { club, tier: next, cost: eur } });
+  emit(world, "club.analyticsOrdered", { club, tier: next, cost: eur });
   return undefined;
 }
 
@@ -57,7 +58,7 @@ export function dailyAnalytics(world: World, day: GameDay): void {
     if (!dep.building || dep.building.ready > day) continue;
     dep.invested = dep.building.tier;
     delete dep.building;
-    world.events.push({ day, type: "club.analyticsReady", data: { club, tier: dep.invested } });
+    emit(world, "club.analyticsReady", { club, tier: dep.invested });
     if (world.dressing[club]) notify(world, day, club, "analyticsReady");
   }
 }

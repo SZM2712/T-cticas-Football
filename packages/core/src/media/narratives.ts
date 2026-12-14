@@ -12,7 +12,7 @@ import type { MediaSubject, Narrative, NarrativeKind } from "../types/media";
 import type { ManagerId } from "../types/social";
 import { round } from "../util/math";
 import { nextId } from "../world/ids";
-import { eventRef, subjectKey } from "./state";
+import { subjectKey } from "./state";
 
 const DECAY = Math.pow(0.5, 1 / NARRATIVE_HALF_LIFE);
 
@@ -89,8 +89,8 @@ export function readEvents(world: World, day: GameDay): void {
   }
   for (let i = media.cursor; i < world.events.length; i++) {
     const e = world.events[i]!;
-    const d = e.data;
-    const fact = eventRef(i);
+    const d = e.payload as Record<string, unknown>;
+    const fact = e.id;
     const pid = typeof d.player === "string" ? d.player : undefined;
     const pclub = pid ? managedClubOf(world, pid) : undefined;
     switch (e.type) {

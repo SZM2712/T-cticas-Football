@@ -31,7 +31,7 @@ export interface Narrative {
   subject: MediaSubject;
   /** Relevancia 0..1: sube con cada hecho nuevo y se enfría con los días. */
   heat: number;
-  /** Hechos que la sostienen (referencias a eventos del mundo y a lo que se dijo: "ev:123", "press:…"). */
+  /** Hechos que la sostienen (IDs de hechos del mundo, `ev_0000123`, y de lo que se dijo, "press:…"). */
   facts: string[];
   openedDay: GameDay;
   lastFedDay: GameDay;

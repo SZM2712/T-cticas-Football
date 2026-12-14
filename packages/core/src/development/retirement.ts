@@ -13,8 +13,17 @@ import type { PersuasionApproach, RetirementReason } from "../types/development"
 import type { GameDay } from "../types/ids";
 import { clamp } from "../util/math";
 import { worldRng } from "../world/rng";
+import { emit } from "../events/log";
 
 /** Retira a un jugador ya mismo (sale de su club). */
+/**
+ * Anuncia la retirada de un jugador. El hecho `player.retired` es de Desarrollo: cualquier
+ * sistema que retire a alguien (también los agentes libres de Economía) pasa por aquí.
+ */
+export function announceRetirement(world: World, p: Player, age: number, reason?: string): void {
+  emit(world, "player.retired", reason ? { player: p.id, age, reason } : { player: p.id, age });
+}
+
 export function retireNow(world: World, p: Player): void {
   const club = p.clubId ? world.clubs[p.clubId] : undefined;
   if (club) club.squad = club.squad.filter((id) => id !== p.id);
@@ -54,7 +63,7 @@ export function retirementChance(p: Player, reason: RetirementReason, approach: 
 
 function consider(world: World, p: Player, reason: RetirementReason, day: GameDay): void {
   p.retirementIntent = { reason, since: day, decideBy: (day + RETIRE_DECISION_DAYS) as GameDay };
-  world.events.push({ day, type: "player.consideringRetirement", data: { player: p.id, reason } });
+  emit(world, "player.consideringRetirement", { player: p.id, reason });
 }
 
 /** Revisión mensual: nuevas dudas y decisiones tomadas. */
@@ -87,14 +96,11 @@ export function monthlyRetirementCheck(world: World, day: GameDay): void {
   }
 }
 
-function decide(world: World, p: Player, age: number, day: GameDay, rng: Rng): void {
+function decide(world: World, p: Player, age: number, _day: GameDay, rng: Rng): void {
   const intent = p.retirementIntent!;
   const authority = p.clubId ? coachAuthority(world, p.clubId, p) : 0.5;
   const retire = rng.chance(retirementChance(p, intent.reason, intent.persuasion, authority, age));
-  world.events.push({
-    day, type: "player.retirementDecision",
-    data: { player: p.id, reason: intent.reason, decision: retire ? "retire" : "stay", approach: intent.persuasion ?? "none" },
-  });
+  emit(world, "player.retirementDecision", { player: p.id, reason: intent.reason, decision: retire ? "retire" : "stay", approach: intent.persuasion ?? "none" });
   delete p.retirementIntent;
   if (!retire) return;
   // Por motivos personales lo deja ya; si no, al terminar la temporada.
