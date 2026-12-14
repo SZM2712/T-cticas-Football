@@ -26,7 +26,7 @@ semilla 123 con órdenes del jugador da el mismo estado que antes, salvo los ren
   el resultado ahí mismo, antes del vestuario, la prensa y la economía de ese día. Mientras tanto no se
   aceptan órdenes (`error.liveMatchPending`); antes se apuntaban a ese día.
 - **Manifiestos de sistemas** (`events/manifests.ts`): cada parte del estado tiene un solo dueño;
-  lecturas y escrituras observadas declaradas, y las escrituras heredadas en estado ajeno (34) quedan
+  lecturas y escrituras observadas declaradas, y las escrituras heredadas en estado ajeno (37) quedan
   como deuda con su motivo para la migración A5. Una sonda de accesos (`events/accessProbe.ts`), solo
   para tests y simulación, lo comprueba.
 - **`core/hash`**: SHA-256 puro sobre JSON canónico; `detExp` con pesos enteros.

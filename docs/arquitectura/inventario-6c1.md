@@ -94,8 +94,8 @@ misma transacción que el mundo y fuera de su hash.
 
 ## Manifiestos (V-MAN)
 
-Cada parte del estado tiene un solo dueño. Lo observado con la sonda de accesos en 400 días con
-órdenes del jugador está declarado; las escrituras en estado ajeno del código heredado quedan como
+Cada parte del estado tiene un solo dueño. Lo observado con la sonda de accesos (400 días con
+órdenes del jugador y dos temporadas completas de `sim:causality --manifests`) está declarado; las escrituras en estado ajeno del código heredado quedan como
 `legacyWrites`, con su motivo, y son la lista de trabajo de la migración A5:
 
 | Sistema | Es dueño de | Escrituras heredadas en estado ajeno |
@@ -105,8 +105,8 @@ Cada parte del estado tiene un solo dueño. Lo observado con la sonda de accesos
 | match | `stats`, `tactics` | 10 (todo lo que deja un partido) |
 | development | `players`, `plans`, `scouting`, `formerPlayers`, `staff` | 1 |
 | social | `managers`, `relationships`, `trust`, `memories`, `commitments`, `inbox`, `dressing`, `salts` | 5 |
-| media | `media` | 3 |
-| economy | `economy`, `clubs` | 3 |
+| media | `media` | 4 |
+| economy | `economy`, `clubs` | 5 |
 
 ## Pendiente de aprobación
 

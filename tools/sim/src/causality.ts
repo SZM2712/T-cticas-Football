@@ -27,19 +27,25 @@ const opts = args();
 const seed = opts.seed ?? "123";
 const seasons = Number(opts.seasons ?? 20);
 const logs: AccessLog[] = [];
+/**
+ * Mundo sin sonda. Lo que mira la propia simulación (elegir órdenes, hash, guardar, validar) no es
+ * acceso de ningún sistema: va sobre este y no por el proxy, que solo debe ver al motor.
+ */
+let raw: World = newGame({ seed }, "quick").world;
 /** Abre la partida; con --manifests, con el mundo envuelto en la sonda. */
 function open(w: World): Game {
+  raw = w;
   if (!opts.manifests) return openGame(w, "quick");
   const probe = probeWorld(w);
   logs.push(probe.log);
   return openGame(probe.world, "quick");
 }
-let game: Game = open(newGame({ seed }, "quick").world);
+let game: Game = open(raw);
 let inbox: SessionInbox = emptyInbox();
 let token = 0;
 const send = (cmd: Command) => submitCommand(game, inbox, { clientToken: `sim-${token++}`, cmd });
 
-const w0 = game.world;
+const w0 = raw;
 const club = Object.values(w0.clubs).filter((c) => c.leagueId && c.nation === "ES")
   .sort((a, b) => b.reputation - a.reputation || a.id.localeCompare(b.id))[4]!.id;
 send({ type: "takeCharge", club, name: "Simulación" });
@@ -89,13 +95,13 @@ function orders(w: World, dayOfSeason: number): void {
 const t0 = performance.now();
 for (let s = 0; s < seasons; s++) {
   const ts = performance.now();
-  const season = game.world.meta.season;
-  const start = game.world.meta.today;
+  const season = raw.meta.season;
+  const start = raw.meta.today;
   const end = seasonStartDay(season + 1);
   let live = "—";
   let reloaded = false;
-  while (game.world.meta.today <= end) {
-    const w = game.world;
+  while (raw.meta.today <= end) {
+    const w = raw;
     orders(w, w.meta.today - start);
     // Un partido en directo por temporada (R4): el día se suspende y lo cierra finishLive.
     const mine = Object.values(w.managers)[0]!.clubId;
@@ -109,16 +115,16 @@ for (let s = 0; s < seasons; s++) {
       live = `${r.score.join("-")}${refused.status === "refused" ? " (órdenes bloqueadas)" : " (¡órdenes aceptadas!)"}`;
     } else advanceDay(game);
     // Guardar y cargar a mitad de temporada: mundo y bandeja juntos, la partida sigue con la copia.
-    if (!reloaded && game.world.meta.today - start === 150) {
+    if (!reloaded && raw.meta.today - start === 150) {
       markSaved(inbox);
-      const h = hashValue(game.world);
-      game = open(JSON.parse(JSON.stringify(game.world)) as World);
+      const h = hashValue(raw);
+      game = open(JSON.parse(JSON.stringify(raw)) as World);
       inbox = JSON.parse(JSON.stringify(inbox)) as SessionInbox;
-      reloaded = hashValue(game.world) === h;
+      reloaded = hashValue(raw) === h;
     }
   }
-  pruneInbox(inbox, game.world.meta.today);
-  const w = game.world;
+  pruneInbox(inbox, raw.meta.today);
+  const w = raw;
   const fresh = w.events.slice(seen);
   seen = w.events.length;
   const byCause: Record<string, number> = {};
@@ -163,7 +169,7 @@ if (opts.manifests) {
   }
   checks.push(["V-MAN: ningún acceso al estado fuera de los manifiestos", bad.size === 0, bad.size ? [...bad].sort().join(" · ") : "0 accesos no declarados"]);
 }
-console.log(`\n${seasons} temporadas en ${total.toFixed(0)} s · hash final ${hashValue(game.world)}`);
+console.log(`\n${seasons} temporadas en ${total.toFixed(0)} s · hash final ${hashValue(raw)}`);
 for (const [label, ok, v] of checks) console.log(`  ${ok ? "✔" : "✘"} ${label}: ${v}`);
 
 if (opts.out) {
@@ -175,7 +181,7 @@ if (opts.out) {
     `| T | Hechos | ${causes.map((c) => `Causa ${c}`).join(" | ")} | Comandos (acum.) | Rechazados (acum.) | seq máx. en un día | Directo | Carga | Incumplimientos | s |`,
     `|---|---:|${causes.map(() => "---:").join("|")}|---:|---:|---:|---|---|---:|---:|`,
     ...rows.map((r) => `| ${r.season} | ${r.events} | ${causes.map((c) => r.byCause[c] ?? 0).join(" | ")} | ${r.commands} | ${r.rejected} | ${r.maxSeq} | ${r.live} | ${r.reloaded ? "✔" : "✘"} | ${r.errors.length} | ${r.secs.toFixed(0)} |`),
-    "", `Tiempo total ${total.toFixed(0)} s. Hash final \`${hashValue(game.world)}\`.`, "",
+    "", `Tiempo total ${total.toFixed(0)} s. Hash final \`${hashValue(raw)}\`.`, "",
     "## Criterios", "", ...checks.map(([label, ok, v]) => `- ${ok ? "✔" : "✘"} ${label}: ${v}`), "",
   ];
   writeFileSync(opts.out, lines.join("\n"));

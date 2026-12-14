@@ -5,7 +5,8 @@
 // pagando al pasar esas escrituras a hechos con su reductor en el dueño.
 //
 // Las listas salen de lo observado con la sonda (`accessProbe.ts`) en 400 días de la semilla 123
-// con un técnico humano que da órdenes, y las comprueba `test/manifests.test.ts` (V-MAN): una
+// con un técnico humano que da órdenes, más lo que añadió `npm run sim:causality -- --manifests`
+// en dos temporadas completas (premios, retiradas, asistente delegado). Las comprueba `test/manifests.test.ts` (V-MAN): una
 // lectura o escritura no declarada falla. Los comandos que la simulación no ejecuta heredan el
 // manifiesto de su sistema sin observarse; el test lo dice en su informe de cobertura.
 //
@@ -92,7 +93,7 @@ export const MANIFESTS: { readonly [S in SystemId]: SystemManifest } = {
   development: {
     system: "development",
     owns: ["players", "plans", "scouting", "formerPlayers", "staff"],
-    reads: ["clubs", "economy", "leagues", "managers", "relationships", "tactics", "trust"],
+    reads: ["clubs", "dressing", "economy", "leagues", "managers", "relationships", "tactics", "trust"],
     legacyWrites: [{ slice: "clubs", reason: "un jugador que se retira deja la plantilla" }],
     steps: ["development.daily", "development.scouting", "development.retirementReview"],
   },
@@ -112,20 +113,23 @@ export const MANIFESTS: { readonly [S in SystemId]: SystemManifest } = {
   media: {
     system: "media",
     owns: ["media"],
-    reads: ["clubs", "competitions", "dressing", "managers", "matches"],
+    reads: ["clubs", "competitions", "dressing", "managers", "matches", "staff"],
     legacyWrites: [
       { slice: "inbox", reason: "avisos de prensa y del comité al técnico" },
       { slice: "memories", reason: "recuerdos de lo que se dijo en público" },
       { slice: "players", reason: "ánimo de los jugadores por lo publicado y sanciones" },
+      { slice: "staff", reason: "premio al entrenador: reputación de un técnico de la IA" },
     ],
     steps: ["media.awards", "media.daily"],
   },
   economy: {
     system: "economy",
     owns: ["economy", "clubs"],
-    reads: ["competitions", "dressing", "leagues", "managers", "matches", "media"],
+    reads: ["competitions", "dressing", "leagues", "managers", "matches", "media", "memories"],
     legacyWrites: [
       { slice: "inbox", reason: "avisos del mercado y la directiva al técnico" },
+      { slice: "media", reason: "el asistente contesta las ruedas de prensa delegadas" },
+      { slice: "memories", reason: "recuerdos de ventas, traspasos bloqueados y renovaciones del asistente" },
       { slice: "players", reason: "traspasos, contratos y salarios" },
       { slice: "staff", reason: "contratación y despido de técnicos de la IA" },
     ],
