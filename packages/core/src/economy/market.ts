@@ -5,7 +5,7 @@
 
 import {
   AI_MARKET_EVERY, AI_MAX_AGE, AI_MAX_PRICE, AI_MIN_UPGRADE, AI_RELEASE_MULT, AI_SELL_ON, AI_SIGNINGS_MAX, ASKING, LOAN_MAX_AGE, LOAN_WAGE_SHARE,
-  AGENT_WAGE, FORCED_SALE, INTEREST_DAYS, SQUAD_TARGET, WAGE_DEMAND, WAIT_FOR_BIGGER, WINDOWS,
+  AGENT_WAGE, AI_OFFER_REPLY_DAYS, FORCED_SALE, INTEREST_DAYS, SQUAD_TARGET, WAGE_DEMAND, WAIT_FOR_BIGGER, WINDOWS,
 } from "../config/economy";
 import { agentOf, agentSway } from "./agents";
 import { SQUAD_TEMPLATE, type Position } from "../config/attributes";
@@ -265,7 +265,7 @@ function offerToHuman(world: World, p: Player, buyer: ClubId, terms: TransferTer
   const exists = Object.values(world.economy.negotiations).some((n) => n.player === p.id && n.buyer === buyer && (n.status === "offered" || n.status === "countered"));
   if (exists) return;
   const n: Negotiation = {
-    id: nextId<string>(world, "ng", 6), player: p.id, buyer, seller, status: "offered", terms, created: day, deadline: (day + 3) as GameDay,
+    id: nextId<string>(world, "ng", 6), player: p.id, buyer, seller, status: "offered", terms, created: day, deadline: (day + AI_OFFER_REPLY_DAYS) as GameDay,
     humanBuyer: false, humanSeller: true,
   };
   world.economy.negotiations[n.id] = n;

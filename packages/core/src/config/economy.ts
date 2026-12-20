@@ -174,6 +174,12 @@ export const RENEW_CONFIDENCE = -0.1;
  * contrato o contraoferta): 0 = al simular el mismo día en que la dio.
  */
 export const HUMAN_MOVE_REPLY_DAYS = 0;
+/**
+ * Días que tiene un club humano para contestar a la oferta de la IA por uno de sus jugadores
+ * (último día en que puede actuar; si no contesta, se rechaza sola). Antes eran 3 fijos en el
+ * código: avanzar una semana los saltaba sin verla.
+ */
+export const AI_OFFER_REPLY_DAYS = 5;
 /** Días para responder a una oferta de trabajo. */
 export const JOB_OFFER_DAYS = 7;
 /** Una directiva no contrata a quien está muy por debajo de su reputación (margen tolerado). */

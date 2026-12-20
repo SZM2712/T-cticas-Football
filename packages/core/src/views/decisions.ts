@@ -27,6 +27,24 @@ export interface DecisionItem {
 
 const EXPIRING_DAYS = 90;
 
+/**
+ * Decisiones que paran el avance de varios días: tienen un plazo corto y, si nadie las atiende,
+ * se resuelven solas (una oferta que se rechaza, un trato que se cae). Las ruedas de prensa no
+ * paran el avance: hay una cada partido y, sin respuesta, contesta el asistente.
+ */
+const INTERRUPTING: ReadonlySet<DecisionKind> = new Set(["jobOffer", "offerReceived", "clubCountered", "playerCountered", "boardUltimatum", "caseAllegations"]);
+
+/** Clave estable de una decisión, para saber si es nueva entre dos días. */
+export const decisionKey = (d: DecisionItem): string => `${d.kind}:${d.ref ?? ""}`;
+
+/**
+ * Decisiones que deben parar un avance de varios días: urgentes, con plazo y no delegadas.
+ * El bucle de avance compara las de antes y después de cada día y se detiene si aparece una nueva.
+ */
+export function interruptingDecisions(world: World, managerId: ManagerId): DecisionItem[] {
+  return decisionsView(world, managerId).filter((d) => INTERRUPTING.has(d.kind) && !d.delegated);
+}
+
 export function decisionsView(world: World, managerId: ManagerId): DecisionItem[] {
   const m = world.managers[managerId];
   if (!m) return [];

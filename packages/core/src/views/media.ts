@@ -6,7 +6,7 @@ import { canAsk, directivesOf } from "../media/press";
 import type { World } from "../types/domain";
 import type { ClubId } from "../types/ids";
 import type {
-  AnswerIntent, AnswerTone, CaseKind, DisciplinaryCase, MediaSubject, Narrative, NarrativeKind, OutletKind, Platform, PostAuthor, PressDirectives,
+  AnswerIntent, AnswerTone, CaseKind, Clarity, ControversyKind, DisciplinaryCase, MediaSubject, Narrative, NarrativeKind, OutletKind, Platform, PostAuthor, PressDirectives,
   Reach, Sanction,
 } from "../types/media";
 import { playerName } from "./player";
@@ -252,6 +252,30 @@ export function factView(world: World, ref: string, club: ClubId): FactView {
     return m ? { key: "fact.match", params: { opponent: subjectView(world, { kind: "match", id: m.id }, club).name }, day: m.day } : { key: "fact.unknown", params: {} };
   }
   return { key: "fact.unknown", params: {} };
+}
+
+/** Jugada polémica de un partido, tal como se ve después en las imágenes. */
+export interface ControversyView {
+  minute: number;
+  kind: ControversyKind;
+  /** Lado perjudicado por la decisión (0 local, 1 visitante). */
+  harmed: 0 | 1;
+  player?: string;
+  clarity: Clarity;
+  /** Lo que muestran las imágenes: el árbitro acertó o se equivocó. */
+  verdict: "right" | "wrong";
+}
+
+/**
+ * Polémicas arbitrales de un partido ya jugado, por minuto: para que la queja del vestuario, la
+ * prensa o el comité tenga a qué referirse. Vacío si el partido no tuvo ninguna.
+ */
+export function matchControversiesView(world: World, matchId: string): ControversyView[] {
+  return (world.media.controversies[matchId] ?? []).map((c) => {
+    const v: ControversyView = { minute: c.minute, kind: c.kind, harmed: c.harmed, clarity: c.clarity, verdict: c.correct ? "right" : "wrong" };
+    if (c.player) v.player = playerName(world, c.player);
+    return v;
+  });
 }
 
 export function disciplineView(world: World, club: ClubId): DisciplineView {

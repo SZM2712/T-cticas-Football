@@ -1,5 +1,6 @@
 import type { MatchChange, MatchEvent } from "@tf/core";
 import { useEffect, useRef, useState } from "react";
+import { useView } from "../hooks";
 import { useT } from "../i18n";
 import type { WatchedMatch } from "../protocol";
 import { LivePanel } from "./LivePanel";
@@ -39,6 +40,13 @@ function drawPitch(ctx: CanvasRenderingContext2D, s: number): void {
 
 /** Eventos en los que el directo se pausa solo: descanso y antes de la prórroga. */
 const AUTO_PAUSE = new Set(["halfTime", "extraTime"]);
+/** Eventos que se anuncian sobre la cancha al ocurrir (el gol, además, para el visor un momento). */
+const FLASH = new Set(["goal", "ownGoal", "penaltyAwarded", "red", "yellow", "foul", "woodwork", "injury"]);
+/** Tiempo real que el visor se queda parado tras un gol, y que dura un aviso normal. */
+const GOAL_PAUSE_MS = 2500;
+const FLASH_MS = 1400;
+/** Más eventos nuevos que esto de golpe = salto con la barra, no reproducción: sin avisos. */
+const FLASH_MAX_JUMP = 6;
 
 export function MatchViewer({
   m, onIntervene, onFinish,
@@ -53,6 +61,11 @@ export function MatchViewer({
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(16);
   const lastIdx = useRef(0);
+  const [flash, setFlash] = useState<{ text: string; kind: string } | null>(null);
+  const lastEv = useRef(0);
+  const flashTimer = useRef<number | undefined>(undefined);
+  const clearTimer = () => window.clearTimeout(flashTimer.current);
+  useEffect(() => clearTimer, []);
   const f = m.report.frames;
   const end = f ? f.t[f.t.length - 1]! : 0;
 
@@ -154,8 +167,33 @@ export function MatchViewer({
     if (e.type === "goal" && e.detail && e.detail !== "open") text += ` (${t(`goalKind.${e.detail}`)})`;
     return text;
   };
+  // Lo que acaba de pasar se anuncia sobre la cancha; un gol para el visor un momento y sigue solo.
+  useEffect(() => {
+    if (!f) return;
+    const n = f.evCount[idx]!;
+    const prev = lastEv.current;
+    lastEv.current = n;
+    if (!playing || n <= prev || n - prev > FLASH_MAX_JUMP) return;
+    const fresh = m.report.events.slice(prev, n);
+    const goal = fresh.find((e) => e.type === "goal" || e.type === "ownGoal");
+    const notable = goal ?? [...fresh].reverse().find((e) => FLASH.has(e.type));
+    if (!notable) return;
+    const min = notable.added ? `${notable.minute}+${notable.added}'` : `${notable.minute}'`;
+    setFlash({ text: `${min} ${label(notable)}`, kind: notable.type });
+    clearTimer();
+    if (goal) {
+      setPlaying(false);
+      flashTimer.current = window.setTimeout(() => { setFlash(null); setPlaying(true); }, GOAL_PAUSE_MS);
+    } else {
+      flashTimer.current = window.setTimeout(() => setFlash(null), FLASH_MS);
+    }
+    // `label` y `m` no cambian durante la reproducción; solo importa el avance del fotograma.
+  }, [idx, f]);
+
   const sides = [m.fixture.home, m.fixture.away];
   const st = m.report.stats;
+  // Las polémicas se deciden al aplicar el resultado: solo existen cuando el partido ya cuenta.
+  const controversies = useView("controversies", !m.live && m.engine === "full" ? { match: m.fixture.id } : null);
   const finished = !f || time >= end;
   const pct = (a: number, b: number) => Math.round((100 * a) / Math.max(1, a + b));
 
@@ -170,11 +208,14 @@ export function MatchViewer({
       </div>
       {f ? (
         <>
-          <canvas ref={canvas} width={840} height={544} />
+          <div className="pitch-wrap">
+            <canvas ref={canvas} width={840} height={544} />
+            {flash && <div className={`flash flash-${flash.kind}`} role="status">{flash.kind === "goal" || flash.kind === "ownGoal" ? <strong>{t("match.goalBanner")}</strong> : null} {flash.text}</div>}
+          </div>
           <div className="row">
             {m.live && <strong className="live-badge">● {t("match.live")}</strong>}
-            {!finished && <button onClick={() => setPlaying(!playing)}>{playing ? t("match.pause") : t("match.play")}</button>}
-            {!m.live && <button onClick={() => { setTime(0); setPlaying(true); lastIdx.current = 0; }}>{t("match.replay")}</button>}
+            {!finished && <button onClick={() => { clearTimer(); setFlash(null); setPlaying(!playing); }}>{playing ? t("match.pause") : t("match.play")}</button>}
+            {!m.live && <button onClick={() => { clearTimer(); setFlash(null); setTime(0); setPlaying(true); lastIdx.current = 0; lastEv.current = 0; }}>{t("match.replay")}</button>}
             {/* En directo no se puede adelantar: solo se ve lo que ya se ha jugado. */}
             {!m.live && <input type="range" min={0} max={end} step={1} value={time} onChange={(e) => setTime(Number(e.target.value))} />}
             <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
@@ -200,7 +241,7 @@ export function MatchViewer({
       <div className="viewer-bottom">
         <ol className="log">
           {shown
-            .filter((e) => e.type !== "foul" && e.type !== "kickoff")
+            .filter((e) => e.type !== "kickoff")
             .slice()
             .reverse()
             .map((e, k) => (
@@ -230,6 +271,19 @@ export function MatchViewer({
                 ))}
               </tbody>
             </table>
+            {controversies && controversies.length > 0 && (
+              <>
+                <h4>{t("match.controversies")}</h4>
+                <ul className="controversies">
+                  {controversies.map((c, k) => (
+                    <li key={k} className={c.verdict === "wrong" ? "bad" : ""}>
+                      <span className="min">{c.minute}'</span> {t(`ctrvKind.${c.kind}`, { player: c.player ?? "" })} · {t(`clarity.${c.clarity}`)} ·{" "}
+                      {t("match.harmed", { team: team(sides[c.harmed]!) })} · {t("match.replays", { verdict: t(`verdict.${c.verdict}`) })}
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             {m.report.instructions.length > 0 && (
               <>
                 <h4>{t("match.instructions")}</h4>

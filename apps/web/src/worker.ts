@@ -1,8 +1,8 @@
 // Web Worker que hospeda el juego (GameHost). Todo el estado vive aquí.
 
 import {
-  advanceDay, submitCommand, emptyInbox, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
-  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, awardsView, type Game, type GenerateOptions, type Match, type MatchReport,
+  advanceDay, submitCommand, emptyInbox, interruptingDecisions, decisionKey, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
+  teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, matchControversiesView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, awardsView, type Game, type GenerateOptions, type Match, type MatchReport,
   type MatchInput, type TeamId, type SessionInbox,
 } from "@tf/core";
 import type { Api, Request, Response, Summary, WatchedMatch } from "./protocol";
@@ -21,9 +21,34 @@ function need(): Game {
   return game;
 }
 
-function summary(): Summary {
+function summary(stoppedBy?: Summary["stoppedBy"]): Summary {
   const g = need();
-  return { seed: g.world.meta.seed, today: g.world.meta.today, season: g.world.meta.season, real: g.world.meta.dataPack === "real", played };
+  const s: Summary = { seed: g.world.meta.seed, today: g.world.meta.today, season: g.world.meta.season, real: g.world.meta.dataPack === "real", played };
+  if (stoppedBy) s.stoppedBy = stoppedBy;
+  return s;
+}
+
+/**
+ * Avance de varios días que se detiene si aparece una decisión nueva que caduca sola (una oferta
+ * por un jugador, una oferta de trabajo…): así no se pasa sin verla. `done` dice si ya se llegó.
+ */
+function advanceWatching(maxDays: number, done: (played: ReturnType<typeof step>) => boolean): Summary {
+  const w = need().world;
+  const mgr = me();
+  const seen = new Set(mgr ? interruptingDecisions(w, mgr).map(decisionKey) : []);
+  for (let i = 0; i < maxDays; i++) {
+    const list = step();
+    if (done(list)) break;
+    if (!mgr) continue;
+    const fresh = interruptingDecisions(w, mgr).find((d) => !seen.has(decisionKey(d)));
+    if (fresh) {
+      const s: NonNullable<Summary["stoppedBy"]> = { kind: fresh.kind };
+      if (fresh.player) s.player = fresh.player.name;
+      if (fresh.club) s.club = fresh.club.name;
+      return summary(s);
+    }
+  }
+  return summary();
 }
 
 function step(live?: string) {
@@ -124,16 +149,18 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   },
   summary: () => summary(),
   advance({ days }) {
-    for (let i = 0; i < days; i++) step();
-    return summary();
+    // Un solo día avanza siempre; varios se detienen ante una decisión nueva.
+    if (days <= 1) {
+      step();
+      return summary();
+    }
+    return advanceWatching(days, () => false);
   },
   advanceToMatch({ team }) {
     const w = need().world;
-    for (let i = 0; i < 400; i++) {
-      if (step().some((p) => p.match.home === team || p.match.away === team)) break;
-      if (!Object.values(w.matches).some((m) => !m.result && (m.home === team || m.away === team))) break;
-    }
-    return summary();
+    return advanceWatching(400, (list) =>
+      list.some((p) => p.match.home === team || p.match.away === team)
+      || !Object.values(w.matches).some((m) => !m.result && (m.home === team || m.away === team)));
   },
   startLive({ match, team }) {
     const g = need();
@@ -184,6 +211,7 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   narratives: ({ team }) => narrativesView(need().world, team as never),
   feed: ({ team }) => feedView(need().world, team as never),
   discipline: ({ team }) => disciplineView(need().world, team as never),
+  controversies: ({ match }) => matchControversiesView(need().world, match),
   fans: ({ team }) => fansView(need().world, team as never),
   clubEconomy: ({ team }) => clubEconomyView(need().world, team as never) ?? null,
   market: ({ filter }) => marketView(need().world, me(), filter),

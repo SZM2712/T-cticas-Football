@@ -32,6 +32,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 select, input { background: var(--card); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 3px 6px; }
 .status { color: var(--muted); margin: 4px 0; }
+.stopped { margin-top: 6px; padding: 6px 10px; border-left: 4px solid var(--warn, #e0a030); background: rgba(224, 160, 48, 0.12); color: inherit; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .busy { color: var(--accent); }
 .error, .bad { color: var(--bad); }
 .ok { color: var(--ok); }
@@ -292,3 +293,10 @@ svg.chart.radar { max-width: 780px; margin: 0 auto; }
   .award-table .club-inline { display: inline; }
 }
 .award-winner { font-size: 1.15rem; margin: 6px 0; }
+/* Avisos sobre la cancha: lo que acaba de pasar (falta, tarjeta, gol). */
+.pitch-wrap { position: relative; max-width: 840px; }
+.flash { position: absolute; left: 50%; top: 8%; transform: translateX(-50%); padding: 6px 14px; border-radius: 6px; background: rgba(17, 17, 17, 0.78); color: #fff; font-size: 1rem; white-space: nowrap; max-width: 92%; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.flash-goal, .flash-ownGoal { top: 38%; font-size: 1.6rem; padding: 12px 24px; background: rgba(26, 127, 55, 0.9); }
+.flash-red { background: rgba(198, 40, 40, 0.9); }
+.flash-yellow { background: rgba(201, 150, 0, 0.92); }
+ol.log .ev-foul { color: var(--muted); }

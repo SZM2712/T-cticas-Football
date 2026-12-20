@@ -17,7 +17,7 @@ import { Squad } from "./components/Squad";
 import { TacticsPanel } from "./components/TacticsPanel";
 import { ClubEconomy } from "./components/ClubEconomy";
 import { Market } from "./components/Market";
-import { Career } from "./components/Career";
+import { Career, DECISION_TAB } from "./components/Career";
 import { Awards } from "./components/Awards";
 import { Analytics } from "./components/Analytics";
 import { act, useView } from "./hooks";
@@ -111,6 +111,16 @@ export function App() {
           ) : t("ui.loading")}
           {ui.busy && ui.summary && <span className="busy"> · {t("ui.working")}</span>}
           {ui.error && <span className="error"> · {ui.error}</span>}
+          {ui.summary?.stoppedBy && !ui.busy && (() => {
+            const { stoppedBy: s, ...rest } = ui.summary;
+            const tab = DECISION_TAB[s.kind];
+            return (
+              <div className="stopped" role="status">
+                <strong>{t("ui.stopped")}</strong> {t(`decision.${s.kind}`, { player: s.player ?? "", club: s.club ?? "" })}{" "}
+                {tab && <button className="primary" onClick={() => ui.set({ tab, summary: rest })}>{t("ui.stoppedGo")}</button>}
+              </div>
+            );
+          })()}
         </div>
         <div className="controls">
           <label>
