@@ -3,3 +3,5 @@ coverage/
 dist/
 *.log
 out/
+graphify-out/
+.claude/*.graphify-bak

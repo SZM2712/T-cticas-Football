@@ -52,3 +52,12 @@ npm run dev                      # UI (desde la Fase 7, prototipo antes)
 - Cerrar una fase = tests verdes + typecheck + simulación de balance de la fase ejecutada + resumen de cambios en `docs/CHANGELOG.md`.
 - Todo cambio en el formato del estado incrementa `SAVE_VERSION` y añade una migración con test.
 - Si un cambio altera el hash del mundo de referencia (`seed=123`), debe ser intencional y el snapshot se actualiza en el mismo commit explicando por qué.
+
+## graphify (grafo del código)
+
+`graphify-out/` guarda un grafo del código (símbolos, llamadas, imports y comunidades) que genera `graphify` sin LLM. No se versiona: se reconstruye en unos 5 s con `graphify update .` y un hook lo rehace al empezar cada sesión. Si `graphify` no está instalado (`pip install graphifyy`), los hooks no hacen nada.
+
+Reglas:
+- Si existe `graphify-out/graph.json`, usar el grafo antes del primer grep, búsqueda o lectura de código para una pregunta sobre el código, e incluir esta regla en el prompt de cada subagente que explore código. Para una consulta estructural precisa: `graphify def NOMBRE`, `graphify callers NOMBRE` / `graphify callees NOMBRE` (`--depth 3` para los que llaman a los que llaman), `graphify chain DESDE HASTA`, `graphify importers ARCHIVO`, `graphify tests NOMBRE` o `graphify outline ARCHIVO`; `callers` ya cruza con rg, no hace falta volver a buscar. `graphify query "<pregunta>"` para cómo una funcionalidad atraviesa varios archivos. Leer los archivos solo en las líneas que esos comandos señalan. `graphify path "<A>" "<B>"` para relaciones y `graphify explain "<concepto>"` para un concepto concreto. Si la respuesta está bajo un título de Markdown, `graphify section "<título>"` imprime esa sección.
+- `graphify-out/GRAPH_REPORT.md` solo para revisar la arquitectura en general o cuando query/path/explain no alcancen.
+- Después de cambiar código, `graphify update .` para mantener el grafo al día (solo AST, sin coste de API).
