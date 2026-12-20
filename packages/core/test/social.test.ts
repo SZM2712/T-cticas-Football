@@ -1,6 +1,7 @@
 // Vestuario (Fase 4): escenarios guionizados de las tres dinámicas de ego en 200 semillas
 // (DISEÑO §5.4 y §7), promesas con acción enlazada, memoria, camarillas, jerarquía y encaje.
 
+import { emptyLedger } from "../src/events/ledgerTypes";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   applyCommand, currentAbility, dailySocial, dressingRoomView, fitOf, gossipView, generateWorld, hashValue, liveCommitments, louvain, recomputeStructure,
@@ -32,10 +33,10 @@ function scenarioWorld(seed: number): { w: World; squad: Player[] } {
   }
   const w: World = {
     ...base, meta: { ...base.meta, seed: `escenario-${seed}` }, clubs: { [clubId]: club }, players, matches: {}, competitions: {},
-    stats: {}, tactics: {}, plans: {}, scouting: {}, events: [], idCounters: {}, managers: {}, relationships: {}, trust: {},
+    stats: {}, tactics: {}, plans: {}, scouting: {}, events: [], idCounters: {}, causal: { day: base.meta.today, seq: 0, deferred: [] }, ledger: emptyLedger(), managers: {}, relationships: {}, trust: {},
     memories: {}, commitments: {}, inbox: [], dressing: {}, salts: {}, history: [],
   };
-  expect(applyCommand(w, { type: "takeCharge", club: clubId, name: "Stefan" })).toEqual({ ok: true });
+  expect(applyCommand(w, { type: "takeCharge", club: clubId, name: "Stefan" })).toMatchObject({ ok: true });
   // Los escenarios miden las dinámicas con un técnico ya asentado (sin periodo de gracia).
   for (const m of Object.values(w.managers)) m.sinceDay = (w.meta.today - 365) as GameDay;
   return { w, squad: squadPlayers(w, clubId) };
@@ -269,7 +270,7 @@ describe("vestuario", () => {
       expect(c.origin.kind).toBe("conversation");
     }
     // Una conversación por semana con cada jugador.
-    expect(applyCommand(w, { type: "talk", player: p!.id, topic: "praise" })).toEqual({ ok: false, error: "error.talkedRecently" });
+    expect(applyCommand(w, { type: "talk", player: p!.id, topic: "praise" })).toMatchObject({ ok: false, error: "error.talkedRecently" });
     // Cumplir la promesa de capitanía con su acción la da por cumplida en la revisión semanal.
     expect(applyCommand(w, { type: "setCaptain", player: p!.id }).ok).toBe(true);
     run(w, 7);
@@ -329,9 +330,9 @@ describe("vestuario", () => {
     for (const id of other.squad) w.players[id] = clone(base.players[id]!);
     expect(applyCommand(w, { type: "takeCharge", club: other.id, name: "Ana" }, "mg_99").ok).toBe(true);
     const ana = Object.keys(w.managers).find((id) => id !== mine)!;
-    expect(applyCommand(w, { type: "talk", player: squad[0]!.id, topic: "praise" }, ana)).toEqual({ ok: false, error: "error.notYourPlayer" });
+    expect(applyCommand(w, { type: "talk", player: squad[0]!.id, topic: "praise" }, ana)).toMatchObject({ ok: false, error: "error.notYourPlayer" });
     expect(applyCommand(w, { type: "talk", player: squad[0]!.id, topic: "praise" }, mine).ok).toBe(true);
-    expect(applyCommand(w, { type: "takeCharge", club: clubId, name: "Intruso" }, ana)).toEqual({ ok: false, error: "error.clubTaken" });
+    expect(applyCommand(w, { type: "takeCharge", club: clubId, name: "Intruso" }, ana)).toMatchObject({ ok: false, error: "error.clubTaken" });
   });
 });
 
@@ -383,7 +384,7 @@ describe("reunión con la plantilla, apoyo a la táctica y negociar minutos", ()
       if (stance !== "doubt") expect(p.memoryIds.some((id) => w.memories[id]?.kind === "teamMeeting")).toBe(true);
     }
     expect(w.events.some((e) => e.type === "manager.presentation")).toBe(true);
-    expect(applyCommand(w, { type: "teamMeeting", style: "counter", objective: "europe", approach: "discipline" })).toEqual({ ok: false, error: "error.meetingRecently" });
+    expect(applyCommand(w, { type: "teamMeeting", style: "counter", objective: "europe", approach: "discipline" })).toMatchObject({ ok: false, error: "error.meetingRecently" });
     run(w, 28);
     const again = applyCommand(w, { type: "teamMeeting", style: "counter", objective: "europe", approach: "discipline" });
     expect(again.ok && again.meeting!.first).toBe(false);
@@ -440,6 +441,6 @@ describe("reunión con la plantilla, apoyo a la táctica y negociar minutos", ()
     const low = applyCommand(w, { type: "talk", player: q.id, topic: "promisePlayingTime", minStartsPct: 0.1 });
     expect(low.ok && low.talk!.reaction).toBe("talk.promisePlayingTime.lowball");
     expect(q.memoryIds.some((id) => w.memories[id]?.kind === "lowballed")).toBe(true);
-    expect(applyCommand(w, { type: "talk", player: q.id, topic: "praise" })).toEqual({ ok: false, error: "error.talkedRecently" });
+    expect(applyCommand(w, { type: "talk", player: q.id, topic: "praise" })).toMatchObject({ ok: false, error: "error.talkedRecently" });
   });
 });

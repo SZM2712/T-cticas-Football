@@ -16,6 +16,7 @@ import { relieve } from "./ego";
 import { statusFromParticipation } from "./graph";
 import { fitOf } from "./fit";
 import { addTrust, managerRef, remember, trustOf } from "./store";
+import { emit } from "../events/log";
 
 /** Autoridad de un mánager humano sobre un jugador (0..1): reputación relativa y confianza. */
 export function managerAuthority(world: World, mgr: Manager, p: Player): number {
@@ -125,7 +126,7 @@ export function talk(world: World, clubId: ClubId, mgr: Manager, p: Player, args
       if (pct < demand - MINUTES_COUNTER_GAP) {
         addTrust(world, p.id, mgr.id, -0.04, day);
         remember(world, day, { owner: p.id, about: me, kind: "lowballed", valence: -0.4, intensity: 0.4, publicness: "private", source: `talk:${day}` });
-        world.events.push({ day, type: "manager.talk", data: { player: p.id, topic: args.topic, success: false, lowball: true } });
+        emit(world, "manager.talk", { player: p.id, topic: args.topic, success: false, lowball: true });
         return { success: false, reaction: "talk.promisePlayingTime.lowball", commitments };
       }
       if (pct < demand - MINUTES_ACCEPT_GAP) {
@@ -177,6 +178,6 @@ export function talk(world: World, clubId: ClubId, mgr: Manager, p: Player, args
       break;
     }
   }
-  world.events.push({ day, type: "manager.talk", data: { player: p.id, topic: args.topic, success } });
+  emit(world, "manager.talk", { player: p.id, topic: args.topic, success });
   return { success, reaction: `talk.${args.topic}.${success ? "ok" : "bad"}`, commitments };
 }

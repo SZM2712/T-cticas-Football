@@ -82,7 +82,7 @@ describe("prensa", () => {
     expect(conf!.status).toBe("answered");
     expect(w.media.posts.length).toBe(posts + conf!.questions.length);
     for (const q of conf!.questions) expect(w.media.relations[`${q.journalist}|${conf!.manager}`]).toBeLessThan(0);
-    expect(applyCommand(w, { type: "answerPress", conference: conf!.id, answers })).toEqual({ ok: false, error: "error.alreadyAnswered" });
+    expect(applyCommand(w, { type: "answerPress", conference: conf!.id, answers })).toMatchObject({ ok: false, error: "error.alreadyAnswered" });
     const v = pressView(w, club);
     expect(v.recent.some((c) => c.id === conf!.id)).toBe(true);
   });
@@ -107,7 +107,7 @@ describe("redes", () => {
     const w = game.world;
     const p = w.clubs[club]!.squad[3]!;
     expect(applyCommand(w, { type: "post", intent: "praisePlayer", tone: "calm", subject: { kind: "player", id: p } }).ok).toBe(true);
-    expect(applyCommand(w, { type: "post", intent: "criticizePlayer", tone: "calm", subject: { kind: "player", id: p } })).toEqual({ ok: false, error: "error.postedToday" });
+    expect(applyCommand(w, { type: "post", intent: "criticizePlayer", tone: "calm", subject: { kind: "player", id: p } })).toMatchObject({ ok: false, error: "error.postedToday" });
     advanceDay(game);
     expect(applyCommand(w, { type: "post", intent: "criticizePlayer", tone: "firm", subject: { kind: "player", id: p } }).ok).toBe(true);
     advanceDay(game);

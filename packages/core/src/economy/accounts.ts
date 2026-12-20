@@ -14,6 +14,7 @@ import { clamp, round } from "../util/math";
 import { worldRng } from "../world/rng";
 import { accountedClubs, costBaseOf, fanMood, spendingProfile, wageBill } from "./finance";
 import { book } from "./state";
+import { emit } from "../events/log";
 
 export function accountsOf(world: World, club: ClubId): ClubAccounts {
   return (world.economy.accounts[club] ??= { debt: 0, arrears: 0, cashFlow: 0, profit: 0, amortization: 0, interest: 0, stress: "ok", crisisMonths: 0 });
@@ -97,10 +98,7 @@ export function diagnoseCrisis(world: World, clubId: ClubId, day: GameDay, a: Cl
   };
   const cause = (Object.keys(parts) as CrisisCause[]).sort((x, y) => parts[y] - parts[x] || x.localeCompare(y))[0]!;
   a.crisisCause = { cause, amount: Math.round(Math.max(0, parts[cause])), day };
-  world.events.push({
-    day, type: "club.crisis",
-    data: { club: clubId, cause, profile: spendingProfile(world, clubId), ...Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])) },
-  });
+  emit(world, "club.crisis", { club: clubId, cause, profile: spendingProfile(world, clubId), parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, Math.round(v)])) });
   return cause;
 }
 
@@ -134,6 +132,6 @@ function crisisMeasures(world: World, clubId: ClubId, day: GameDay, a: ClubAccou
     const amount = Math.round(a.arrears + club.finances.revenue * 1e6 * CAPITAL_INJECTION);
     book(world, clubId, day, "capital", amount);
     a.arrears = 0;
-    world.events.push({ day, type: "club.capitalInjection", data: { club: clubId, amount } });
+    emit(world, "club.capitalInjection", { club: clubId, amount });
   }
 }

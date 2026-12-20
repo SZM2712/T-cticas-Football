@@ -7,6 +7,9 @@ import { ensureJournalistsFor } from "../media/journalists";
 import { emptyMedia } from "../media/state";
 import { emptyEconomy } from "../economy/state";
 import { ensureClubOffice } from "../economy/board";
+import { emptyLedger } from "../events/ledgerTypes";
+import { eventActors } from "../events/log";
+import { EVENT_REGISTRY, isEventType } from "../events/registry";
 import type { World } from "../types/domain";
 import type { GameDay } from "../types/ids";
 
@@ -102,7 +105,72 @@ const MIGRATIONS: Record<number, Migration> = {
   8: (w) => {
     w.meta.today += 1;
   },
+  // v9 → v10 (6C.1): hechos con causalidad. Cada evento antiguo `{day, type, data}` pasa a
+  // DomainEvent con ID `ev_` (por su orden en la bitácora), posición (día, seq) y causa
+  // `core.migrated`; los actores pasan a persona/institución/colectivo y llegan el reloj causal
+  // y el libro de solicitudes vacío.
+  9: (w) => migrateEventsV10(w),
 };
+
+type LegacyEvent = { day: number; type: string; data?: Record<string, unknown> };
+
+/** ID `ev_` del evento antiguo de índice `i` (las referencias "ev:i" eran índices desde 0). */
+const legacyEventId = (i: number) => `ev_${String(i + 1).padStart(7, "0")}`;
+
+/** Renombres de payload entre la bitácora antigua y el registro v1. */
+function upcastLegacy(type: string, data: Record<string, unknown>): { type: string; payload: Record<string, unknown> } {
+  // El mismo nombre servía para dos hechos: la renovación de un jugador por el mánager y la del
+  // propio mánager por su directiva. El primero tiene nombre propio ahora.
+  if (type === "manager.renewed" && "player" in data) return { type: "manager.playerRenewed", payload: data };
+  // El desglose de la crisis iba mezclado con el resto de campos.
+  if (type === "club.crisis") {
+    const { club, cause, profile, ...parts } = data;
+    return { type, payload: { club, cause, profile, parts } };
+  }
+  return { type, payload: data };
+}
+
+function migrateEventsV10(w: AnyWorld): void {
+  const legacy = (w.events as LegacyEvent[] | undefined) ?? [];
+  const events: unknown[] = [];
+  let day = Number.NEGATIVE_INFINITY;
+  let seq = 0;
+  legacy.forEach((old, i) => {
+    const { type, payload } = upcastLegacy(old.type, old.data ?? {});
+    if (!isEventType(type)) throw new Error(`Migración v10: tipo de hecho sin registrar (${type})`);
+    // La posición causal no retrocede: un evento antiguo con fecha anterior al previo (los había
+    // emitidos con un día pasado) queda en el día del previo, detrás de él.
+    if (old.day > day) {
+      day = old.day;
+      seq = 0;
+    }
+    const spec = EVENT_REGISTRY[type];
+    events.push({
+      id: legacyEventId(i), day, phase: spec.phase, seq: seq++, type, v: spec.v, source: spec.source,
+      actors: eventActors(type, payload), cause: { kind: "rule", rule: "core.migrated" }, antecedents: [], scopes: [], tier: spec.tier,
+      payload,
+    });
+  });
+  w.events = events;
+  (w.idCounters as Record<string, number>).ev = legacy.length;
+  // El reloj apunta a la siguiente posición libre (`seq` empieza en 0 cada día y es denso).
+  w.causal = legacy.length ? { day, seq, deferred: [] } : { day: w.meta.today, seq: 0, deferred: [] };
+  w.ledger = emptyLedger();
+
+  // Referencias a hechos desde la prensa y el comité: "ev:i" → ID nuevo.
+  const media = w.media as { narratives?: Record<string, { facts: string[] }>; cases?: Record<string, { facts: string[] }> } | undefined;
+  for (const holder of [...Object.values(media?.narratives ?? {}), ...Object.values(media?.cases ?? {})]) {
+    holder.facts = holder.facts.map((f) => {
+      const m = /^ev:(\d+)$/.exec(f);
+      return m ? legacyEventId(Number(m[1])) : f;
+    });
+  }
+
+  // Actores de los recuerdos: jugador y mánager son personas; el club, una institución.
+  for (const mem of Object.values((w.memories as Record<string, { about?: { kind: string; id: string }[] }> | undefined) ?? {})) {
+    for (const a of mem.about ?? []) a.kind = a.kind === "club" ? "institution" : a.kind === "player" || a.kind === "manager" ? "person" : a.kind;
+  }
+}
 
 /** Lleva un estado guardado de cualquier versión anterior a la actual. */
 export function migrateWorld(raw: unknown): World {

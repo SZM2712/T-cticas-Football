@@ -24,6 +24,7 @@ import type { GameDay } from "../types/ids";
 import { clamp, clamp01, round } from "../util/math";
 import { worldRng } from "../world/rng";
 import { planEffects, resetStaffCache, rollAdherence, staffQuality } from "./plan";
+import { emit } from "../events/log";
 
 const shapeCache = new WeakMap<Player, Record<AttrKey, number>>();
 
@@ -132,7 +133,7 @@ function mentoring(world: World, p: Player, mentorId: string | undefined, day: G
       if (m.mental[a] > p.mental[a]) addAttr(p, a, 0.01 * compat);
     }
   } else {
-    world.events.push({ day, type: "player.mentorClash", data: { player: p.id, mentor: m.id } });
+    emit(world, "player.mentorClash", { player: p.id, mentor: m.id });
   }
   return compat;
 }
@@ -157,7 +158,7 @@ function developPlayer(world: World, p: Player, ctx: MonthCtx): void {
     const authority = club ? coachAuthority(world, club.id, p) : 0.5;
     dev.adherence = rollAdherence(p, plan, authority, q, age, rng);
     const ignored = Object.entries(dev.adherence).filter(([, v]) => v === "none").map(([k]) => k);
-    if (ignored.length) world.events.push({ day: ctx.day, type: "player.planIgnored", data: { player: p.id, parts: ignored } });
+    if (ignored.length) emit(world, "player.planIgnored", { player: p.id, parts: ignored });
   } else delete dev.adherence;
   const fx = planEffects(plan, dev.adherence, q);
   dev.recoveryMult = round(fx.recoveryMult, 3);

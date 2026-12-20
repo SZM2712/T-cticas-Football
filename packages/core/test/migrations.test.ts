@@ -2,11 +2,41 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- se manipula JSON de un formato antiguo */
 
 import { describe, expect, it } from "vitest";
-import { SAVE_VERSION, advanceDays, applyCommand, migrateWorld, newGame, openGame } from "../src";
+import { SAVE_VERSION, advanceDays, applyCommand, migrateWorld, newGame, openGame, type World } from "../src";
+import { comparePos } from "../src/events/types";
+import { validateCausality } from "../src/events/validate";
+
+/**
+ * Copia de un mundo actual con el formato v9 (antes de la 6C.1): eventos `{day, type, data}`,
+ * referencias "ev:i", actores jugador/mánager/club y sin reloj causal ni libro de solicitudes.
+ * Los tests de versiones anteriores parten de aquí.
+ */
+function legacy(world: World): Record<string, any> {
+  const w = JSON.parse(JSON.stringify(world)) as Record<string, any>;
+  w.meta.saveVersion = 9;
+  w.events = (w.events as any[]).map((e) => {
+    if (e.type === "manager.playerRenewed") return { day: e.day, type: "manager.renewed", data: e.payload };
+    if (e.type === "club.crisis") {
+      const { parts, ...rest } = e.payload;
+      return { day: e.day, type: e.type, data: { ...rest, ...parts } };
+    }
+    return { day: e.day, type: e.type, data: e.payload };
+  });
+  delete w.idCounters.ev;
+  delete w.causal;
+  delete w.ledger;
+  for (const h of [...Object.values(w.media.narratives), ...Object.values(w.media.cases)] as { facts: string[] }[]) {
+    h.facts = h.facts.map((f) => (f.startsWith("ev_") ? `ev:${Number(f.slice(3)) - 1}` : f));
+  }
+  for (const m of Object.values(w.memories) as { about: { kind: string; id: string }[] }[]) {
+    for (const a of m.about) a.kind = a.kind === "institution" ? "club" : a.id.startsWith("mg_") ? "manager" : "player";
+  }
+  return w;
+}
 
 /** Convierte un mundo actual en uno con el formato v1 (Fase 1). */
 function asV1(): Record<string, unknown> {
-  const w = JSON.parse(JSON.stringify(newGame({ seed: 21 }, "quick").world)) as Record<string, any>;
+  const w = legacy(newGame({ seed: 21 }, "quick").world);
   w.meta.saveVersion = 1;
   delete w.stats;
   delete w.tactics;
@@ -30,12 +60,69 @@ function asV1(): Record<string, unknown> {
 }
 
 describe("migraciones", () => {
+  it("v9 → v10: los eventos antiguos pasan a hechos con ID, posición y causa, sin perder nada", () => {
+    const game = newGame({ seed: 24 }, "quick");
+    const club = Object.values(game.world.clubs).find((c) => c.leagueId)!;
+    applyCommand(game.world, { type: "takeCharge", club: club.id, name: "Stefan" });
+    applyCommand(game.world, { type: "teamMeeting", style: "possession", objective: "topHalf", approach: "meritocracy" });
+    advanceDays(game, 40);
+    const original = game.world;
+    const migrated = migrateWorld(legacy(original));
+    expect(migrated.meta.saveVersion).toBe(SAVE_VERSION);
+    // Mismos hechos, en el mismo orden, con el mismo contenido y el mismo ID.
+    expect(migrated.events.map((e) => [e.id, e.day, e.type, e.payload])).toEqual(original.events.map((e) => [e.id, e.day, e.type, e.payload]));
+    expect(migrated.idCounters.ev).toBe(original.events.length);
+    // V-MIG-1: posiciones estrictamente crecientes y causa de migración.
+    for (let i = 1; i < migrated.events.length; i++) expect(comparePos(migrated.events[i - 1]!, migrated.events[i]!)).toBeLessThan(0);
+    expect(migrated.events.every((e) => e.cause.kind === "rule" && e.cause.rule === "core.migrated")).toBe(true);
+    const last = migrated.events.at(-1)!;
+    expect(migrated.causal).toEqual({ day: last.day, seq: last.seq + 1, deferred: [] });
+    expect(migrated.ledger).toEqual({ commands: {}, requests: {}, keys: {}, resolutions: {} });
+    // Prensa, comité y recuerdos apuntan a lo mismo que antes.
+    expect(migrated.media.narratives).toEqual(original.media.narratives);
+    expect(migrated.media.cases).toEqual(original.media.cases);
+    expect(migrated.memories).toEqual(original.memories);
+    // V-MIG-3: el mundo migrado pasa la integridad, y la sigue pasando al jugar: los hechos
+    // nuevos continúan la numeración y la posición.
+    expect(validateCausality(migrated)).toEqual([]);
+    const g2 = openGame(migrated, "quick");
+    advanceDays(g2, 5);
+    applyCommand(migrated, { type: "teamMeeting", style: "direct", objective: "survival", approach: "discipline" });
+    expect(migrated.events.at(-1)!.id > last.id).toBe(true);
+    expect(validateCausality(migrated)).toEqual([]);
+  });
+
+  it("v9 → v10: un evento antiguo con fecha anterior al previo queda detrás de él, y los renombres se aplican", () => {
+    const w = legacy(newGame({ seed: 25 }, "quick").world);
+    const d = w.meta.today as number;
+    w.events = [
+      { day: d - 1, type: "manager.renewed", data: { player: "pl_000001", wage: 10, years: 2 } },
+      { day: d - 3, type: "club.crisis", data: { club: "cl_0001", cause: "debt", profile: "normal", debt: 5, wages: 2 } },
+      { day: d - 1, type: "manager.renewed", data: { club: "cl_0001", manager: "mg_000001" } },
+    ];
+    w.media.narratives = { nr_1: { facts: ["ev:1", "press:x"] } };
+    const m = migrateWorld(w);
+    expect(m.events.map((e) => [e.id, e.day, e.seq, e.type])).toEqual([
+      ["ev_0000001", d - 1, 0, "manager.playerRenewed"],
+      ["ev_0000002", d - 1, 1, "club.crisis"],
+      ["ev_0000003", d - 1, 2, "manager.renewed"],
+    ]);
+    expect(m.events[1]!.payload).toEqual({ club: "cl_0001", cause: "debt", profile: "normal", parts: { debt: 5, wages: 2 } });
+    expect((m.media.narratives as Record<string, { facts: string[] }>).nr_1!.facts).toEqual(["ev_0000002", "press:x"]);
+  });
+
+  it("v9 → v10: un tipo de evento desconocido no se pierde en silencio", () => {
+    const w = legacy(newGame({ seed: 25 }, "quick").world);
+    w.events = [{ day: w.meta.today - 1, type: "nada.que.ver", data: {} }];
+    expect(() => migrateWorld(w)).toThrow(/sin registrar/);
+  });
+
   it("v8 → v9: el día guardado pasa de ser el último simulado a ser el día abierto", () => {
     const game = newGame({ seed: 22 }, "quick");
     advanceDays(game, 3);
     const open = game.world.meta.today;
     // Un guardado v8 apuntaba el último día simulado, uno menos que el abierto.
-    const w = JSON.parse(JSON.stringify(game.world)) as Record<string, any>;
+    const w = legacy(game.world);
     w.meta.saveVersion = 8;
     w.meta.today = open - 1;
     const migrated = migrateWorld(w);
@@ -46,7 +133,7 @@ describe("migraciones", () => {
   });
 
   it("v7 → v8: los retirados salen del guardado y los históricos quedan como exjugadores", () => {
-    const w = JSON.parse(JSON.stringify(newGame({ seed: 23 }, "quick").world)) as Record<string, any>;
+    const w = legacy(newGame({ seed: 23 }, "quick").world);
     w.meta.saveVersion = 7;
     delete w.formerPlayers;
     const ids = Object.keys(w.players).sort();
@@ -70,7 +157,7 @@ describe("migraciones", () => {
   });
 
   it("v3 → v4: el vestuario empieza vacío", () => {
-    const w = JSON.parse(JSON.stringify(newGame({ seed: 22 }, "quick").world)) as Record<string, any>;
+    const w = legacy(newGame({ seed: 22 }, "quick").world);
     w.meta.saveVersion = 3;
     for (const k of ["managers", "relationships", "trust", "memories", "commitments", "inbox", "dressing", "salts"]) delete w[k];
     const world = migrateWorld(w);
@@ -84,7 +171,7 @@ describe("migraciones", () => {
     const g = newGame({ seed: 22 }, "quick");
     const club = Object.values(g.world.clubs).find((c) => c.leagueId)!;
     applyCommand(g.world, { type: "takeCharge", club: club.id, name: "Stefan" });
-    const w = JSON.parse(JSON.stringify(g.world)) as Record<string, any>;
+    const w = legacy(g.world);
     w.meta.saveVersion = 4;
     delete w.dressing[club.id].meetings;
     delete w.dressing[club.id].buyIn;

@@ -2,10 +2,11 @@
 
 import { POSTS_KEPT, REACH_MEDIUM, REACH_VIRAL } from "../config/media";
 import type { World } from "../types/domain";
-import type { GameDay } from "../types/ids";
 import type { MediaState, MediaSubject, Post, Reach } from "../types/media";
 import { clamp, round } from "../util/math";
 import { nextId } from "../world/ids";
+import { emit, type EmitOptions } from "../events/log";
+import type { EventPayloads, EventType } from "../events/registry";
 
 export function emptyMedia(): MediaState {
   return {
@@ -19,15 +20,9 @@ export function subjectKey(s: MediaSubject): string {
   return `${s.kind}:${s.id}`;
 }
 
-/** Referencia a un evento del mundo como hecho enlazable. */
-export function eventRef(index: number): string {
-  return `ev:${index}`;
-}
-
-/** Empuja un evento del mundo y devuelve su referencia. */
-export function pushEvent(world: World, day: GameDay, type: string, data: World["events"][number]["data"]): string {
-  world.events.push({ day, type, data });
-  return eventRef(world.events.length - 1);
+/** Emite un hecho de los medios y devuelve su ID, que sirve de hecho enlazable (`ev_…`). */
+export function pushEvent<T extends EventType>(world: World, type: T, data: EventPayloads[T], opts?: EmitOptions): string {
+  return emit(world, type, data, opts).id;
 }
 
 /** Relación periodista–mánager (−1..1). */

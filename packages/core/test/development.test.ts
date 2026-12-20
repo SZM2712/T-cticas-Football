@@ -1,6 +1,7 @@
 // Desarrollo (Fase 3): crecimiento, plan individual con adherencia, mentoría, ojeadores,
 // relevo generacional y vistas sin números ocultos.
 
+import { isEvent } from "../src/events/log";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   ageOn, applyCommand, currentAbility, dayOf, exactAge, generateWorld, hashValue, monthlyDevelopment, newGame,
@@ -149,9 +150,9 @@ describe("plan individual y adherencia", () => {
     const kid = squad.sort((a, b) => b.birthDay - a.birthDay)[0]!;
     const vet = squad.find((p) => exactAge(p.birthDay, w.meta.today) >= 27)!;
     const outsider = w.clubs[Object.values(w.leagues)[0]!.clubs[1]!]!.squad[0]!;
-    expect(applyCommand(w, { type: "setPlan", player: kid.id, plan: { ...plan, mentor: outsider } })).toEqual({ ok: false, error: "error.mentor" });
+    expect(applyCommand(w, { type: "setPlan", player: kid.id, plan: { ...plan, mentor: outsider } })).toMatchObject({ ok: false, error: "error.mentor" });
     expect(applyCommand(w, { type: "setPlan", player: kid.id, plan: { ...plan, diet: "pizza" as never } }).ok).toBe(false);
-    expect(applyCommand(w, { type: "setPlan", player: kid.id, plan: { ...plan, mentor: vet.id } })).toEqual({ ok: true });
+    expect(applyCommand(w, { type: "setPlan", player: kid.id, plan: { ...plan, mentor: vet.id } })).toMatchObject({ ok: true });
     const before = { ...kid.psych };
     for (let m = 0; m < 6; m++) monthlyDevelopment(w, monthDay(w, m));
     expect(kid.development.adherence).toBeDefined();
@@ -240,7 +241,7 @@ describe("niños prodigio (wonderkids)", () => {
     const events = w.events.filter((e) => e.type === "player.prodigy");
     expect(events.length).toBe(WONDERKIDS_PER_YEAR);
     for (const e of events) {
-      const p = w.players[e.data.player as string]!;
+      const p = w.players[e.payload.player as string]!;
       expect(p.development.prodigy).toBe(true);
       expect(ageOn(p.birthDay, w.meta.today)).toBeLessThanOrEqual(17);
       expect(currentAbility(p)).toBeGreaterThanOrEqual(12);
@@ -286,14 +287,14 @@ describe("retiradas anticipadas", () => {
     const doubting = vets.filter((p) => p.retirementIntent);
     expect(doubting.length).toBeGreaterThan(10);
     const p = doubting[0]!;
-    expect(applyCommand(w, { type: "persuadeRetirement", player: p.id, approach: "support" })).toEqual({ ok: true });
-    expect(applyCommand(w, { type: "persuadeRetirement", player: p.id, approach: "club" })).toEqual({ ok: false, error: "error.alreadyTalked" });
+    expect(applyCommand(w, { type: "persuadeRetirement", player: p.id, approach: "support" })).toMatchObject({ ok: true });
+    expect(applyCommand(w, { type: "persuadeRetirement", player: p.id, approach: "club" })).toMatchObject({ ok: false, error: "error.alreadyTalked" });
     monthlyRetirementCheck(w, (p.retirementIntent!.decideBy + 1) as GameDay);
     expect(p.retirementIntent).toBeUndefined();
-    const decision = w.events.find((e) => e.type === "player.retirementDecision" && e.data.player === p.id)!;
-    expect(decision.data.approach).toBe("support");
-    expect(["retire", "stay"]).toContain(decision.data.decision);
-    if (decision.data.decision === "retire") expect(p.retiring).toBe(true);
+    const decision = w.events.filter((e) => isEvent(e, "player.retirementDecision")).find((e) => e.payload.player === p.id)!;
+    expect(decision.payload.approach).toBe("support");
+    expect(["retire", "stay"]).toContain(decision.payload.decision);
+    if (decision.payload.decision === "retire") expect(p.retiring).toBe(true);
   });
 });
 

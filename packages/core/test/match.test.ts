@@ -132,7 +132,7 @@ describe("consecuencias en el mundo", () => {
     applyReport(ww, m1, report, "full");
     const p = ww.players[offender.id]!;
     expect(p.suspensions).toEqual([{ competitionId: m1.competitionId, matches: 2 }]);
-    expect(ww.events.some((e) => e.type === "match.redCard" && e.data.player === offender.id)).toBe(true);
+    expect(ww.events.some((e) => e.type === "match.redCard" && e.payload.player === offender.id)).toBe(true);
     // No puede jugar el siguiente partido de esa competición…
     expect(pickLineup(ww, h!, m1.day, m1.competitionId).xi.some((x) => x.id === offender.id)).toBe(false);
     expect(pickLineup(ww, h!, m1.day, m1.competitionId).bench.some((x) => x.id === offender.id)).toBe(false);
@@ -173,7 +173,7 @@ describe("tácticas: balón parado e instrucciones", () => {
     const [club, other] = Object.values(ww.leagues)[0]!.clubs;
     const outsider = ww.clubs[other!]!.squad[0]!;
     const mine = ww.clubs[club!]!.squad[0]!;
-    expect(applyCommand(ww, { type: "setTactics", team: club!, plan: { mentality: 2 } })).toEqual({ ok: false, error: "error.range" });
+    expect(applyCommand(ww, { type: "setTactics", team: club!, plan: { mentality: 2 } })).toMatchObject({ ok: false, error: "error.range" });
     expect(applyCommand(ww, { type: "setTactics", team: club!, plan: { setPieces: { penaltyTakers: [outsider] } } }).ok).toBe(false);
     expect(applyCommand(ww, { type: "setTactics", team: club!, plan: { setPieces: { corners: "rabona" as never } } }).ok).toBe(false);
     expect(applyCommand(ww, { type: "setTactics", team: club!, plan: { instructions: [{ player: mine, key: "shootMore" }] } }).ok).toBe(true);
@@ -312,7 +312,7 @@ describe("partido en directo", () => {
     const sheet = side === 0 ? g.live!.input.home : g.live!.input.away;
     const out = sheet.xi.find((p) => xi.has(p.id) && p.position !== "GK")!;
     const inn = sheet.bench.find((p) => p.position !== "GK")!;
-    expect(liveIntervene(g, { step, side, change: { type: "sub", out: out.id, in: inn.id } })).toEqual({ ok: true });
+    expect(liveIntervene(g, { step, side, change: { type: "sub", out: out.id, in: inn.id } })).toMatchObject({ ok: true });
     const after = liveReport(g);
     // Lo anterior a la pausa es idéntico, fotograma a fotograma.
     const n = f.step.findIndex((s) => s > step);
@@ -321,7 +321,7 @@ describe("partido en directo", () => {
     expect(after.events.some((e) => e.type === "sub" && e.player === inn.id && e.detail === "manual")).toBe(true);
     expect(hashValue(liveReport(g))).toBe(hashValue(after));
     // No se puede volver atrás ni repetir el cambio.
-    expect(liveIntervene(g, { step: step - 10, side, change: { type: "tactics", tactics: { mentality: 0.5 } } })).toEqual({ ok: false, error: "error.pastStep" });
+    expect(liveIntervene(g, { step: step - 10, side, change: { type: "tactics", tactics: { mentality: 0.5 } } })).toMatchObject({ ok: false, error: "error.pastStep" });
     expect(liveIntervene(g, { step, side, change: { type: "sub", out: out.id, in: inn.id } }).ok).toBe(false);
     const played = finishLive(g);
     expect(played.match.interventions).toHaveLength(1);
@@ -335,7 +335,7 @@ describe("partido en directo", () => {
     const k = r.frames!.event.indexOf(ht);
     const step = r.frames!.step[k]!;
     const res = liveIntervene(g, { step, side, change: { type: "tactics", tactics: { formation: "5-3-2", mentality: -1 } } });
-    expect(res).toEqual({ ok: true });
+    expect(res).toMatchObject({ ok: true });
     const after = liveReport(g);
     expect(after.events.some((e) => e.type === "tactical" && e.side === side && e.detail === "5-3-2")).toBe(true);
     expect(after.events.some((e) => e.type === "tactical" && e.side !== side && e.detail === "response")).toBe(true);
@@ -349,7 +349,7 @@ describe("partido en directo", () => {
     const step = r.frames!.step[Math.floor(r.frames!.step.length / 3)]!;
     const sheet = side === 0 ? g.live!.input.home : g.live!.input.away;
     const instructions = sheet.xi.slice(1, 6).map((p) => ({ player: p.id, key: "pressMore" as const }));
-    expect(liveIntervene(g, { step, side, change: { type: "instructions", instructions } })).toEqual({ ok: true });
+    expect(liveIntervene(g, { step, side, change: { type: "instructions", instructions } })).toMatchObject({ ok: true });
     const after = liveReport(g);
     const live = after.instructions.filter((o) => o.minute !== undefined);
     expect(live).toHaveLength(5);

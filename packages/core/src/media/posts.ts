@@ -79,15 +79,15 @@ export function playerPostsFromEvents(world: World, from: number, to: number): v
   for (let i = from; i < to; i++) {
     const e = world.events[i]!;
     if (e.type !== "player.egoStep") continue;
-    const channel = e.data.channel;
+    const channel = e.payload.channel;
     if (channel !== "social" && channel !== "public") continue;
-    const p = world.players[e.data.player as string];
+    const p = world.players[e.payload.player as string];
     const club = p?.clubId;
     if (!p || !club || !world.dressing[club]) continue;
     const mgr = managerOf(world, club);
     publish(world, {
       day: e.day, platform: channel === "social" ? "shortMessages" : "newspaper", author: { kind: "player", id: p.id as PlayerId },
-      key: `post.player.${channel === "social" ? "indirect" : "interview"}.${String(e.data.dynamic)}`, params: {},
+      key: `post.player.${channel === "social" ? "indirect" : "interview"}.${String(e.payload.dynamic)}`, params: {},
       subjects: mgr ? [{ kind: "manager", id: mgr.id }] : [{ kind: "club", id: club }], sentiment: -1,
       reach: reachOf(0.25 + p.reputation * 0.5 + (channel === "public" ? 0.2 : 0)), club,
     });

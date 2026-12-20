@@ -81,7 +81,7 @@ describe("delegación", () => {
     advanceDay(g);
     expect(best.contract!.expires - w.meta.today).toBeGreaterThan(365);
     expect(best.contract!.wage).toBeGreaterThanOrEqual(wage);
-    expect(w.events.some((e) => e.type === "assistant.renewed" && (e.data as { player: string }).player === best.id)).toBe(true);
+    expect(w.events.some((e) => e.type === "assistant.renewed" && (e.payload as { player: string }).player === best.id)).toBe(true);
   });
 });
 

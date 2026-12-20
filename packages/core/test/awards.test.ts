@@ -50,7 +50,7 @@ describe("premios", () => {
     const p = w.players[best.winners[0]!.id]!;
     expect(p.reputation).toBeGreaterThan(repBefore.get(p.id)! - 0.05);
     expect(p.memoryIds.map((id) => w.memories[id]?.kind)).toContain("awardWon");
-    expect(w.events.some((e) => e.type === "award.won" && e.data.winner === p.id)).toBe(true);
+    expect(w.events.some((e) => e.type === "award.won" && e.payload.winner === p.id)).toBe(true);
   });
 
   it("la vista muestra ganadores y clasificación", () => {

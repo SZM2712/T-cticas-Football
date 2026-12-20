@@ -14,7 +14,7 @@ import type { Rng } from "../rng/rng";
 import { ageOn } from "../time/calendar";
 import type { Player, SquadStatus, World } from "../types/domain";
 import type { ClubId, CompetitionId, GameDay, PlayerId } from "../types/ids";
-import type { Clique, DressingRoom, HierarchyLevel, ManagerId, Relationship } from "../types/social";
+import { isManagerRef, type Clique, type DressingRoom, type HierarchyLevel, type ManagerId, type Relationship } from "../types/social";
 import { clamp, round } from "../util/math";
 import { feelingAbout, pairKey, trustKey, trustOf, valence } from "./store";
 import { TRUST_START } from "../config/social";
@@ -203,7 +203,7 @@ function updateMoods(world: World, squad: Player[], clubId: ClubId, dr: Dressing
     }
     incoming /= Math.max(1, squad.length - 1);
     const trust = mgr ? trustOf(world, p.id, mgr.id) : 0;
-    const aboutManager = mgr ? feelingAbout(world, p, (a) => a.kind === "manager", day) : 0;
+    const aboutManager = mgr ? feelingAbout(world, p, isManagerRef, day) : 0;
     const maxTension = Math.max(0, ...Object.values(s.tensions));
     s.happiness = round(clamp(0.1 + 0.35 * trust + 0.6 * Math.min(0, s.statusGap) + 0.6 * incoming + 0.3 * aboutManager - 0.3 * maxTension, -1, 1), 3);
   }

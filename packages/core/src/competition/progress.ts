@@ -13,6 +13,7 @@ import {
 import { drawGroups, leaguePhaseDraw, pairKnockout } from "./draw";
 import { COMPLETION_HOOKS, ENTRANT_RESOLVERS } from "./resolvers";
 import { compareRowsPerGame, groupTable, type TableRow } from "./standings";
+import { emit } from "../events/log";
 
 function teamNation(ctx: Ctx, t: TeamId): string {
   return ctx.world.clubs[t]?.nation ?? ctx.world.nationalTeams[t]?.nation ?? "";
@@ -184,11 +185,7 @@ function finishCompetition(ctx: Ctx, comp: Competition): void {
     }
     if (comp.ranking[0]) comp.winner = comp.ranking[0];
   }
-  ctx.world.events.push({
-    day: ctx.world.meta.today,
-    type: "competitionFinished",
-    data: { competitionId: comp.id, kind: comp.kind, winner: comp.winner ?? "" },
-  });
+  emit(ctx.world, "competitionFinished", { competitionId: comp.id, kind: comp.kind, winner: comp.winner ?? "" });
   const hook = COMPLETION_HOOKS[comp.kind];
   if (hook) hook(ctx, comp);
   // Competiciones que esperaban a esta.

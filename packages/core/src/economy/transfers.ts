@@ -15,6 +15,7 @@ import { worldRng } from "../world/rng";
 import { AGENT_MEMORY } from "../config/economy";
 import { commissionFor, rememberAgent } from "./agents";
 import { book } from "./state";
+import { emit } from "../events/log";
 
 /** Último día de la temporada que contiene `day` (30 de junio). */
 export function seasonEndOf(day: GameDay): GameDay {
@@ -137,6 +138,6 @@ export function executeTransfer(world: World, d: Deal): TransferRecord {
   buyer.finances.transferBudget = Math.max(0, buyer.finances.transferBudget - terms.fee);
   world.economy.transfers.push(rec);
   invalidatePlayerAbility(p);
-  world.events.push({ day, type: "market.transfer", data: { player: p.id, from: from ?? "", to, fee: Math.round(terms.fee), kind: d.kind } });
+  emit(world, "market.transfer", { player: p.id, from: from ?? "", to, fee: Math.round(terms.fee), kind: d.kind });
   return rec;
 }

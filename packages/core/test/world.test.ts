@@ -35,7 +35,10 @@ import {
 // versión 7), d45d30c8ed96546a.
 // Y por SAVE_VERSION 9 (las órdenes abren el día: meta.today pasa a ser el día abierto). El mundo
 // generado es idéntico; con la versión 8 da 20b5103447092b56.
-const GOLDEN_HASH_123 = "95dcb6f7ec544ffc";
+// Y por la 6C.1 (hechos con causalidad): estado del planificador `causal` (reloj y entregas
+// diferidas, vacías) y libro de solicitudes `ledger` vacío, y SAVE_VERSION 10. El mundo generado
+// no cambia; sin esos campos y con la versión 9 da 95dcb6f7ec544ffc.
+const GOLDEN_HASH_123 = "6dc3f1a105591e1b";
 
 let world: World;
 beforeAll(() => {

@@ -23,6 +23,7 @@ import { worldRng } from "../world/rng";
 import { defaultCommercial } from "./commercial";
 import { fanMood, pendingDebt, wageBill } from "./finance";
 import { book } from "./state";
+import { emit } from "../events/log";
 
 /** Competición de liga en curso de un club. */
 export function leagueOf(world: World, club: ClubId): string | undefined {
@@ -227,11 +228,11 @@ export function reviewBoards(world: World, day: GameDay): void {
       b.stage = "ultimatum";
       b.ultimatum = { points: Math.ceil(ULTIMATUM_PPG * next.length), deadline: (next[next.length - 1]!.day + 1) as GameDay, startPoints: st.points };
       notify(world, day, club.id, "boardUltimatum");
-      world.events.push({ day, type: "board.ultimatum", data: { club: club.id, manager: mgr.id, points: b.ultimatum.points } });
+      emit(world, "board.ultimatum", { club: club.id, manager: mgr.id, points: b.ultimatum.points });
     } else if (b.confidence < BOARD_WARNING && b.stage === "ok") {
       b.stage = "warning";
       notify(world, day, club.id, "boardWarning");
-      world.events.push({ day, type: "board.warning", data: { club: club.id, manager: mgr.id } });
+      emit(world, "board.warning", { club: club.id, manager: mgr.id });
     } else if (b.confidence > BOARD_WARNING + 0.1 && b.stage === "warning") b.stage = "ok";
   }
 }
@@ -239,7 +240,7 @@ export function reviewBoards(world: World, day: GameDay): void {
 /** Despido: el técnico queda en paro (cobra su indemnización), el vestuario simulado desaparece y el club busca técnico. */
 export function sackManager(world: World, club: ClubId, mgr: Manager, day: GameDay): void {
   if (mgr.clubId !== club) return;
-  world.events.push({ day, type: "board.sacked", data: { club, manager: mgr.id } });
+  emit(world, "board.sacked", { club, manager: mgr.id });
   leaveClub(world, mgr, "sacked", day);
 }
 
@@ -269,7 +270,7 @@ export function seasonReview(world: World, finalPositions: ReadonlyMap<string, n
       if (!met && seasons + 1 >= p.horizon) {
         b.failedProjects++;
         delete b.project;
-        world.events.push({ day, type: "board.projectFailed", data: { club: id, manager: mgr.id } });
+        emit(world, "board.projectFailed", { club: id, manager: mgr.id });
       }
     }
   }
@@ -310,7 +311,7 @@ export function proposeProject(world: World, clubId: ClubId, p: Omit<Project, "s
     b.targetPosition = o.target;
   }
   notify(world, day, clubId, "projectDecision");
-  world.events.push({ day, type: "board.project", data: { club: clubId, support } });
+  emit(world, "board.project", { club: clubId, support });
   return project;
 }
 
@@ -366,6 +367,6 @@ export function pitchToStay(world: World, clubId: ClubId, mgr: Manager, p: Playe
   } else {
     remember(world, day, { owner: p.id, about: me, kind: "badTalk", valence: -0.2, intensity: 0.3, publicness: "private", source: `project:${day}` });
   }
-  world.events.push({ day, type: "manager.projectPitch", data: { player: p.id, success: ok } });
+  emit(world, "manager.projectPitch", { player: p.id, success: ok });
   return ok;
 }

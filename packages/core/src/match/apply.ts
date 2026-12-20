@@ -7,6 +7,7 @@ import { afterMatchMedia } from "../media";
 import { afterMatch } from "../social";
 import { addDetail, emptyDetail } from "./stats";
 import type { MatchReport } from "./types";
+import { emit } from "../events/log";
 
 /** Amarillas acumuladas en una competición que suponen un partido de sanción. */
 export const YELLOWS_FOR_BAN = 5;
@@ -60,7 +61,7 @@ export function applyReport(world: World, m: Match, report: MatchReport, engine:
   const day = m.day as GameDay;
   // Instrucciones ignoradas: el técnico (y en la Fase 4 el vestuario) lo recuerda.
   for (const o of report.instructions) {
-    if (!o.followed) world.events.push({ day, type: "player.ignoredInstruction", data: { player: o.player, instruction: o.key, match: m.id } });
+    if (!o.followed) emit(world, "player.ignoredInstruction", { player: o.player, instruction: o.key, match: m.id });
   }
   const teams: [TeamId, TeamId] = [m.home, m.away];
   const friendly = world.competitions[m.competitionId]?.kind === "friendly";
@@ -105,7 +106,7 @@ export function applyReport(world: World, m: Match, report: MatchReport, engine:
         st.red++;
         const ban = redDetail.get(line.id) === "secondYellow" ? BAN_SECOND_YELLOW : BAN_DIRECT_RED;
         p.suspensions.push({ competitionId: m.competitionId, matches: ban });
-        world.events.push({ day, type: "match.redCard", data: { player: line.id, match: m.id, matches: ban } });
+        emit(world, "match.redCard", { player: line.id, match: m.id, matches: ban });
       } else if (line.yellow) {
         st.yellow += line.yellow;
         if (st.yellow % YELLOWS_FOR_BAN === 0) p.suspensions.push({ competitionId: m.competitionId, matches: 1 });
@@ -118,7 +119,7 @@ export function applyReport(world: World, m: Match, report: MatchReport, engine:
     if (line.injuryDays) {
       p.injury = { kind: "match", since: day, until: (day + line.injuryDays) as GameDay };
       if (line.injuryDays >= NOTABLE_INJURY_DAYS) {
-        world.events.push({ day, type: "player.injured", data: { player: line.id, match: m.id, days: line.injuryDays } });
+        emit(world, "player.injured", { player: line.id, match: m.id, days: line.injuryDays });
       }
     }
   }

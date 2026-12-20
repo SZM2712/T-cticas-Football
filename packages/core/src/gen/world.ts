@@ -1,6 +1,7 @@
 // Generación del mundo (Fase 1). Cada parte usa su propio stream RNG derivado por
 // nombre, de modo que cambiar la generación de un club no altera la de los demás.
 
+import { emptyLedger } from "../events/ledgerTypes";
 import { emptyMedia } from "../media/state";
 import { emptyEconomy } from "../economy/state";
 import {
@@ -278,6 +279,8 @@ export function generateWorld(opts: GenerateOptions): World {
     tactics: {},
     stats: {},
     events: [],
+    causal: { day: seasonStartDay(startYear), seq: 0, deferred: [] },
+    ledger: emptyLedger(),
     managers: {},
     relationships: {},
     trust: {},

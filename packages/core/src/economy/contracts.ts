@@ -14,6 +14,8 @@ import { worldRng } from "../world/rng";
 import { wageRoom, wageScale } from "./finance";
 import { book } from "./state";
 import { executeTransfer, joinSquad, leaveSquad } from "./transfers";
+import { emit } from "../events/log";
+import { announceRetirement } from "../development/retirement";
 
 /** Goles y partidos de un jugador en la temporada con su club (todas las competiciones). */
 function seasonStats(world: World, p: Player, club: ClubId): { goals: number; apps: number } {
@@ -99,7 +101,7 @@ export function endLoans(world: World, season: number, day: GameDay, relegated: 
     } else {
       leaveSquad(world, p);
       joinSquad(world, p, owner, day);
-      world.events.push({ day, type: "market.loanReturn", data: { player: p.id, from: borrower, to: owner } });
+      emit(world, "market.loanReturn", { player: p.id, from: borrower, to: owner });
     }
   }
 }
@@ -144,7 +146,7 @@ export function expireContracts(world: World, season: number, day: GameDay): voi
     } else {
       leaveSquad(world, p);
       p.contract = null;
-      world.events.push({ day, type: "market.freeAgent", data: { player: p.id, from: club.id } });
+      emit(world, "market.freeAgent", { player: p.id, from: club.id });
       if (managed) notify(world, day, club.id, "contractEnded", { player: p.id });
     }
   }
@@ -175,7 +177,7 @@ export function shieldClauses(world: World, season: number, day: GameDay): void 
     c.wage = wage;
     if (ageOn(p.birthDay, day) <= CLAUSE_SHIELD.extendUpToAge) c.expires = Math.max(c.expires, dayOf(season + 1 + CLAUSE_SHIELD.years, 6, 30)) as GameDay;
     c.signed = day;
-    world.events.push({ day, type: "market.renewal", data: { player: p.id, club: club.id, clause: clause.amount } });
+    emit(world, "market.renewal", { player: p.id, club: club.id, clause: clause.amount });
   }
 }
 
@@ -209,7 +211,7 @@ export function retireFreeAgents(world: World, day: GameDay): void {
     if (age >= FREE_AGENT_RETIRE_AGE || currentAbility(p) < 6 || faded) {
       p.retired = true;
       delete since[id];
-      world.events.push({ day, type: "player.retired", data: { player: p.id, age, reason: faded ? "lowerLeague" : "noClub" } });
+      announceRetirement(world, p, age, faded ? "lowerLeague" : "noClub");
     } else since[id] ??= day;
   }
   // Tope de la bolsa: lo que sobra (primero los mayores y peores) deja el fútbol profesional.
@@ -221,7 +223,7 @@ export function retireFreeAgents(world: World, day: GameDay): void {
   for (const p of pool.slice(0, pool.length - cap)) {
     p.retired = true;
     delete since[p.id];
-    world.events.push({ day, type: "player.retired", data: { player: p.id, age: ageOn(p.birthDay, day), reason: "lowerLeague" } });
+    announceRetirement(world, p, ageOn(p.birthDay, day), "lowerLeague");
   }
 }
 

@@ -14,6 +14,7 @@ import { clamp, round } from "../util/math";
 import { liveCommitments } from "./commitments";
 import { participation, performance, squadPlayers, statusRank } from "./graph";
 import { addTrust, managerOf, managerRef, notify, pairKey, playerRef, remember } from "./store";
+import { emit } from "../events/log";
 
 /** Contexto de un club para un día: cálculos que comparten las dinámicas. */
 export interface EgoContext {
@@ -175,7 +176,7 @@ function fireStep(ctx: EgoContext, p: Player, key: string, other: PlayerId | und
   if (other) extra.other = other;
   if (channel) extra.channel = channel;
   notify(world, day, clubId, STEP_KIND[step]!, extra);
-  world.events.push({ day, type: "player.egoStep", data: { player: p.id, dynamic: dyn, step, channel: channel ?? "private", ...(other ? { other } : {}) } });
+  emit(world, "player.egoStep", { player: p.id, dynamic: dyn, step, channel: channel ?? "private", ...(other ? { other } : {}) });
   if (step < 2) return;
   const about = other ? [playerRef(other)] : mgr ? [managerRef(mgr)] : [];
   const kind = dyn === "salaryEnvy" ? "salaryInsult" : dyn === "statusGap" ? "statusSnub" : "dressingRoomRow";
