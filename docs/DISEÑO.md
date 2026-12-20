@@ -319,6 +319,7 @@ export interface Narrative {
 
 // ── Mundo ────────────────────────────────────────────────────────────────
 export interface World {
+  // today = día abierto: primero las órdenes del jugador (con esa fecha), luego se simula ese día.
   meta: { saveVersion: number; seed: string; today: GameDay; season: number; createdWith: string };
   nations: Record<NationId, Nation>;
   leagues: Record<LeagueId, League>;

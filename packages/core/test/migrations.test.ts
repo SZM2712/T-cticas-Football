@@ -30,6 +30,21 @@ function asV1(): Record<string, unknown> {
 }
 
 describe("migraciones", () => {
+  it("v8 → v9: el día guardado pasa de ser el último simulado a ser el día abierto", () => {
+    const game = newGame({ seed: 22 }, "quick");
+    advanceDays(game, 3);
+    const open = game.world.meta.today;
+    // Un guardado v8 apuntaba el último día simulado, uno menos que el abierto.
+    const w = JSON.parse(JSON.stringify(game.world)) as Record<string, any>;
+    w.meta.saveVersion = 8;
+    w.meta.today = open - 1;
+    const migrated = migrateWorld(w);
+    expect(migrated.meta.saveVersion).toBe(SAVE_VERSION);
+    expect(migrated.meta.today).toBe(open);
+    // Ningún partido del día abierto está jugado: se simula al avanzar.
+    expect(Object.values(migrated.matches).some((m) => m.day === open && m.result)).toBe(false);
+  });
+
   it("v7 → v8: los retirados salen del guardado y los históricos quedan como exjugadores", () => {
     const w = JSON.parse(JSON.stringify(newGame({ seed: 23 }, "quick").world)) as Record<string, any>;
     w.meta.saveVersion = 7;
@@ -88,7 +103,8 @@ describe("migraciones", () => {
     const p = Object.values(world.players)[0]!;
     expect(p.suspensions).toEqual([]);
     expect(p.career).toEqual([]);
-    expect(p.fitnessDay).toBe(world.meta.today);
+    // La forma física se fechó con el último día simulado; desde v9 el guardado apunta el día abierto.
+    expect(p.fitnessDay).toBe(world.meta.today - 1);
     expect(world.plans).toEqual({});
     expect(world.scouting).toEqual({});
     expect(p.development.recoveryMult).toBe(1);

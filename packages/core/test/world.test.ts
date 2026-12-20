@@ -33,7 +33,9 @@ import {
 // media redondeada 0,385 de antes da 7abcf1dacca1cb07.
 // Y por formerPlayers (vacío al generar: exjugadores históricos) y SAVE_VERSION 8; sin ellos (y con la
 // versión 7), d45d30c8ed96546a.
-const GOLDEN_HASH_123 = "20b5103447092b56";
+// Y por SAVE_VERSION 9 (las órdenes abren el día: meta.today pasa a ser el día abierto). El mundo
+// generado es idéntico; con la versión 8 da 20b5103447092b56.
+const GOLDEN_HASH_123 = "95dcb6f7ec544ffc";
 
 let world: World;
 beforeAll(() => {

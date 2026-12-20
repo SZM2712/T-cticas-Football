@@ -96,6 +96,12 @@ const MIGRATIONS: Record<number, Migration> = {
     const world = w as unknown as World;
     purgeRetired(world, world.meta.season);
   },
+  // v8 → v9: el día empieza con las órdenes del jugador. `meta.today` pasa de ser el último día
+  // simulado a ser el día abierto, el que está por jugarse: las órdenes llevan su fecha y le
+  // afectan. Los guardados de antes eran siempre entre días, así que se abre el siguiente.
+  8: (w) => {
+    w.meta.today += 1;
+  },
 };
 
 /** Lleva un estado guardado de cualquier versión anterior a la actual. */

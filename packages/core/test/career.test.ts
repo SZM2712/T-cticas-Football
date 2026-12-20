@@ -118,7 +118,7 @@ describe("ultimátum", () => {
     const g2 = clone(game);
     const w2 = g2.world;
     const days = league(w2.meta.today);
-    while (w2.meta.today < days[days.length - 4]!) advanceDay(g2);
+    while (w2.meta.today <= days[days.length - 4]!) advanceDay(g2);
     const b2 = w2.economy.boards[club];
     if (!b2) return; // ya le despidieron por el camino
     mgrOf(w2).sinceDay = (w2.meta.today - 200) as never;
@@ -138,7 +138,8 @@ describe("buscar trabajo", () => {
     const w = g.world;
     const m = mgrOf(w);
     applyCommand(w, { type: "resign" });
-    m.reputation = 0.7;
+    // Por encima de cualquier técnico de la bolsa que encaje (reputación del club + 0,1): la oferta no depende del ruido del sorteo.
+    m.reputation = 0.8;
     const target = Object.values(w.clubs).filter((c) => c.leagueId && c.id !== club && Math.abs(c.reputation - 0.55) < 0.1)
       .sort((a, b) => a.id.localeCompare(b.id))[0]!;
     const v = openVacancy(w, target.id, w.meta.today)!;

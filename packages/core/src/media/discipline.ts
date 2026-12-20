@@ -147,11 +147,11 @@ export function appeal(world: World, c: DisciplinaryCase): string | null {
   return null;
 }
 
-/** Plazos que vencen hoy: se resuelven los expedientes y se cierran los recursos no presentados. */
+/** Plazos que vencen hoy (último día para actuar): se resuelven los expedientes y se cierran los recursos no presentados. */
 export function dailyDiscipline(world: World, day: GameDay): void {
   for (const id of Object.keys(world.media.cases).sort()) {
     const c = world.media.cases[id]!;
-    if (day <= c.deadline) continue;
+    if (day < c.deadline) continue;
     if (c.status === "allegations") resolveCase(world, c, day);
     else if (c.status === "sanctioned") c.status = "closed";
   }

@@ -82,7 +82,8 @@ while (w.meta.season < startSeason + seasons) {
     ms += performance.now() - t;
     days++;
     if (hotHead) {
-      const today = w.meta.today;
+      // Día recién simulado; las órdenes de después caen en el día abierto.
+      const today = w.meta.today - 1;
       const m = Object.values(w.matches).find((x) => x.day === today && x.result && (x.home === club || x.away === club) && w.media.controversies[x.id]);
       const side = m ? (m.home === club ? 0 : 1) : -1;
       if (m && w.media.controversies[m.id]!.some((c) => c.harmed === side)) {

@@ -24,8 +24,10 @@ function incomingOffer(w: World, multiple: number): Negotiation {
   const squad = [...w.clubs[club]!.squad].sort();
   const p = w.players[squad[squad.length - 1]!]!;
   const buyer = Object.values(w.clubs).find((c) => c.leagueId && c.id !== club)!.id;
+  // Llegó al simular el día anterior (el mercado ofrece durante la simulación).
+  const day = w.meta.today - 1;
   const n: Negotiation = {
-    id: "ng_test", player: p.id, buyer, seller: club, status: "offered", created: w.meta.today, deadline: (w.meta.today + 3) as never,
+    id: "ng_test", player: p.id, buyer, seller: club, status: "offered", created: day as never, deadline: (day + 3) as never,
     terms: { fee: Math.round(marketValue(p, w.meta.today) * multiple), installments: 1, sellOnPct: 0 }, humanBuyer: false, humanSeller: true,
   };
   w.economy.negotiations[n.id] = n;
@@ -73,7 +75,8 @@ describe("delegación", () => {
     applyCommand(w, { type: "setDelegation", renewals: true });
     const best = [...w.clubs[club]!.squad].map((id) => w.players[id]!).filter((p) => p.contract?.clubId === club && !p.contract.loan)
       .filter((p) => ageOn(p.birthDay, w.meta.today) <= 29).sort((a, b) => currentAbility(b) - currentAbility(a) || a.id.localeCompare(b.id))[0]!;
-    best.contract!.expires = (w.meta.today + 121) as never;
+    // Al simular el día abierto le quedan 120 días.
+    best.contract!.expires = (w.meta.today + 120) as never;
     const wage = best.contract!.wage;
     advanceDay(g);
     expect(best.contract!.expires - w.meta.today).toBeGreaterThan(365);

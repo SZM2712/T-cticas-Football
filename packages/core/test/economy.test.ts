@@ -131,7 +131,7 @@ describe("finanzas", () => {
     const w = g.world;
     const c = w.clubs[club]!;
     c.finances.balance = -c.finances.revenue * 1e6 * 0.2;
-    while (new Date(Date.UTC(2000, 0, 1) + (w.meta.today + 1) * 86400000).getUTCDate() !== 1) advanceDay(g);
+    while (new Date(Date.UTC(2000, 0, 1) + w.meta.today * 86400000).getUTCDate() !== 1) advanceDay(g);
     advanceDay(g);
     const a = w.economy.accounts[club]!;
     expect(a.debt).toBeGreaterThan(0);

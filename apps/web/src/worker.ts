@@ -135,8 +135,9 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
     const m = w.matches[match];
     if (!m || m.result) return null;
     liveTeam = team;
-    while (w.meta.today < m.day - 1) step();
-    if (w.meta.today < m.day) step(match);
+    // El día del partido es el día abierto cuando se juega: antes se aplican las órdenes.
+    while (w.meta.today < m.day) step();
+    if (w.meta.today === m.day) step(match);
     if (g.live?.match.id !== match) return null;
     lastWatched = liveWatched();
     return lastWatched;

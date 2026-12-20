@@ -169,6 +169,11 @@ export const COACH_YEARS = 2;
 export const COMPENSATION_SHARE = 0.5;
 /** La directiva renueva al técnico al acabar el contrato si su confianza supera esto. */
 export const RENEW_CONFIDENCE = -0.1;
+/**
+ * Días que tarda la otra parte en contestar a una orden del humano en una negociación (oferta,
+ * contrato o contraoferta): 0 = al simular el mismo día en que la dio.
+ */
+export const HUMAN_MOVE_REPLY_DAYS = 0;
 /** Días para responder a una oferta de trabajo. */
 export const JOB_OFFER_DAYS = 7;
 /** Una directiva no contrata a quien está muy por debajo de su reputación (margen tolerado). */

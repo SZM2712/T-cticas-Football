@@ -82,7 +82,7 @@ if (opts.replay) {
   const id = opts.replay;
   const m = game.world.matches[id];
   if (!m) throw new Error(`No existe el partido ${id}`);
-  while (game.world.meta.today < m.day - 1) advanceDay(game);
+  while (game.world.meta.today < m.day) advanceDay(game);
   const input = buildMatchInput(game.world, m);
   const a = simulateMatch(input, worldRng(game.world).fork(input.seedPath));
   const b = simulateMatch(input, worldRng(game.world).fork(input.seedPath), { frames: true });
@@ -96,7 +96,7 @@ if (seasons > 0 && !opts.replay) {
   const target = seasonStartDay(game.world.meta.season + seasons);
   let lastSeason = game.world.meta.season;
   const snaps: TalentSnapshot[] = [talentSnapshot(game.world)];
-  while (game.world.meta.today < target) {
+  while (game.world.meta.today <= target) {
     const ts = performance.now();
     const played = advanceDay(game);
     const ms = played.length ? (performance.now() - ts) / played.length : 0;

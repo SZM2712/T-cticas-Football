@@ -1,6 +1,11 @@
 // Bucle de juego: avanzar un día procesa convocatorias, amistosos, partidos del día y
 // el cambio de temporada (1 de julio). El estado vive en `world`; `Game` añade índices
 // en memoria que se reconstruyen al cargar.
+//
+// Orden del día: `world.meta.today` es siempre el día abierto, el que está por jugarse.
+// Primero llegan las órdenes del jugador (fase `commands`: `applyCommand` entre avances,
+// con la fecha de ese día) y después `advanceDay` simula el día con ellas ya aplicadas
+// (la alineación del día de partido incluida) y abre el siguiente.
 
 import type { Ctx } from "../competition/build";
 import { scheduleFriendlies, tournamentStart } from "../competition/international";
@@ -58,6 +63,8 @@ export function openGame(world: World, engine: EngineMode = "auto"): Game {
 export function newGame(opts: GenerateOptions, engine: EngineMode = "auto"): Game {
   const game = openGame(generateWorld(opts), engine);
   buildSeason(game.ctx, game.world.meta.season);
+  // El día de creación queda cerrado: se abre el primer día jugable para las órdenes.
+  game.world.meta.today = (game.world.meta.today + 1) as GameDay;
   return game;
 }
 
@@ -87,10 +94,10 @@ export interface AdvanceOptions {
 /** Avanza un día. Devuelve los partidos jugados (con su informe completo). */
 export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[] {
   const { world, ctx } = game;
-  // Un partido en directo sin terminar se cierra con las intervenciones que tenga.
+  // Un partido en directo sin terminar se cierra con las intervenciones que tenga (y su día).
   if (game.live) finishLive(game);
-  const day = (world.meta.today + 1) as GameDay;
-  world.meta.today = day;
+  // El día abierto ya recibió las órdenes del jugador; ahora se simula.
+  const day = world.meta.today;
 
   if (day === seasonStartDay(world.meta.season + 1)) {
     // Economía (Fase 6A): bonus, cedidos y vencimientos con las estadísticas aún vivas.
@@ -145,6 +152,8 @@ export function advanceDay(game: Game, opts: AdvanceOptions = {}): PlayedMatch[]
   dailySocial(world, day);
   dailyMedia(world, day);
   dailyEconomy(world, day);
+  // Con un partido en directo pendiente el día sigue abierto hasta `finishLive`.
+  if (!game.live) world.meta.today = (day + 1) as GameDay;
   return played;
 }
 
@@ -155,7 +164,7 @@ export function advanceDays(game: Game, days: number): void {
 /** Avanza hasta el inicio de la temporada `n` temporadas después. */
 export function advanceSeasons(game: Game, seasons: number): void {
   const target = seasonStartDay(game.world.meta.season + seasons);
-  while (game.world.meta.today < target) advanceDay(game);
+  while (game.world.meta.today <= target) advanceDay(game);
 }
 
 /** Simula el partido en directo con las intervenciones hechas hasta ahora (no toca el mundo). */
@@ -196,5 +205,7 @@ export function finishLive(game: Game): PlayedMatch {
   updateElo(game.world, m);
   const comp = game.world.competitions[m.competitionId];
   if (comp) tryAdvance(game.ctx, comp);
+  // El día del partido se cierra con él: se abre el siguiente para las órdenes.
+  if (game.world.meta.today === m.day) game.world.meta.today = (m.day + 1) as GameDay;
   return { match: m, engine: "full", report, input: live.input };
 }
