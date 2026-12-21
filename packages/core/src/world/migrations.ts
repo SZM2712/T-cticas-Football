@@ -110,6 +110,12 @@ const MIGRATIONS: Record<number, Migration> = {
   // `core.migrated`; los actores pasan a persona/institución/colectivo y llegan el reloj causal
   // y el libro de solicitudes vacío.
   9: (w) => migrateEventsV10(w),
+  // v10 → v11: renovaciones negociadas. Llega el registro de negociaciones de renovación, vacío
+  // (las renovaciones de antes se cerraban al instante y no dejaban nada pendiente).
+  10: (w) => {
+    const eco = w.economy as Record<string, unknown> | undefined;
+    if (eco && !eco.renewals) eco.renewals = {};
+  },
 };
 
 type LegacyEvent = { day: number; type: string; data?: Record<string, unknown> };

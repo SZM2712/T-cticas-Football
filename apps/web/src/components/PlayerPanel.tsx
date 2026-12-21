@@ -9,7 +9,7 @@ import { useT } from "../i18n";
 import { useUi } from "../store";
 import { SocialPanel } from "./SocialPanel";
 import { AttributeChart } from "./AttributeChart";
-import { money } from "../format";
+import { money, moneyFull } from "../format";
 
 const DEFAULT_PLAN: DevelopmentPlan = { focus: "balanced", intensity: "normal", diet: "standard", exercise: "none", sleep: "free" };
 
@@ -72,7 +72,7 @@ export function PlayerPanel({ id }: { id: string }) {
         {v.contract && (
           <span>
             {t("dev.contract", {
-              wage: v.contract.wage.toLocaleString(locale),
+              wage: moneyFull(v.contract.wage, locale),
               date: new Date(Date.UTC(2000, 0, 1) + v.contract.expires * 86400000).toLocaleDateString(locale, { timeZone: "UTC" }),
             })}
           </span>

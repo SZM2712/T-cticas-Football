@@ -300,3 +300,26 @@ svg.chart.radar { max-width: 780px; margin: 0 auto; }
 .flash-red { background: rgba(198, 40, 40, 0.9); }
 .flash-yellow { background: rgba(201, 150, 0, 0.92); }
 ol.log .ev-foul { color: var(--muted); }
+
+/* Contrato escrito (renovación): una hoja de papel con notas del representante en el margen. */
+.contract-wrap { margin-top: 12px; }
+.contract-doc { background: #fbf8f1; color: #1f2937; border-radius: 2px; box-shadow: 0 3px 0 rgba(0,0,0,.35); padding: 14px; display: flex; flex-direction: column; gap: 10px; font-family: Georgia, "Source Serif 4", serif; }
+.contract-doc .hint { color: #57534e; }
+.contract-head { text-align: center; display: flex; flex-direction: column; }
+.contract-head span { font-size: .85rem; }
+.contract-block { background: #f1eadb; border-left: 3px solid #064e3b; padding: 8px 10px; border-radius: 2px; }
+.contract-label { font-weight: 600; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: #064e3b; margin-bottom: 4px; }
+.contract-block dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 10px; margin: 0; align-items: center; }
+.contract-block dt { color: #57534e; font-size: .85rem; }
+.contract-block dd { margin: 0; font-weight: 600; }
+.contract-bonuses { list-style: none; margin: 0; padding: 0; }
+.contract-bonuses li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 34px; border-bottom: 1px dotted #c4b8a8; }
+.contract-bonuses li label { flex: 1; min-width: 12rem; }
+.contract-notes { color: #b91c1c; font-style: italic; font-size: 1.05rem; }
+.contract-notes p { margin: 2px 0; }
+.contract-sig { text-align: right; color: #1e3a8a; }
+.contract-foot { display: flex; flex-direction: column; gap: 6px; }
+.stance { font-weight: 600; padding: 2px 8px; border-radius: 999px; align-self: flex-start; }
+.stance-signs { background: #bbf7d0; color: #14532d; }
+.stance-thinking { background: #fed7aa; color: #7c2d12; }
+.stance-rejects { background: #fecaca; color: #7f1d1d; }

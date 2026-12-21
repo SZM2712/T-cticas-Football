@@ -1,5 +1,61 @@
 # Cambios por fase
 
+## Contratos: renovación negociada y moneda de cada liga (rama `claude/contratos`)
+
+Puntos 5 y 9 del diagnóstico. Antes el jugador aceptaba cualquier aumento y las cláusulas de la
+renovación salían siempre vacías.
+
+### Qué cambia
+- **Renovación negociada** (`economy/renewal.ts`): el club escribe un borrador con salario, años,
+  papel, prima por firma, bonus deportivos y cláusula de rescisión. El representante lo lee con el
+  jugador. Si alcanza, firma. Si no, lo devuelve con notas en el margen (salario mínimo, años, papel,
+  cláusula, otro club que pregunta) y una contrapropuesta que se puede aceptar tal cual.
+  - Lo que pide sale de su salario esperado: avaricia del representante, lealtad, ánimo, pedir el
+    traspaso y clubes interesados. Los bonus cuentan según lo que espera cobrar.
+  - La paciencia del representante depende de su estilo y su avaricia. Una oferta ridícula gasta
+    doble y se recuerda (`lowballed`). Al agotarse, se levanta de la mesa: no vuelve a sentarse
+    en 90 días, el jugador lo recuerda (`salaryInsult`) y baja su ánimo.
+  - Es determinista: no hay azar.
+  - La postura del jugador ante un borrador se ve en palabras ("firmaría", "lo piensa", "lo
+    rechaza"), nunca como número.
+- **Bonus deportivos, sin pagas extra**: por gol, por asistencia, por partido jugado, por partido
+  con la selección, por liga ganada, por copa ganada, y por llegar a N goles o N partidos. Se
+  liquidan al cerrar la temporada.
+- **Contrato escrito en la UI**: la ficha del jugador tiene la hoja del contrato (club, jugador,
+  posición, representante, duración, papel, salario, prima, cláusula y bonus). Muestra la postura
+  en vivo, las notas del representante en rojo y los botones para enviar y para aceptar la
+  contrapropuesta.
+- **Moneda de cada liga**:
+  - Cada nación tiene su moneda (`@tf/data` NATION_CURRENCY): Inglaterra en libras, España,
+    Italia, Alemania y Francia en euros; México en MXN, Estados Unidos en USD y Guatemala en GTQ
+    cuando tengan liga.
+  - El núcleo sigue guardando euros como unidad de cuenta. La UI muestra los importes en la moneda
+    de la liga de tu club, al cambio de referencia (`config/currency.ts`).
+  - El selector de club muestra cada liga en su moneda.
+  - Nada en quetzales por defecto.
+- Comandos: `renewContract` ahora acepta el borrador completo y abre la negociación (los campos
+  que faltan salen del contrato actual). Nuevo comando `acceptRenewalCounter`.
+- Nuevo hecho: `manager.renewalBroken`.
+- Las renovaciones que hace el asistente cuando se le delegan siguen siendo directas, como antes.
+
+### Formato de guardado
+- `SAVE_VERSION` 11: `economy.renewals` (vacío al generar), con migración v10 → v11 y su test.
+- El hash del mundo de referencia cambia solo por ese campo y la versión. Sin ellos da el de
+  antes, 6dc3f1a105591e1b.
+
+### Balance
+- `npm run sim:renewals -- --seed=123` (`docs/balance/renovaciones.md`):
+  - con el salario de hoy firma un 12 %;
+  - con +15 %, un 72 %;
+  - con +30 %, un 93 %;
+  - la contrapropuesta pide una mediana de +6 %.
+
+### Para después
+- **Tipo de cambio que se mueve**: un cambio diario entre monedas, traspasos entre ligas al cambio
+  del día y una gráfica del cambio. Encaja mejor como fase propia de economía. Necesita estado
+  nuevo (la serie del cambio), decidir en qué moneda se firma cada traspaso y tocar presupuestos y
+  balance. Este PR deja la base: moneda por liga y conversión en un solo sitio.
+
 ## Arreglos rápidos (rama `claude/arreglos-rapidos`)
 
 Arreglos salidos de las pruebas en partida (diagnóstico de 9 hallazgos, versión corta).

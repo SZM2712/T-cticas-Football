@@ -1,6 +1,7 @@
 // Vistas del vestuario (Fase 4): solo lectura y sin números de rasgos ocultos ni de tensiones
 // (regla 6). Lo que la UI muestra son claves cualitativas: "parece molesto", "confía en ti".
 
+import { currencyOf, type CurrencyView } from "./contract";
 import { BUYIN_DAYS, LADDER, MEETING_COOLDOWN } from "../config/social";
 import { liveCommitments } from "../social/commitments";
 import { dynamicOfKey } from "../social/ego";
@@ -364,6 +365,8 @@ export function leadersOf(world: World, clubId: ClubId): { id: string; name: str
 }
 
 export interface ClubOptionView {
+  /** Moneda de su liga (los importes se muestran en ella). */
+  currency: CurrencyView;
   id: ClubId;
   name: string;
   city: string;
@@ -390,6 +393,7 @@ export function clubOptionsView(world: World, leagueId: string): ClubOptionView[
       level: best.length ? Math.round((best.reduce((a, b) => a + b, 0) / best.length) * 10) / 10 : 0,
       stadium: c.stadium.name, capacity: c.stadium.capacity, transferBudget: c.finances.transferBudget,
       takenBy: managerOf(world, c.id)?.name ?? null,
+      currency: currencyOf(world, c.id),
     };
   }).sort((a, b) => b.stars - a.stars || b.level - a.level || a.name.localeCompare(b.name));
 }

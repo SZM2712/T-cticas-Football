@@ -2,6 +2,8 @@
 // y aplica. Cada comando lleva su autor (`by`, el mánager humano): con varios humanos en la
 // partida (DISEÑO §11.3) solo puede actuar sobre su propio club.
 
+import { acceptRenewalCounter, defaultOffer, proposeRenewal, type RenewalAnswer } from "../economy/renewal";
+import type { Bonus, ContractOffer } from "../types/economy";
 import { FORMATIONS, defaultSetPieces as defaultSetPiecesFor } from "../match/tactics";
 import type { Match, World } from "../types/domain";
 import { exactAge } from "../time/calendar";
@@ -11,9 +13,8 @@ import {
 import { isNationalTeamId, type PlayerId, type TeamId } from "../types/ids";
 import { MENTOR_MIN_AGE } from "../config/development";
 import { INSTRUCTION_KEYS, type TacticsPlan } from "../types/tactics";
-import { ENVY_RENEW_SHARE, MEETING_COOLDOWN, ROOSTER_ROLE_IMPULSE, TALK_COOLDOWN } from "../config/social";
+import { MEETING_COOLDOWN, ROOSTER_ROLE_IMPULSE, TALK_COOLDOWN } from "../config/social";
 import { renegotiate } from "../social/commitments";
-import { relieve } from "../social/ego";
 import { takeCharge } from "../social";
 import { managerRef, remember } from "../social/store";
 import { teamMeeting, type MeetingArgs } from "../social/meeting";
@@ -64,7 +65,16 @@ export type Command =
   /** Lanzador designado de penaltis o faltas (también fija el plan táctico). */
   | { type: "setRoleTaker"; role: "penalties" | "freeKicks"; player: PlayerId }
   /** Renovación con nuevo salario semanal (la negociación completa llega en la Fase 6). */
-  | { type: "renewContract"; player: PlayerId; wage: number; years: number }
+  /**
+   * Borrador de renovación al jugador y su representante: firma, contrapropone o se levanta.
+   * Lo que no se indica sale del contrato actual (papel esperado, sin prima, sus bonus y cláusula).
+   */
+  | {
+    type: "renewContract"; player: PlayerId; wage: number; years: number;
+    role?: ContractOffer["role"]; signingBonus?: number; bonuses?: Bonus[]; releaseClause?: number | null;
+  }
+  /** Aceptar la contrapropuesta del representante tal cual. */
+  | { type: "acceptRenewalCounter"; player: PlayerId }
   /** Renegociar una promesa (cuesta confianza, menos que romperla). */
   | { type: "renegotiateCommitment"; commitment: string }
   | { type: "markInboxRead"; ids: string[] }
@@ -106,7 +116,7 @@ export type Command =
 
 /** Resultado de un comando. `command` y `resolution` lo enlazan con el libro de solicitudes. */
 export type CommandResult = (
-  | { ok: true; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
+  | { ok: true; renewal?: RenewalAnswer; talk?: TalkResult; meeting?: TeamMeeting; reactions?: string[]; negotiation?: string; project?: Project["support"]; pitched?: boolean; manager?: ManagerId }
   | { ok: false; error: string }
 ) & { command?: CommandId; resolution?: ResolutionId };
 
@@ -119,7 +129,7 @@ export const ACTION_TARGET: { readonly [K in Command["type"]]: SystemId } = {
   setPlan: "development", clearPlan: "development", persuadeRetirement: "development", shortlist: "development",
   takeCharge: "social", talk: "social", setCaptain: "social", renegotiateCommitment: "social", teamMeeting: "social", markInboxRead: "social",
   answerPress: "media", delegatePress: "media", setPressDirectives: "media", post: "media", allegeCase: "media", appealCase: "media",
-  renewContract: "economy", makeOffer: "economy", offerContract: "economy", withdrawOffer: "economy", respondOffer: "economy",
+  renewContract: "economy", acceptRenewalCounter: "economy", makeOffer: "economy", offerContract: "economy", withdrawOffer: "economy", respondOffer: "economy",
   executeBuyBack: "economy", proposeProject: "economy", pitchProject: "economy", startUnemployed: "economy", resign: "economy",
   applyJob: "economy", answerJob: "economy", setDelegation: "economy", upgradeAnalytics: "economy",
 };
@@ -332,17 +342,23 @@ function resolveCommand(world: World, cmd: Command, by?: ManagerId): CommandResu
       const own = ownPlayer(world, by, cmd.player);
       if (typeof own === "string") return { ok: false, error: own };
       const p = world.players[cmd.player]!;
-      if (!p.contract || !Number.isFinite(cmd.wage) || !Number.isInteger(cmd.years) || cmd.years < 1 || cmd.years > 5) return { ok: false, error: "error.range" };
-      if (cmd.wage < p.contract.wage) return { ok: false, error: "error.wageTooLow" };
+      if (!p.contract) return { ok: false, error: "error.range" };
       const day = world.meta.today;
-      p.contract = { ...p.contract, wage: Math.round(cmd.wage), signed: day, expires: (day + cmd.years * 365) as GameDay };
-      remember(world, day, { owner: p.id, about: [managerRef(own.mgr.id)], kind: "renewed", valence: 0.6, intensity: 0.5, publicness: "public", source: "renew" });
-      // Celos salariales: se apagan si ya cobra al menos el 90 % de lo que cobra el que más.
-      const top = Math.max(0, ...world.clubs[own.clubId]!.squad.filter((id) => id !== p.id).map((id) => world.players[id]?.contract?.wage ?? 0));
-      if (p.contract.wage >= ENVY_RENEW_SHARE * top) relieve(p, "salaryEnvy", 1);
-      else relieve(p, "salaryEnvy", 0.3);
-      emit(world, "manager.playerRenewed", { player: p.id, wage: p.contract.wage, years: cmd.years });
-      return { ok: true };
+      const base = defaultOffer(p, day);
+      const offer: ContractOffer = {
+        wage: cmd.wage, years: cmd.years, role: cmd.role ?? base.role, signingBonus: cmd.signingBonus ?? 0,
+        bonuses: cmd.bonuses ? cmd.bonuses.map((b) => ({ kind: b.kind, threshold: b.threshold, amount: b.amount })) : base.bonuses,
+      };
+      const clause = cmd.releaseClause === undefined ? base.releaseClause : cmd.releaseClause ?? undefined;
+      if (clause !== undefined) offer.releaseClause = clause;
+      const res = proposeRenewal(world, own.mgr.id, own.clubId, p, offer, day);
+      return typeof res === "string" ? { ok: false, error: res } : { ok: true, renewal: res };
+    }
+    case "acceptRenewalCounter": {
+      const own = ownPlayer(world, by, cmd.player);
+      if (typeof own === "string") return { ok: false, error: own };
+      const res = acceptRenewalCounter(world, own.mgr.id, own.clubId, world.players[cmd.player]!, world.meta.today);
+      return typeof res === "string" ? { ok: false, error: res } : { ok: true, renewal: res };
     }
     case "renegotiateCommitment": {
       const c = world.commitments[cmd.commitment];

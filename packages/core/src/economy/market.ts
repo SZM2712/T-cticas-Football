@@ -53,7 +53,7 @@ function yearsLeft(p: Player, day: GameDay): number {
 /** Durante el mercado diario los niveles no cambian: se guardan por club (se vacía al terminar). */
 let rankCache: Map<string, { key: string; levels: Map<string, number> }> | null = null;
 
-function rankInSquad(world: World, p: Player, club: ClubId): number {
+export function rankInSquad(world: World, p: Player, club: ClubId): number {
   const level = currentAbility(p);
   const squad = world.clubs[club]?.squad ?? [];
   if (rankCache) {

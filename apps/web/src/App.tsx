@@ -1,6 +1,7 @@
 import type { Locale } from "@tf/i18n";
 import { useEffect, useState } from "react";
 import { call } from "./client";
+import { setDisplayCurrency } from "./format";
 import { LeagueTable } from "./components/LeagueTable";
 import { MatchPanel } from "./components/MatchPanel";
 import { Results } from "./components/Results";
@@ -51,6 +52,9 @@ export function App() {
   const leagues = useView("leagues", ui.summary ? {} : null);
   const managers = useView("managers", ui.summary ? {} : null);
   const mine = managers?.[0];
+  // Los importes se muestran en la moneda de la liga del club que diriges.
+  const currency = useView("currency", ui.summary ? {} : null);
+  setDisplayCurrency(currency);
 
   useEffect(() => {
     void act(async () => {

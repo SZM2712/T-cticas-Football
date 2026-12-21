@@ -71,6 +71,7 @@ export interface EventPayloads {
   "manager.renewed": { club: string; manager: string };
   /** Renovación de un jugador que hace el técnico (antes compartía tipo con la de arriba). */
   "manager.playerRenewed": { player: string; wage: number; years: number };
+  "manager.renewalBroken": { player: string; rounds: number };
   "manager.startedUnemployed": { manager: string };
   "market.loanReturn": { player: string; from: string; to: string };
   "market.freeAgent": { player: string; from: string };
@@ -168,6 +169,7 @@ export const EVENT_REGISTRY: { readonly [T in EventType]: EventSpec } = {
   "manager.declinedJob": spec("economy", "commands", "season", ["club", "manager"]),
   "manager.renewed": spec("economy", "season", "historic", ["club", "manager"]),
   "manager.playerRenewed": spec("economy", "commands", "season", ["player"]),
+  "manager.renewalBroken": spec("economy", "commands", "season", ["player"]),
   "manager.startedUnemployed": spec("economy", "commands", "historic", ["manager"]),
   "market.loanReturn": spec("economy", "season", "season", ["player", "from", "to"]),
   "market.freeAgent": spec("economy", "season", "season", ["player", "from"]),

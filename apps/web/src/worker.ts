@@ -1,7 +1,7 @@
 // Web Worker que hospeda el juego (GameHost). Todo el estado vive aquí.
 
 import {
-  advanceDay, submitCommand, emptyInbox, interruptingDecisions, decisionKey, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
+  advanceDay, submitCommand, contractView, contractStanceView, currencyOf, emptyInbox, interruptingDecisions, decisionKey, clubOptionsView, commitmentsView, competitionResultsView, dressingRoomView, gossipView, inboxView, managersView, playerSocialView, playerName, playerDevelopmentView, finishLive, hashValue, liveIntervene, liveReport, simulateWithInterventions, worldRng, leagueOptions, leagueTableView, newGame, squadView, tacticsView,
   teamFixturesView, teamRef, topScorersView, pressView, narrativesView, feedView, disciplineView, matchControversiesView, fansView, clubEconomyView, marketView, careerView, decisionsView, analyticsView, compareView, playerSearch, awardsView, type Game, type GenerateOptions, type Match, type MatchReport,
   type MatchInput, type TeamId, type SessionInbox,
 } from "@tf/core";
@@ -205,6 +205,12 @@ const handlers: { [M in keyof Api]: (args: Parameters<Api[M]>[0]) => ReturnType<
   commitments: ({ team }) => commitmentsView(need().world, team as never),
   gossip: ({ team }) => gossipView(need().world, team as never),
   playerSocial: ({ id }) => playerSocialView(need().world, id),
+  contract: ({ player }) => contractView(need().world, me() as never, player as never) ?? null,
+  currency: () => {
+    const club = need().world.managers[me() as never]?.clubId;
+    return club ? currencyOf(need().world, club) : null;
+  },
+  contractStance: ({ player, offer }) => contractStanceView(need().world, me() as never, player as never, offer) ?? null,
   managers: () => managersView(need().world),
   clubs: ({ league }) => clubOptionsView(need().world, league),
   press: ({ team }) => pressView(need().world, team as never),

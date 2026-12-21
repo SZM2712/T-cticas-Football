@@ -1,5 +1,5 @@
 import { useView } from "../hooks";
-import { money } from "../format";
+import { money, moneyFull } from "../format";
 import { useT } from "../i18n";
 import { useUi } from "../store";
 import { addToCompare } from "./Compare";
@@ -51,7 +51,7 @@ export function Squad() {
             <td>{r.goals}</td>
             <td>{r.assists}</td>
             <td>{r.avgRating?.toFixed(2) ?? "–"}</td>
-            <td>{r.wage !== null ? `${r.wage.toLocaleString(locale)} €` : "–"}</td>
+            <td>{r.wage !== null ? moneyFull(r.wage, locale) : "–"}</td>
             <td>{money(r.value, locale)}</td>
             <td>
               <button title={t("cmp.compareThis")} onClick={(e) => { e.stopPropagation(); addToCompare(r.id); useUi.getState().set({ tab: "analytics", board: "compare" }); }}>⇄</button>

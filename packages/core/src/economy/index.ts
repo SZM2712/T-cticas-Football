@@ -2,6 +2,7 @@
 // (finanzas, cuentas, inversiones, patrocinio) y en el cambio de temporada (bonus, contratos,
 // cesiones, subidas, ingresos, objetivos y presupuestos).
 
+import { expireRenewals } from "./renewal";
 import { dateOf } from "../time/calendar";
 import type { SeasonRecord, World } from "../types/domain";
 import type { ClubId, GameDay } from "../types/ids";
@@ -41,6 +42,7 @@ export function dailyEconomy(world: World, day: GameDay): void {
   }
   dailyAssistants(world, day);
   processNegotiations(world, day);
+  expireRenewals(world, day);
   if (day % 7 === 3) weeklyClimate(world, day);
   reviewBoards(world, day);
   dailyCareers(world, day);
