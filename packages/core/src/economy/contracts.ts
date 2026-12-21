@@ -9,7 +9,7 @@ import { marketValue } from "../player/value";
 import { notify } from "../social/store";
 import { ageOn, dayOf } from "../time/calendar";
 import type { Player, World } from "../types/domain";
-import type { ClubId, GameDay } from "../types/ids";
+import { isNationalTeamId, type ClubId, type GameDay } from "../types/ids";
 import { worldRng } from "../world/rng";
 import { wageRoom, wageScale } from "./finance";
 import { book } from "./state";
@@ -17,17 +17,34 @@ import { executeTransfer, joinSquad, leaveSquad } from "./transfers";
 import { emit } from "../events/log";
 import { announceRetirement } from "../development/retirement";
 
-/** Goles y partidos de un jugador en la temporada con su club (todas las competiciones). */
-function seasonStats(world: World, p: Player, club: ClubId): { goals: number; apps: number } {
+/** Goles, asistencias y partidos de un jugador en la temporada con su club (todas las competiciones). */
+function seasonStats(world: World, p: Player, club: ClubId): { goals: number; assists: number; apps: number } {
   let goals = 0;
+  let assists = 0;
   let apps = 0;
   for (const comp of Object.keys(world.stats).sort()) {
     const st = world.stats[comp]![p.id];
     if (!st || st.team !== club) continue;
     goals += st.goals;
+    assists += st.assists;
     apps += st.apps;
   }
-  return { goals, apps };
+  return { goals, assists, apps };
+}
+
+/** Partidos con su selección en la temporada (convocatorias que llegó a jugar). */
+function seasonCaps(world: World, p: Player): number {
+  let caps = 0;
+  for (const comp of Object.keys(world.stats).sort()) {
+    const st = world.stats[comp]![p.id];
+    if (st && isNationalTeamId(st.team)) caps += st.apps;
+  }
+  return caps;
+}
+
+/** Campeón de la copa nacional de un club en la temporada que acaba. */
+function wonCup(world: World, club: ClubId, season: number): boolean {
+  return Object.values(world.competitions).some((c) => c.kind === "cup" && c.season === season && c.winner === club);
 }
 
 /** Campeón de la liga de un club en la temporada que acaba. */
@@ -43,8 +60,18 @@ export function payBonuses(world: World, season: number, day: GameDay): void {
     if (!c?.clauses?.bonuses?.length || !p.clubId) continue;
     const st = seasonStats(world, p, p.clubId);
     for (const b of c.clauses.bonuses) {
-      const met = b.kind === "goals" ? st.goals >= b.threshold : b.kind === "apps" ? st.apps >= b.threshold : wonLeague(world, p.clubId, season);
-      if (met) book(world, c.clubId, day, "bonus", -b.amount);
+      let pay = 0;
+      switch (b.kind) {
+        case "goals": pay = st.goals >= b.threshold ? b.amount : 0; break;
+        case "apps": pay = st.apps >= b.threshold ? b.amount : 0; break;
+        case "title": pay = wonLeague(world, p.clubId, season) ? b.amount : 0; break;
+        case "cup": pay = wonCup(world, p.clubId, season) ? b.amount : 0; break;
+        case "perGoal": pay = b.amount * st.goals; break;
+        case "perAssist": pay = b.amount * st.assists; break;
+        case "perApp": pay = b.amount * st.apps; break;
+        case "perCap": pay = b.amount * seasonCaps(world, p); break;
+      }
+      if (pay) book(world, c.clubId, day, "bonus", -pay);
     }
   }
 }

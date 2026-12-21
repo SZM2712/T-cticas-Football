@@ -62,6 +62,7 @@ export {
 export { runScenario, ScenarioRecorder, type Scenario, type ScenarioStep, type ScenarioRun } from "./engine/scenario";
 export { playerView, clubSummary, displayName, playerName, type PlayerView, type ClubSummary } from "./views/player";
 export * from "./views/game";
+export * from "./views/contract";
 export { playerDevelopmentView, type PlayerDevelopmentView } from "./views/development";
 export { monthlyRetirementCheck, retirementChance, retireNow } from "./development/retirement";
 export * from "./types/social";
@@ -84,6 +85,8 @@ export { leagueCoefficients } from "./media/awards";
 export { marketValue } from "./player/value";
 export * from "./config/market";
 export * from "./config/economy";
+export * from "./config/currency";
+export { expectedBonusValue, type RenewalAnswer } from "./economy/renewal";
 // ── Medios, redes y disciplina (Fase 5) ──
 export * from "./types/media";
 export { emptyMedia, subjectKey } from "./media/state";

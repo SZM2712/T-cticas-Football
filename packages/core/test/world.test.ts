@@ -38,7 +38,9 @@ import {
 // Y por la 6C.1 (hechos con causalidad): estado del planificador `causal` (reloj y entregas
 // diferidas, vacías) y libro de solicitudes `ledger` vacío, y SAVE_VERSION 10. El mundo generado
 // no cambia; sin esos campos y con la versión 9 da 95dcb6f7ec544ffc.
-const GOLDEN_HASH_123 = "6dc3f1a105591e1b";
+// Y por las renovaciones negociadas: economy.renewals (vacío al generar) y SAVE_VERSION 11. El mundo
+// generado no cambia; sin ese campo y con la versión 10 da 6dc3f1a105591e1b.
+const GOLDEN_HASH_123 = "c3cde798c2c08ed3";
 
 let world: World;
 beforeAll(() => {

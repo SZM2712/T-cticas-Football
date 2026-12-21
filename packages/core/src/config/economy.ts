@@ -202,6 +202,40 @@ export const ASSISTANT_SELL_MULT = 1.3;
 /** Asistente: renueva a los que están entre los 18 mejores, con hasta esta edad, cuando quedan estos días. */
 export const ASSISTANT_RENEW = { rank: 18, maxAge: 31, days: 120, raise: 1.1, years: [3, 2] as const };
 
+// ── Renovaciones negociadas (contrato escrito con el representante) ─────────
+
+/**
+ * Lo que necesita un jugador para firmar, sobre el salario que pide (wageDemand): la lealtad y el
+ * buen ánimo rebajan; el mal ánimo, pedir el traspaso y cada club interesado (hasta `rivalsMax`) suben.
+ */
+export const RENEWAL_NEED = { loyalty: 0.1, happy: 0.05, unhappy: 0.1, transferRequest: 0.25, rival: 0.05, rivalsMax: 3 };
+/** Cómo valora el borrador: la prima por firma se reparte en los años; los bonus cuentan a este peso de lo esperado. */
+export const RENEWAL_VALUE = { signingBonus: 1, bonusTrust: 0.6 };
+/** Duración preferida: los jóvenes ambiciosos la quieren corta; desde `veteranAge`, larga (hasta `maxAge`). Cada año fuera, este castigo. */
+export const RENEWAL_YEARS = { youngAge: 23, veteranAge: 30, maxAge: 35, penalty: 0.04 };
+/** Cláusula: el ambicioso (ambición > `ambition`) la quiere por debajo de `mult` × su valor; si no, este castigo. */
+export const RENEWAL_CLAUSE = { ambition: 0.6, mult: 3, penalty: 0.05 };
+/** Postura: firma desde `signs` de lo que necesita; lo piensa desde `thinking`; por debajo de `lowball` es una ofensa. */
+export const RENEWAL_STANCE = { signs: 1, thinking: 0.85, lowball: 0.7 };
+/** Paciencia del representante (borradores): base, +1 cooperativo, −1 agresivo, −1 muy avaricioso (> greedy). Una ofensa gasta uno más. */
+export const RENEWAL_PATIENCE = { base: 3, greedy: 0.75 };
+/** Negociación rota: días hasta volver a sentarse y golpe de ánimo. Las abiertas sin borrador nuevo caducan a los `idleDays`. */
+export const RENEWAL_BROKEN = { days: 90, morale: 0.06, idleDays: 45 };
+/** Bonus que se pueden escribir en un contrato. */
+export const RENEWAL_MAX_BONUSES = 8;
+/** Lo que espera un jugador de una temporada para valorar los bonus: partidos por papel, goles y asistencias por partido por línea, convocatorias si es internacional. */
+export const BONUS_EXPECT = {
+  apps: { keyPlayer: 34, firstTeam: 28, rotation: 18, backup: 8, prospect: 4 },
+  goalsPerApp: { GK: 0, DEF: 0.04, MID: 0.12, FWD: 0.4 },
+  assistsPerApp: { GK: 0, DEF: 0.04, MID: 0.12, FWD: 0.15 },
+  caps: 6,
+  /** Probabilidad de ganar la liga y la copa: el favorito (1.º en reputación), los 3 primeros y el resto. */
+  title: [0.35, 0.12, 0.02],
+  cup: [0.2, 0.1, 0.04],
+  /** Probabilidad de llegar a un umbral: holgado (lo esperado lo supera), justo (≥ 80 %) o lejos. */
+  reach: [0.75, 0.35, 0.05],
+} as const;
+
 // ── Clima del club (crisis deportiva, social y económica) ───────────────────
 
 /**

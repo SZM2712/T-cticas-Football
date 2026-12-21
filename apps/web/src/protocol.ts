@@ -1,7 +1,7 @@
 // Protocolo entre la UI y el Worker que hospeda el juego. La UI pide vistas y envía
 // comandos; nunca toca el estado del mundo (regla 3 de CLAUDE.md).
 
-import type {
+import type { ContractOffer, ContractStance, ContractView, CurrencyView,
   ClubOptionView, Command, CommandResult, CommitmentView, GossipView, CompetitionId, DressingRoomView, FixtureView, InboxItemView, Intervention, LeagueOption,
   ManagerView, MatchChange, MatchId, MatchReport, PlayerDevelopmentView, PlayerSocialView, Position, ScorerView, SquadRowView,
   TableRowView, TacticsView, TeamId, PressView, NarrativeView, PostView, ControversyView, DisciplineView, FansView,
@@ -66,6 +66,12 @@ export interface Api {
   gossip(args: { team: TeamId }): GossipView[];
   /** Vida social de un jugador: relaciones, recuerdos, promesas y conversación. */
   playerSocial(args: { id: string }): PlayerSocialView;
+  /** Contrato escrito de un jugador de tu club (renovación). */
+  contract(args: { player: string }): ContractView | null;
+  /** Moneda de la liga del club del técnico (la UI muestra los importes en ella). */
+  currency(args: Record<string, never>): CurrencyView | null;
+  /** Postura del jugador ante un borrador sin enviarlo. */
+  contractStance(args: { player: string; offer: ContractOffer }): ContractStance | null;
   managers(args: object): ManagerView[];
   /** Clubes de una liga para elegir club al empezar. */
   clubs(args: { league: string }): ClubOptionView[];

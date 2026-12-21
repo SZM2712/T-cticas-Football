@@ -4,6 +4,7 @@ export * from "./cities";
 export * from "./clubNames";
 export * from "./blocklist";
 export * from "./leagues";
+export * from "./currencies";
 export * from "./real/clubs";
 export * from "./real/competitions";
 export * from "./real/players";

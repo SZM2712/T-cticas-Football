@@ -141,7 +141,11 @@ describe("celos salariales (§5.4.1)", () => {
       const leader = makeLeader(w, squad, { ego: 0.85, loyalty: 0.3 });
       const star = signStar(w, squad, leader, 1.5);
       run(w, 30, (d) => {
-        if (d === 12) expect(applyCommand(w, { type: "renewContract", player: leader.id, wage: Math.round(star.contract!.wage * 0.9), years: 3 }).ok).toBe(true);
+        if (d !== 12) return;
+        // Renovación negociada: si el representante contrapropone (años, cláusula…), se acepta.
+        const r = applyCommand(w, { type: "renewContract", player: leader.id, wage: Math.round(star.contract!.wage * 0.9), years: 3 });
+        expect(r.ok).toBe(true);
+        if (r.ok && !r.renewal?.signed) expect(applyCommand(w, { type: "acceptRenewalCounter", player: leader.id }).ok).toBe(true);
       });
       return (leader.state.tensions.salaryEnvy ?? 0) < 0.25;
     });

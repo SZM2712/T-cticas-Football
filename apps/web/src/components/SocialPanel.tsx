@@ -4,6 +4,8 @@ import { call } from "../client";
 import { act, useView } from "../hooks";
 import { useT } from "../i18n";
 import { useConcernText } from "./Dressing";
+import { ContractPanel } from "./ContractPanel";
+import { displayCurrency, moneyFull } from "../format";
 
 const ROLES: SymbolicRole[] = ["penalties", "freeKicks", "captain"];
 
@@ -17,10 +19,12 @@ export function SocialPanel({ id, wage: currentWage }: { id: string; wage: numbe
   const [role, setRole] = useState<SymbolicRole>("penalties");
   const [other, setOther] = useState("");
   const [otherRole, setOtherRole] = useState<SymbolicRole>("freeKicks");
-  const [wage, setWage] = useState(currentWage !== null ? String(currentWage) : "");
+  // El salario se escribe en la moneda de la liga; el núcleo trabaja en euros.
+  const cur = displayCurrency();
+  const shown = (eur: number | null) => (eur !== null ? String(Math.round(eur * cur.perEur)) : "");
+  const [wage, setWage] = useState(shown(currentWage));
   // Al cambiar de jugador (o tras renovar), el campo parte de su salario actual.
-  useEffect(() => setWage(currentWage !== null ? String(currentWage) : ""), [id, currentWage]);
-  const [years, setYears] = useState(3);
+  useEffect(() => setWage(shown(currentWage)), [id, currentWage, cur.code]);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   // Contraoferta de minutos pendiente (no cierra la conversación: puedes aceptarla).
   const [counter, setCounter] = useState<number | null>(null);
@@ -51,7 +55,7 @@ export function SocialPanel({ id, wage: currentWage }: { id: string; wage: numbe
     if (topic === "promisePlayingTime") cmd.minStartsPct = offer ?? pct / 100;
     if (topic === "promiseRole" || topic === "agreeRoles") cmd.role = role;
     if (topic === "agreeRoles") Object.assign(cmd, { other: other || v.roosters[0]?.id, otherRole });
-    if (topic === "promiseContract" && wage) cmd.wage = Number(wage);
+    if (topic === "promiseContract" && wage) cmd.wage = Math.round(Number(wage) / cur.perEur);
     return run(cmd as never);
   };
   const receptivity = v.talk.topics.find((x) => x.topic === topic)?.mood;
@@ -131,7 +135,7 @@ export function SocialPanel({ id, wage: currentWage }: { id: string; wage: numbe
           )}
           {topic === "promiseContract" && (
             <label>
-              {t("talk.wage")}
+              {t("talk.wage", { cur: cur.code })}
               <input value={wage} onChange={(e) => setWage(e.target.value.replace(/\D/g, ""))} size={9} />
             </label>
           )}
@@ -154,27 +158,15 @@ export function SocialPanel({ id, wage: currentWage }: { id: string; wage: numbe
           <button onClick={() => run({ type: "setRoleTaker", role: "penalties", player: id as never })}>{t("social.penaltyTaker")}</button>
           <button onClick={() => run({ type: "setRoleTaker", role: "freeKicks", player: id as never })}>{t("social.freeKickTaker")}</button>
         </div>
-        {currentWage !== null && <p className="hint">{t("social.currentWage", { wage: currentWage.toLocaleString(locale) })}</p>}
-        <div className="row">
-          <label>
-            {t("talk.wage")} <input value={wage} onChange={(e) => setWage(e.target.value.replace(/\D/g, ""))} size={9} />
-          </label>
-          <label>
-            {t("social.years")}{" "}
-            <select value={years} onChange={(e) => setYears(Number(e.target.value))}>
-              {[1, 2, 3, 4, 5].map((y) => <option key={y} value={y}>{y}</option>)}
-            </select>
-          </label>
-          <button disabled={!wage} onClick={() => run({ type: "renewContract", player: id as never, wage: Number(wage), years }, t("social.renewed"))}>{t("social.renew")}</button>
-        </div>
         {msg && <p className={msg.ok ? "ok" : "bad"}>{msg.text}</p>}
+        <ContractPanel id={id} />
         {v.commitments.length > 0 && (
           <>
             <h4>{t("dressing.commitments")}</h4>
             <ul className="factors">
               {v.commitments.map((c) => (
                 <li key={c.id} className={c.status === "atRisk" ? "bad" : ""}>
-                  {t(`commit.${c.type}`, { pct: Math.round(Number(c.params.minStartsPct ?? 0) * 100), role: t(`srole.${String(c.params.role ?? "")}`), wage: Number(c.params.minWage ?? 0).toLocaleString(locale) })} · {t(`commitStatus.${c.status}`)}
+                  {t(`commit.${c.type}`, { pct: Math.round(Number(c.params.minStartsPct ?? 0) * 100), role: t(`srole.${String(c.params.role ?? "")}`), wage: moneyFull(Number(c.params.minWage ?? 0), locale) })} · {t(`commitStatus.${c.status}`)}
                 </li>
               ))}
             </ul>

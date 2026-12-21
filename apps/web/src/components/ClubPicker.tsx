@@ -70,7 +70,7 @@ export function ClubPicker({ leagues, real, onData }: { leagues: LeagueOption[];
                 <td title={`${c.stars}`}>{stars(c.stars)}</td>
                 <td>{c.level.toFixed(1)}</td>
                 <td className="left">{c.stadium} <span className="hint">({c.capacity.toLocaleString(locale)})</span></td>
-                <td>{money(c.transferBudget, locale)}</td>
+                <td>{money(c.transferBudget, locale, c.currency)}</td>
                 <td>
                   {c.takenBy
                     ? <span className="hint">{t("picker.taken", { name: c.takenBy })}</span>

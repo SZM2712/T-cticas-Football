@@ -1,4 +1,5 @@
 import type { ConcernView, DressingRoomView } from "@tf/core";
+import { moneyFull } from "../format";
 import { useState } from "react";
 import { call } from "../client";
 import { act, useView } from "../hooks";
@@ -165,7 +166,7 @@ export function Dressing() {
               {commitments.map((c) => (
                 <tr key={c.id}>
                   <td className="left">{c.player.name}</td>
-                  <td className="left">{t(`commit.${c.type}`, { pct: Math.round(Number(c.params.minStartsPct ?? 0) * 100), role: t(`srole.${String(c.params.role ?? "")}`), wage: Number(c.params.minWage ?? 0).toLocaleString(locale) })}</td>
+                  <td className="left">{t(`commit.${c.type}`, { pct: Math.round(Number(c.params.minStartsPct ?? 0) * 100), role: t(`srole.${String(c.params.role ?? "")}`), wage: moneyFull(Number(c.params.minWage ?? 0), locale) })}</td>
                   <td>{new Date(Date.UTC(2000, 0, 1) + c.deadline * 86400000).toLocaleDateString(locale, { timeZone: "UTC" })}</td>
                   <td>{Math.round(c.progress * 100)}%</td>
                   <td className={`left ${c.status === "broken" ? "bad" : c.status === "kept" ? "ok" : ""}`}>{t(`commitStatus.${c.status}`)}</td>

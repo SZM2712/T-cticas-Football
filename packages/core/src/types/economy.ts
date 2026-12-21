@@ -6,15 +6,20 @@ import type { ManagerId, MeetingObjective, MeetingStyle } from "./social";
 
 // ── Cláusulas de contrato ───────────────────────────────────────────────────
 
-export const BONUS_KINDS = ["goals", "apps", "title"] as const;
+/**
+ * Bonus deportivos (solo de fútbol: nada de pagas extra). Los de umbral se pagan una vez si se
+ * llega (goals, apps); los de título, si el club gana la liga o la copa; los "per" se pagan por
+ * cada gol, asistencia, partido jugado o convocatoria con la selección de la temporada.
+ */
+export const BONUS_KINDS = ["goals", "apps", "title", "cup", "perGoal", "perAssist", "perApp", "perCap"] as const;
 export type BonusKind = (typeof BONUS_KINDS)[number];
 
-/** Bonus por objetivos: se paga al cerrar la temporada si se cumple. */
+/** Bonus por objetivos: se liquida al cerrar la temporada. */
 export interface Bonus {
   kind: BonusKind;
-  /** Goles o partidos (title: no aplica). */
+  /** Goles o partidos para los de umbral (title, cup y "per": 0). */
   threshold: number;
-  /** Euros. */
+  /** Euros (en los "per", por unidad). */
   amount: number;
 }
 
@@ -74,6 +79,45 @@ export interface PersonalTerms {
   clauses: ContractClauses;
   /** Se le presentó el proyecto del club. */
   project?: boolean;
+}
+
+// ── Renovaciones negociadas (contrato escrito) ──────────────────────────────
+
+/** Borrador de contrato que el club pone delante del jugador y su representante. */
+export interface ContractOffer {
+  /** Salario semanal (€). */
+  wage: number;
+  years: number;
+  role: PersonalTerms["role"];
+  /** Prima por firma, pago único (€). */
+  signingBonus: number;
+  bonuses: Bonus[];
+  /** Cláusula de rescisión (€); sin ella, el club decide si vende. */
+  releaseClause?: number;
+}
+
+/** Nota del representante en el margen del borrador (clave i18n y parámetros). */
+export interface ContractNote {
+  key: string;
+  params?: Record<string, string | number>;
+}
+
+/** Postura del jugador ante un borrador (cualitativa: nunca el número detrás). */
+export type ContractStance = "signs" | "thinking" | "rejects";
+
+/** Negociación de renovación de un jugador con su club humano. */
+export interface RenewalTalk {
+  player: PlayerId;
+  club: ClubId;
+  manager: ManagerId;
+  opened: GameDay;
+  /** Borradores enviados. */
+  rounds: number;
+  status: "open" | "broken";
+  /** Último borrador, la respuesta y la contrapropuesta del representante. */
+  last?: { day: GameDay; offer: ContractOffer; stance: ContractStance; notes: ContractNote[]; counter?: ContractOffer };
+  /** Rota: hasta qué día no se vuelve a sentar. */
+  until?: GameDay;
 }
 
 /** Traspaso, cesión o fichaje libre ya cerrado (memoria del mercado y deudas pendientes). */
@@ -214,7 +258,7 @@ export interface Board {
 /** Movimiento de caja de un club dirigido por un humano (para la UI). */
 export interface LedgerEntry {
   day: GameDay;
-  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital" | "compensation" | "analytics";
+  kind: "income" | "wages" | "operations" | "transferIn" | "transferOut" | "installment" | "bonus" | "fine" | "prize" | "interest" | "loan" | "repayment" | "capital" | "compensation" | "analytics" | "signingBonus";
   amount: number;
 }
 
@@ -415,6 +459,8 @@ export interface EconomyState {
   freeSince: Record<string, GameDay>;
   /** Lo que cada técnico humano delega en su asistente. */
   delegation: Record<string, Delegation>;
+  /** Renovaciones en curso o rotas con los jugadores de los clubes humanos, por jugador. */
+  renewals: Record<string, RenewalTalk>;
   /** Reputación deportiva e institucional de cada club de liga. */
   reputation: Record<string, ClubReputation>;
 }
