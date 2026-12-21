@@ -2,7 +2,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  advanceDay, ageOn, applyCommand, currentAbility, decisionsView, marketValue, newGame, runScenario, ScenarioRecorder, hashValue,
+  AI_OFFER_REPLY_DAYS, advanceDay, ageOn, applyCommand, currentAbility, decisionKey, decisionsView, interruptingDecisions, marketValue, newGame, runScenario, ScenarioRecorder, hashValue,
   type ClubId, type Game, type Negotiation, type World,
 } from "../src";
 import { delegationOf } from "../src/economy/delegation";
@@ -46,6 +46,33 @@ describe("centro de decisiones", () => {
     expect(offer.player?.name).toBeTruthy();
     expect(items.some((i) => i.kind === "boardWarning")).toBe(true);
     for (let i = 1; i < items.length; i++) expect(items[i]!.priority).toBeGreaterThanOrEqual(items[i - 1]!.priority);
+  });
+});
+
+describe("avisos que paran el avance", () => {
+  it("una oferta recibida interrumpe; delegada ya no; la clave la identifica", () => {
+    const g = clone(game);
+    const w = g.world;
+    const before = interruptingDecisions(w, mgrId(w)).map(decisionKey);
+    const n = incomingOffer(w, 1.1);
+    const after = interruptingDecisions(w, mgrId(w));
+    const fresh = after.filter((d) => !before.includes(decisionKey(d)));
+    expect(fresh.map((d) => d.kind)).toEqual(["offerReceived"]);
+    expect(decisionKey(fresh[0]!)).toBe(`offerReceived:${n.id}`);
+    expect(applyCommand(w, { type: "setDelegation", offers: true }).ok).toBe(true);
+    expect(interruptingDecisions(w, mgrId(w)).some((d) => d.kind === "offerReceived")).toBe(false);
+  });
+});
+
+describe("ofertas de la IA al club humano", () => {
+  it(`dan AI_OFFER_REPLY_DAYS días para contestar`, () => {
+    const g = clone(game);
+    const w = g.world;
+    const isOffer = () => Object.values(w.economy.negotiations).find((n) => n.humanSeller && !n.humanBuyer);
+    for (let i = 0; i < 400 && !isOffer(); i++) advanceDay(g);
+    const n = isOffer();
+    expect(n, "ninguna oferta en 400 días").toBeDefined();
+    expect(n!.deadline - n!.created).toBe(AI_OFFER_REPLY_DAYS);
   });
 });
 

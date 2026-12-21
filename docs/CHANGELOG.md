@@ -1,5 +1,23 @@
 # Cambios por fase
 
+## Arreglos rápidos (rama `claude/arreglos-rapidos`)
+
+Arreglos salidos de las pruebas en partida (diagnóstico de 9 hallazgos, versión corta).
+
+- **Ofertas que se perdían.** Las ofertas de la IA por jugadores del club humano duraban 3 días y
+  el avance de varios días se las saltaba. Ahora duran `AI_OFFER_REPLY_DAYS` (5) y **el avance se
+  detiene** cuando aparece una decisión que interrumpe (oferta recibida, contraoferta, oferta de
+  trabajo, ultimátum de la directiva, alegaciones), salvo que esté delegada. La barra superior dice
+  por qué se paró y lleva a la pestaña correcta. Los avisos de mercado del buzón llevan a Mercado.
+  Cambio de comportamiento: las ofertas viven 2 días más (afecta a partidas con club humano; el
+  hash del mundo de referencia no cambia).
+- **Faltas en el visor.** Las faltas ya salen en el registro del partido, con quién la comete y
+  sobre quién. Ojo: el motor no graba un fotograma en la falta, así que aparece en el siguiente.
+- **Goles que se notan.** Al marcar, el visor muestra un cartel y se pausa 2,5 s; tarjetas, faltas,
+  palos y lesiones se anuncian sobre el campo.
+- **Jugadas polémicas.** El informe del partido lista las polémicas arbitrales con minuto, tipo,
+  jugador, claridad, equipo perjudicado y lo que dicen las imágenes (`matchControversiesView`).
+
 ## Fase 6C.1 — Hechos con causalidad (rama `claude/fase-6c1-hechos-causalidad`)
 
 Primera fase de la Arquitectura v2.1: todo lo que pasa en el mundo queda como un hecho con su causa,

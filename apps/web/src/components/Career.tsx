@@ -8,8 +8,9 @@ import { useUi, type Tab } from "../store";
 type Cmd = Parameters<typeof call<"command">>[1]["cmd"];
 
 /** Dónde se resuelve cada decisión. */
-const GOTO: Partial<Record<string, Tab>> = {
-  offerReceived: "market", clubCountered: "market", playerCountered: "market", pressConference: "press",
+/** Pestaña donde se atiende cada decisión (también la usa el aviso de avance detenido). */
+export const DECISION_TAB: Partial<Record<string, Tab>> = {
+  jobOffer: "career", offerReceived: "market", clubCountered: "market", playerCountered: "market", pressConference: "press",
   caseAllegations: "discipline", caseAppeal: "discipline", commitmentAtRisk: "dressing", transferRequest: "squad",
   contractExpiring: "squad", boardUltimatum: "club", boardWarning: "club", clubCrisis: "club",
 };
@@ -36,7 +37,7 @@ export function Career() {
       {decisions && decisions.length ? (
         <ul className="decisions">
           {decisions.map((d, i) => (
-            <li key={i} className={`prio-${d.priority}`} onClick={() => GOTO[d.kind] && useUi.getState().set({ tab: GOTO[d.kind]! })}>
+            <li key={i} className={`prio-${d.priority}`} onClick={() => DECISION_TAB[d.kind] && useUi.getState().set({ tab: DECISION_TAB[d.kind]! })}>
               <span className={`chip ${d.priority === 1 ? "bad" : ""}`}>{t(`priority.${d.priority}`)}</span>
               {t(`decision.${d.kind}`, { player: d.player?.name ?? "", club: d.club?.name ?? "" })}
               {d.deadline !== undefined && <span className="hint"> · {t("discipline.deadline", { date: date(d.deadline) })}</span>}

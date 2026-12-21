@@ -4,7 +4,7 @@
 
 import { beforeAll, describe, expect, it } from "vitest";
 import {
-  advanceDay, applyCommand, disciplineView, factView, feedView, forbiddenBy, migrateWorld, newGame, pressView, SAVE_VERSION, subjectKey,
+  advanceDay, applyCommand, disciplineView, factView, matchControversiesView, feedView, forbiddenBy, migrateWorld, newGame, pressView, SAVE_VERSION, subjectKey,
   type ClubId, type Game, type PressDirectives,
 } from "../src";
 
@@ -161,7 +161,14 @@ describe("árbitros y disciplina", () => {
         expect(typeof c.correct).toBe("boolean");
         expect(c.clarity === "clear" && c.correct).toBe(false);
       }
+      // La vista del informe las lista por minuto con el veredicto de las imágenes.
+      const v = matchControversiesView(w, mid as never);
+      expect(v.length).toBe(list.length);
+      v.forEach((x, i) => expect(x.verdict).toBe(list[i]!.correct ? "right" : "wrong"));
+      for (let i = 1; i < v.length; i++) expect(v[i]!.minute).toBeGreaterThanOrEqual(v[i - 1]!.minute);
     }
+    expect(all.length).toBeGreaterThan(0);
+    expect(matchControversiesView(w, "mt_nope" as never)).toEqual([]);
   });
 });
 

@@ -4,7 +4,7 @@
 import type {
   ClubOptionView, Command, CommandResult, CommitmentView, GossipView, CompetitionId, DressingRoomView, FixtureView, InboxItemView, Intervention, LeagueOption,
   ManagerView, MatchChange, MatchId, MatchReport, PlayerDevelopmentView, PlayerSocialView, Position, ScorerView, SquadRowView,
-  TableRowView, TacticsView, TeamId, PressView, NarrativeView, PostView, DisciplineView, FansView,
+  TableRowView, TacticsView, TeamId, PressView, NarrativeView, PostView, ControversyView, DisciplineView, FansView,
   ClubEconomyView, MarketView, MarketFilter, CareerView, DecisionItem, AnalyticsView, CompareView, PlayerSearchRow, AwardsSeasonView,
 } from "@tf/core";
 
@@ -15,6 +15,8 @@ export interface Summary {
   real: boolean;
   /** Partidos jugados desde el inicio. */
   played: number;
+  /** El avance se detuvo antes de tiempo por una decisión nueva que caduca si no se atiende. */
+  stoppedBy?: { kind: string; player?: string; club?: string };
 }
 
 export interface WatchedMatch {
@@ -72,6 +74,8 @@ export interface Api {
   narratives(args: { team: TeamId }): NarrativeView[];
   feed(args: { team: TeamId }): PostView[];
   discipline(args: { team: TeamId }): DisciplineView;
+  /** Polémicas arbitrales de un partido ya jugado. */
+  controversies(args: { match: MatchId }): ControversyView[];
   fans(args: { team: TeamId }): FansView;
   /** Economía (Fase 6A): ficha del club, mercado del técnico, carrera y centro de decisiones. */
   clubEconomy(args: { team: TeamId }): ClubEconomyView | null;

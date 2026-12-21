@@ -3,6 +3,8 @@ import { act, useView } from "../hooks";
 import { useT } from "../i18n";
 import { useUi } from "../store";
 
+const MARKET_KINDS = new Set(["offerReceived", "offerAnswered", "personalAnswered", "transferDone"]);
+
 /** Buzón del mánager: señales del vestuario, quejas, promesas en riesgo, cumplidas o rotas. */
 export function Inbox() {
   const { t, locale } = useT();
@@ -16,6 +18,8 @@ export function Inbox() {
   const open = (i: (typeof items)[number]) => {
     if (i.kind === "pressConference") useUi.getState().set({ tab: "press" });
     else if (i.kind === "caseOpened" || i.kind === "caseResolved" || i.kind === "refereeStatement") useUi.getState().set({ tab: "discipline" });
+    // Ofertas y respuestas del mercado: se contestan en Mercado, no en la ficha del jugador.
+    else if (MARKET_KINDS.has(i.kind)) useUi.getState().set({ tab: "market" });
     else if (i.player) useUi.getState().set({ player: i.player.id });
   };
   const markRead = () => act(() => call("command", { cmd: { type: "markInboxRead", ids: unread } }));
